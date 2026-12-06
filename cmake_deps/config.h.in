@@ -13,7 +13,9 @@
 #define NANO_REG_EXTENDED REG_EXTENDED
 #define NDEBUG 1
 
+
 /* CMake (options) */
+#cmakedefine NEW_FEATS 1
 #cmakedefine ENABLE_BROWSER 1
 #cmakedefine ENABLE_COLOR 1
 #cmakedefine ENABLE_COMMENT 1

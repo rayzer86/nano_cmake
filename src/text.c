@@ -3286,3 +3286,38 @@ void complete_a_word(void)
 	free(shard);
 }
 #endif /* ENABLE_WORDCOMPLETION */
+/* Modified by rayzer, 2026: Duplicate current line */
+#ifdef NEW_FEATS
+void do_duplicate_line(void)
+{
+	linestruct *current = openfile->current;
+	linestruct *newline = make_new_node(current);
+
+	newline->data = copy_of(current->data);
+
+	/* Länka in den nya raden direkt efter nuvarande rad */
+	newline->next = current->next;
+	if (current->next != NULL)
+		current->next->prev = newline;
+	else
+		openfile->filebot = newline;
+
+	current->next = newline;
+	newline->prev = current;
+
+	/* Uppdatera radnummer och filstorlek */
+	renumber_from(newline);
+	openfile->totsize += strlen(newline->data) + 1;
+
+	/* Registrera åtgärden i nanos undo-stack (ADD = rad tillagd) */
+	add_undo(ADD, NULL);
+	update_undo(ADD);
+
+	/* Flytta markören till den duplicerade raden på samma kolumn */
+	openfile->current = newline;
+	openfile->placewewant = xplustabs();
+
+	set_modified();
+	refresh_needed = TRUE;
+}
+#endif

@@ -505,6 +505,10 @@ void to_next_anchor(void);
 #endif
 
 /* Most functions in text.c. */
+#ifdef NEW_FEATS
+void do_duplicate_line(void);
+#endif
+
 #ifndef NANO_TINY
 void do_mark(void);
 #endif

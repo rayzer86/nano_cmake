@@ -43,6 +43,7 @@ option(ENABLE_WORDCOMPLETION "Enable the word-completion function" ON)
 option(ENABLE_WRAPPING "Enable all hard-wrapping of text" OFF)
 option(NANO_TINY "Enable features for the sake of size" OFF)
 option(ENABLE_DEBUG "Enable Debug" OFF)
+option(NEW_FEATS "Aktivera mina egna funktioner i nano" ON)
 
 # Maps ENABLE_DEBUG -> DEBUG (which nano uses in code)
 if(ENABLE_DEBUG)
