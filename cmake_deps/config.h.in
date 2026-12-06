@@ -1,13 +1,13 @@
 #pragma once
 
-#define PACKAGE "nano"
-#define PACKAGE_NAME "GNU nano"
-#define PACKAGE_TARNAME "nano"
-#define PACKAGE_VERSION "9.3-custom"
-#define PACKAGE_STRING "GNU nano 9.3-custom"
-#define PACKAGE_BUGREPORT "fork@localhost"
-#define PACKAGE_URL "https://gnu.org"
-#define VERSION "9.3-custom"
+#define PACKAGE "@PROJECT_NAME@"
+#define PACKAGE_NAME "@PROJECT_DESCRIPTION@"
+#define PACKAGE_TARNAME "@PROJECT_NAME@"
+#define PACKAGE_VERSION "@FULL_VERSION@"
+#define PACKAGE_STRING "@PROJECT_NAME@ @FULL_VERSION@"
+#define PACKAGE_BUGREPORT "@PROJECT_HOMEPAGE_URL@/issues"
+#define PACKAGE_URL "@PROJECT_HOMEPAGE_URL@"
+#define VERSION "@FULL_VERSION@"
 
 #define PKGDATADIR "@CMAKE_INSTALL_PREFIX@/share/nano"
 #define NANO_REG_EXTENDED REG_EXTENDED
