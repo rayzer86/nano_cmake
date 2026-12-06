@@ -84,6 +84,13 @@ target_compile_definitions(
 
 target_link_libraries(nano PRIVATE ${CURSES_LIBRARIES} ZLIB::ZLIB ${MAGIC_LIB})
 
+if(NOT MSVC AND CMAKE_BUILD_TYPE STREQUAL "Release")
+  add_custom_command(TARGET nano POST_BUILD
+    COMMAND "${CMAKE_STRIP}" "$<TARGET_FILE:nano>"
+    COMMENT "Stripping debug symbols from nano"
+  )
+endif()
+
 # Im keeping shit as close as possible, so GNUInstallDirs it is
 install(TARGETS nano DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(EXISTS "${CMAKE_SOURCE_DIR}/syntax")
@@ -93,3 +100,5 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/syntax")
     FILES_MATCHING
     PATTERN "*.nanorc")
 endif()
+
+

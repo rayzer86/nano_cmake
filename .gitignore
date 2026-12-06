@@ -53,3 +53,5 @@ dkms.conf
 
 # debug information files
 *.dwo
+llvm-22*
+CMakeUserPresets.json
