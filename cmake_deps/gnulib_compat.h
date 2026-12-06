@@ -36,7 +36,7 @@
 #define c32tolower(wc) towlower((wint_t)(wc))
 #define c32toupper(wc) towupper((wint_t)(wc))
 
-/* Gnulibs mbsnlen (räkna multibyte-tecken upp till max n bytes) */
+/* Gnulib mbsnlen (count multibyte-chars max n bytes) */
 static inline size_t mbsnlen(const char *string, size_t len) {
     mbstate_t state;
     memset(&state, 0, sizeof(state));

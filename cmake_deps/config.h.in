@@ -5,7 +5,7 @@
 #define PACKAGE_TARNAME "nano"
 #define PACKAGE_VERSION "9.3-custom"
 #define PACKAGE_STRING "GNU nano 9.3-custom"
-#define PACKAGE_BUGREPORT "din-egen-fork@localhost"
+#define PACKAGE_BUGREPORT "fork@localhost"
 #define PACKAGE_URL "https://gnu.org"
 #define VERSION "9.3-custom"
 
@@ -13,7 +13,7 @@
 #define NANO_REG_EXTENDED REG_EXTENDED
 #define NDEBUG 1
 
-/* CMake-styrda funktioner (options) */
+/* CMake (options) */
 #cmakedefine ENABLE_BROWSER 1
 #cmakedefine ENABLE_COLOR 1
 #cmakedefine ENABLE_COMMENT 1
@@ -36,7 +36,7 @@
 #cmakedefine ENABLE_WRAPPING 1
 #cmakedefine NANO_TINY 1
 
-/* Linux / glibc / ncursesw standardfunktioner */
+/* Linux / glibc / ncursesw */
 #define _GNU_SOURCE 1
 #define STDC_HEADERS 1
 #define HAVE_ALLOCA 1
