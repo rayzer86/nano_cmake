@@ -1,0 +1,125 @@
+#pragma once
+
+#define PACKAGE "nano"
+#define PACKAGE_NAME "GNU nano"
+#define PACKAGE_TARNAME "nano"
+#define PACKAGE_VERSION "9.3-custom"
+#define PACKAGE_STRING "GNU nano 9.3-custom"
+#define PACKAGE_BUGREPORT "din-egen-fork@localhost"
+#define PACKAGE_URL "https://gnu.org"
+#define VERSION "9.3-custom"
+
+#define PKGDATADIR "@CMAKE_INSTALL_PREFIX@/share/nano"
+#define NANO_REG_EXTENDED REG_EXTENDED
+#define NDEBUG 1
+
+/* CMake-styrda funktioner (options) */
+#cmakedefine ENABLE_BROWSER 1
+#cmakedefine ENABLE_COLOR 1
+#cmakedefine ENABLE_COMMENT 1
+#cmakedefine ENABLE_EXTRA 1
+#cmakedefine ENABLE_FORMATTER 1
+#cmakedefine ENABLE_HELP 1
+#cmakedefine ENABLE_HISTORIES 1
+#cmakedefine ENABLE_JUSTIFY 1
+#cmakedefine ENABLE_LINENUMBERS 1
+#cmakedefine ENABLE_LINTER 1
+#cmakedefine ENABLE_MOUSE 1
+#cmakedefine ENABLE_MULTIBUFFER 1
+#cmakedefine ENABLE_NANORC 1
+#cmakedefine ENABLE_NLS 1
+#cmakedefine ENABLE_OPERATINGDIR 1
+#cmakedefine ENABLE_SPELLER 1
+#cmakedefine ENABLE_TABCOMP 1
+#cmakedefine ENABLE_UTF8 1
+#cmakedefine ENABLE_WORDCOMPLETION 1
+#cmakedefine ENABLE_WRAPPING 1
+#cmakedefine NANO_TINY 1
+
+/* Linux / glibc / ncursesw standardfunktioner */
+#define _GNU_SOURCE 1
+#define STDC_HEADERS 1
+#define HAVE_ALLOCA 1
+#define HAVE_ALLOCA_H 1
+#define HAVE_DIRENT_H 1
+#define HAVE_ERROR_H 1
+#define HAVE_FCNTL 1
+#define HAVE_FNMATCH_H 1
+#define HAVE_FORK 1
+#define HAVE_FSYNC 1
+#define HAVE_FUTIMENS 1
+#define HAVE_GETCWD 1
+#define HAVE_GETDELIM 1
+#define HAVE_GETLINE 1
+#define HAVE_GETOPT_H 1
+#define HAVE_GETOPT_LONG_ONLY 1
+#define HAVE_GLOB_H 1
+#define HAVE_INLINE 1
+#define HAVE_INTTYPES_H 1
+#define HAVE_ISBLANK 1
+#define HAVE_ISWBLANK 1
+#define HAVE_LANGINFO_CODESET 1
+#define HAVE_LANGINFO_H 1
+#define HAVE_LIBINTL_H 1
+#define HAVE_LIBZ 1
+#define HAVE_LIMITS_H 1
+#define HAVE_LSTAT 1
+#define HAVE_MALLOC_H 1
+#define HAVE_MATH_H 1
+#define HAVE_MBSTATE_T 1
+#define HAVE_MEMPCPY 1
+#define HAVE_MEMRCHR 1
+#define HAVE_MKSTEMPS 1
+#define HAVE_NL_LANGINFO 1
+#define HAVE_PIPE 1
+#define HAVE_PWD_H 1
+#define HAVE_REALPATH 1
+#define HAVE_SET_ESCDELAY 1
+#define HAVE_SIGACTION 1
+#define HAVE_SNPRINTF 1
+#define HAVE_STDBOOL_H 1
+#define HAVE_STDINT_H 1
+#define HAVE_STDIO_H 1
+#define HAVE_STDLIB_H 1
+#define HAVE_STRCASECMP 1
+#define HAVE_STRCASESTR 1
+#define HAVE_STRINGS_H 1
+#define HAVE_STRING_H 1
+#define HAVE_STRNCASECMP 1
+#define HAVE_STRNLEN 1
+#define HAVE_STRUCT_DIRENT_D_TYPE 1
+#define HAVE_STRUCT_STAT_ST_ATIM_TV_NSEC 1
+#define HAVE_SYMLINK 1
+#define HAVE_SYS_MMAN_H 1
+#define HAVE_SYS_PARAM_H 1
+#define HAVE_SYS_STAT_H 1
+#define HAVE_SYS_TIME_H 1
+#define HAVE_SYS_TYPES_H 1
+#define HAVE_SYS_WAIT_H 1
+#define HAVE_TERMIOS_H 1
+#define HAVE_TERM_H 1
+#define HAVE_TOWLOWER 1
+#define HAVE_UCHAR_H 1
+#define HAVE_UNISTD_H 1
+#define HAVE_USE_DEFAULT_COLORS 1
+#define HAVE_UTIME 1
+#define HAVE_UTIMENSAT 1
+#define HAVE_UTIME_H 1
+#define HAVE_VASPRINTF 1
+#define HAVE_VSNPRINTF 1
+#define HAVE_WAIT 1
+#define HAVE_WAITPID 1
+#define HAVE_WCHAR_H 1
+#define HAVE_WCTYPE_H 1
+#define HAVE_WCWIDTH 1
+#define HAVE_WINT_T 1
+#define HAVE_ZLIB_H 1
+#define HAVE_DEFINE_KEY 1
+#define HAVE_KEY_DEFINED 1
+#cmakedefine RCFILE_NAME "@RCFILE_NAME@"
+#cmakedefine DEBUG 1
+#cmakedefine HAVE_LIBMAGIC 1
+#cmakedefine HAVE_MAGIC_H 1
+#include "gnulib_compat.h"
+
+#define PKGDATADIR "@CMAKE_INSTALL_FULL_DATADIR@/nano"
