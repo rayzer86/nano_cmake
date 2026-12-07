@@ -311,10 +311,6 @@ keystruct *strtosc(const char *input) {
     s->func = zap_text;
   else if (!strcmp(input, "mark"))
     s->func = do_mark;
-#ifdef NEW_FEATS
-  else if (!strcmp(input, "duplicate"))
-    s->func = do_duplicate_line;
-#endif
 #endif
 #ifdef ENABLE_SPELLER
   else if (!strcmp(input, "tospell") || !strcmp(input, "speller"))

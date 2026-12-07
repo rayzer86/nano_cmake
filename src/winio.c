@@ -21,6 +21,9 @@
 
 #include "prototypes.h"
 #include "revision.h"
+#include "lua_bridge.h"
+
+
 
 #include <ctype.h>
 #ifdef __linux__
@@ -1997,6 +2000,19 @@ void show_states_at(WINDOW *window)
  * directory or the title of help text, that is: whatever is in path. */
 void titlebar(const char *path)
 {
+
+#ifdef ENABLE_LUA
+	const char *custom = lua_get_custom_title();
+	if (custom != NULL && topwin != NULL) {
+		wattron(topwin, interface_color_pair[TITLE_BAR]);
+		wmove(topwin, 0, 0);
+		wclrtoeol(topwin);
+		mvwaddnstr(topwin, 0, 2, custom, COLS - 4);
+		wattroff(topwin, interface_color_pair[TITLE_BAR]);
+		wnoutrefresh(topwin);
+		return;
+	}
+#endif
 	size_t verlen, prefixlen, pathlen, statelen;
 		/* The width of the different title-bar elements, in columns. */
 	size_t pluglen = 0;

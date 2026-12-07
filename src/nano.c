@@ -21,6 +21,7 @@
 
 #include "prototypes.h"
 #include "revision.h"
+#include "lua_bridge.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -260,6 +261,7 @@ void finish(void)
 #endif
 
 	/* Get out. */
+	close_lua();
 	exit(final_status);
 }
 
@@ -1604,6 +1606,14 @@ void process_a_keystroke(void)
 	/* Check for a shortcut in the main list. */
 	shortcut = get_shortcut(input);
 	function = (shortcut ? shortcut->func : NULL);
+#ifdef ENABLE_LUA
+	if (shortcut != NULL && shortcut->keystr != NULL &&
+				lua_try_execute_key(shortcut->keystr)) {
+		pletion_line = NULL;
+		keep_cutbuffer = FALSE;
+		return;
+	}
+#endif
 
 	/* If not a command, discard anything that is not a normal character byte. */
 	if (!function) {
@@ -2400,8 +2410,9 @@ int main(int argc, char **argv)
 	if (tabsize == -1)
 		tabsize = WIDTH_OF_TAB;
 
-#ifdef ENABLE_COLOR
+ #ifdef ENABLE_COLOR
 	/* On capable terminals, use colors, otherwise just reverse or bold.*/
+
 	if (has_colors())
 		set_interface_colorpairs();
 	else
@@ -2652,6 +2663,11 @@ int main(int argc, char **argv)
 #endif
 
 	prepare_for_display();
+#ifdef ENABLE_LUA
+	init_lua();
+//	 statusline(ALERT, "%s", "init_lua");
+		set_interface_colorpairs();
+#endif
 
 #ifdef ENABLE_NANORC
 	if (startup_problem)
@@ -2675,7 +2691,6 @@ int main(int argc, char **argv)
 #endif
 
 	we_are_running = TRUE;
-
 	while (TRUE) {
 #ifdef ENABLE_LINENUMBERS
 		confirm_margin();
@@ -2722,7 +2737,6 @@ int main(int argc, char **argv)
 			edit_refresh();
 		else
 			place_the_cursor();
-
 #ifndef NANO_TINY
 		/* In barless mode, either redraw a relevant status message,
 		 * or overwrite a minor, redundant one. */

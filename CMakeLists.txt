@@ -44,6 +44,8 @@ option(ENABLE_WRAPPING "Enable all hard-wrapping of text" OFF)
 option(NANO_TINY "Enable features for the sake of size" OFF)
 option(ENABLE_DEBUG "Enable Debug" OFF)
 option(NEW_FEATS "Aktivera mina egna funktioner i nano" ON)
+option(ENABLE_LUA "Aktivera Lua-skriptstöd (nanorc.lua)" ON)
+
 
 # Maps ENABLE_DEBUG -> DEBUG (which nano uses in code)
 if(ENABLE_DEBUG)
@@ -59,6 +61,10 @@ endif()
 set(CURSES_NEED_WIDE TRUE)
 find_package(Curses REQUIRED)
 find_package(ZLIB REQUIRED)
+
+if(ENABLE_LUA)
+    find_package(Lua 5.4 REQUIRED)
+endif()
 
 if(ENABLE_LIBMAGIC)
   find_library(MAGIC_LIB magic REQUIRED)
@@ -76,13 +82,13 @@ add_executable(nano ${NANO_SOURCES})
 
 target_include_directories(
   nano PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/cmake_deps
-               ${CMAKE_SOURCE_DIR}/src ${CURSES_INCLUDE_DIRS} ${MAGIC_INC})
+               ${CMAKE_SOURCE_DIR}/src ${CURSES_INCLUDE_DIRS} ${LUA_INCLUDE_DIR} ${MAGIC_INC})
 
 target_compile_definitions(
   nano PRIVATE HAVE_CONFIG_H LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}"
                SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}")
 
-target_link_libraries(nano PRIVATE ${CURSES_LIBRARIES} ZLIB::ZLIB ${MAGIC_LIB})
+target_link_libraries(nano PRIVATE ${CURSES_LIBRARIES} ZLIB::ZLIB ${LUA_LIBRARIES} ${MAGIC_LIB})
 
 if(NOT MSVC AND CMAKE_BUILD_TYPE STREQUAL "Release")
   add_custom_command(TARGET nano POST_BUILD

@@ -342,6 +342,8 @@ int keycode_from_string(const char *keystring);
 void shortcut_init(void);
 const char *epithet_of_flag(int flag);
 
+void add_to_sclist(int menus, const char *scstring, const int keycode,void (*function)(void));
+
 /* Some functions in help.c. */
 #ifdef ENABLE_HELP
 void wrap_help_text_into_buffer(void);
@@ -468,6 +470,7 @@ void jot_error(const char *msg, ...);
 #ifdef ENABLE_NANORC
 keystruct *strtosc(const char *input);
 #ifdef ENABLE_COLOR
+short color_to_short(const char *colorname, bool *vivid, bool *thick);
 void parse_one_include(char *file, syntaxtype *syntax);
 void grab_and_store(const char *kind, char *ptr, regexlisttype **storage);
 bool parse_syntax_commands(char *keyword, char *ptr);
@@ -505,9 +508,6 @@ void to_next_anchor(void);
 #endif
 
 /* Most functions in text.c. */
-#ifdef NEW_FEATS
-void do_duplicate_line(void);
-#endif
 
 #ifndef NANO_TINY
 void do_mark(void);

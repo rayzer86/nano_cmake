@@ -676,9 +676,6 @@ void shortcut_init(void) {
 #ifdef ENABLE_HELP
   /* TRANSLATORS: The next long series of strings are shortcut descriptions;
    * they are best kept shorter than 56 characters, but may be longer. */
-#ifdef NEW_FEATS
-  const char *duplicate_gist = N_("Duplicate the current line");
-#endif
   const char *cancel_gist = N_("Cancel the current function");
   const char *help_gist = N_("Display this help text");
   const char *exit_gist = N_("Close the current buffer / Exit from nano");
@@ -1188,10 +1185,6 @@ void shortcut_init(void) {
       zap_text, MMAIN,
       /* TRANSLATORS: This refers to deleting a line or marked region. */
       N_("Zap"), WHENHELP(zap_gist), BLANKAFTER);
-#ifdef NEW_FEATS
-  add_to_funcs(do_duplicate_line, MMAIN, N_("duplicate"),
-               WHENHELP(duplicate_gist), BLANKAFTER);
-#endif
 
   add_to_funcs(put_or_lift_anchor, MMAIN, N_("Anchor"), WHENHELP(anchor_gist),
                TOGETHER);
@@ -1425,9 +1418,6 @@ void shortcut_init(void) {
   add_to_sclist(MMAIN, SLASH_OR_DASH, 0, do_gotolinecolumn);
   add_to_sclist(MMAIN, "M-G", 0, do_gotolinecolumn);
 #ifndef NANO_TINY
-#ifdef NEW_FEATS
-  add_to_sclist(MMAIN, "Sh-M-D", 0, do_duplicate_line);
-#endif
   add_to_sclist(MMAIN, "M-U", 0, do_undo);
   add_to_sclist(MMAIN, "M-E", 0, do_redo);
   add_to_sclist(MMAIN, "M-A", 0, do_mark);

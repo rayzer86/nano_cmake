@@ -55,3 +55,4 @@ dkms.conf
 *.dwo
 llvm-22*
 CMakeUserPresets.json
+compile_commands.json
