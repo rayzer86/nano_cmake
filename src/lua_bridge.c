@@ -511,7 +511,7 @@ static int l_reload(lua_State *L)
 	if (topwin)
 		titlebar(NULL);
 
-	statusline(HUSH, "♻️  Laddade om ~/.nanorc.lua!");
+	statusline(HUSH, "Laddade om ~/.nanorc.lua!");
 	return 0;
 }
 
