@@ -271,71 +271,116 @@ static int l_set_lines(lua_State *L)
 	openfile->totsize = (new_totsize > 0) ? new_totsize - 1 : 0;
 
 	renumber_from(openfile->filetop);
+#ifdef ENABLE_COLOR
+	precalc_multicolorinfo();
+#endif
 	set_modified();
 	refresh_needed = TRUE;
 	return 0;
 }
 
-/* nano.set_color("titlebar", "black", "cyan") -> sätter UI-färger säkert via ncurses */
+static bool parse_lua_color(const char *str, uint32_t *out_rgb, bool *out_default, bool *out_bold)
+{
+	*out_default = false;
+	*out_bold = false;
+
+	if (!str || str[0] == '\0' || strcasecmp(str, "normal") == 0 || strcasecmp(str, "default") == 0) {
+		*out_default = true;
+		return true;
+	}
+	if (str[0] == '#' && strlen(str) == 7) {
+		char *end = NULL;
+		unsigned long val = strtoul(str + 1, &end, 16);
+		if (end && *end == '\0') {
+			*out_rgb = (uint32_t)val;
+			return true;
+		}
+		return false;
+	}
+	bool vivid = false;
+	short idx = color_to_short(str, &vivid, out_bold);
+	if (idx == BAD_COLOR)
+		return false;
+	if (idx < 0) {
+		*out_default = true;
+		return true;
+	}
+	/* Standard 0..255 index hanteras av compat_curses */
+	extern void compat_set_rgb_pair(short, uint32_t, bool, uint32_t, bool);
+	*out_rgb = (uint32_t)idx;
+	return true;
+}
+
 static int l_set_color(lua_State *L)
 {
 #ifdef ENABLE_COLOR
 	const char *elem_name = luaL_checkstring(L, 1);
-	const char *fg_str    = luaL_checkstring(L, 2);
-	const char *bg_str    = luaL_optstring(L, 3, "normal");
-
-	if (!has_colors())
-		return 0;
-
-	if (strcasecmp(fg_str, "default") == 0 || fg_str[0] == '\0')
-		fg_str = "normal";
-	if (strcasecmp(bg_str, "default") == 0 || bg_str[0] == '\0')
-		bg_str = "normal";
+	const char *fg_str = luaL_checkstring(L, 2);
+	const char *bg_str = luaL_optstring(L, 3, "normal");
 
 	int element = -1;
-	if      (strcasecmp(elem_name, "titlebar") == 0)     element = TITLE_BAR;
-	else if (strcasecmp(elem_name, "linenumber") == 0)   element = LINE_NUMBER;
-	else if (strcasecmp(elem_name, "guidestripe") == 0)  element = GUIDE_STRIPE;
-	else if (strcasecmp(elem_name, "scrollbar") == 0)    element = SCROLL_BAR;
-	else if (strcasecmp(elem_name, "selected") == 0)     element = SELECTED_TEXT;
-	else if (strcasecmp(elem_name, "spotlighted") == 0)  element = SPOTLIGHTED;
-	else if (strcasecmp(elem_name, "miniinfobar") == 0)  element = MINI_INFOBAR;
-	else if (strcasecmp(elem_name, "promptbar") == 0)    element = PROMPT_BAR;
-	else if (strcasecmp(elem_name, "statusbar") == 0)    element = STATUS_BAR;
-	else if (strcasecmp(elem_name, "errormessage") == 0) element = ERROR_MESSAGE;
-	else if (strcasecmp(elem_name, "keycombo") == 0)     element = KEY_COMBO;
-	else if (strcasecmp(elem_name, "functiontag") == 0)  element = FUNCTION_TAG;
+	if (strcasecmp(elem_name, "titlebar") == 0)
+		element = TITLE_BAR;
+	else if (strcasecmp(elem_name, "linenumber") == 0)
+		element = LINE_NUMBER;
+	else if (strcasecmp(elem_name, "guidestripe") == 0)
+		element = GUIDE_STRIPE;
+	else if (strcasecmp(elem_name, "scrollbar") == 0)
+		element = SCROLL_BAR;
+	else if (strcasecmp(elem_name, "selected") == 0)
+		element = SELECTED_TEXT;
+	else if (strcasecmp(elem_name, "spotlighted") == 0)
+		element = SPOTLIGHTED;
+	else if (strcasecmp(elem_name, "miniinfobar") == 0)
+		element = MINI_INFOBAR;
+	else if (strcasecmp(elem_name, "promptbar") == 0)
+		element = PROMPT_BAR;
+	else if (strcasecmp(elem_name, "statusbar") == 0)
+		element = STATUS_BAR;
+	else if (strcasecmp(elem_name, "errormessage") == 0)
+		element = ERROR_MESSAGE;
+	else if (strcasecmp(elem_name, "keycombo") == 0)
+		element = KEY_COMBO;
+	else if (strcasecmp(elem_name, "functiontag") == 0)
+		element = FUNCTION_TAG;
 	else
 		return luaL_error(L, "Okänt UI-element: %s", elem_name);
 
-	bool vivid = false, thick = false;
-	short fg = color_to_short(fg_str, &vivid, &thick);
-	if (fg == BAD_COLOR)
-		return luaL_error(L, "Ogiltig förgrundsfärg: %s", fg_str);
+	uint32_t fg_rgb = 0, bg_rgb = 0;
+	bool fg_def = false, bg_def = false, fg_bold = false, bg_bold = false;
 
-	bool bg_vivid = false, bg_thick = false;
-	short bg = color_to_short(bg_str, &bg_vivid, &bg_thick);
-	if (bg == BAD_COLOR)
+	if (!parse_lua_color(fg_str, &fg_rgb, &fg_def, &fg_bold))
+		return luaL_error(L, "Ogiltig förgrundsfärg: %s", fg_str);
+	if (!parse_lua_color(bg_str, &bg_rgb, &bg_def, &bg_bold))
 		return luaL_error(L, "Ogiltig bakgrundsfärg: %s", bg_str);
 
-	/* Ge varje UI-element ett eget reserverat färgpar i ncurses (t.ex. 200 + element) */
 	short pair_id = (short)(200 + element);
-	if (pair_id < COLOR_PAIRS) {
-		init_pair(pair_id, fg, bg);
-		interface_color_pair[element] = COLOR_PAIR(pair_id) | (thick ? A_BOLD : A_NORMAL);
+	if (fg_str[0] == '#' || bg_str[0] == '#') {
+		/* Blandat eller rent hex-läge: om ena sidan är namngiven färg, konvertera via
+		init_pair först */
+		init_pair(pair_id, (fg_str[0] == '#') ? -1 : (short)fg_rgb, (bg_str[0] == '#') ? -1 : (short)bg_rgb);
+		if (fg_str[0] == '#' && bg_str[0] == '#')
+			compat_set_rgb_pair(pair_id, fg_rgb, fg_def, bg_rgb, bg_def);
+		else if (fg_str[0] == '#')
+			compat_set_rgb_pair(pair_id, fg_rgb, fg_def, (uint32_t)bg_rgb, bg_def);
+		else
+			compat_set_rgb_pair(pair_id, (uint32_t)fg_rgb, fg_def, bg_rgb, bg_def);
+	} else {
+		init_pair(pair_id, fg_def ? -1 : (short)fg_rgb, bg_def ? -1 : (short)bg_rgb);
 	}
 
-	/* Rita om skärmen direkt om vi är igång */
+	interface_color_pair[element] = COLOR_PAIR(pair_id) | (fg_bold ? A_BOLD : A_NORMAL);
+
 	if (we_are_running) {
 		refresh_needed = TRUE;
-		if (topwin) titlebar(NULL);
-		if (footwin) bottombars(currmenu);
+		if (topwin)
+			titlebar(NULL);
+		if (footwin)
+			bottombars(currmenu);
 	}
 #endif
 	return 0;
 }
-
-
 
 #include <sys/wait.h>
 #include <unistd.h>
@@ -353,8 +398,10 @@ static int l_exec(lua_State *L)
 
 	pid_t pid = fork();
 	if (pid < 0) {
-		close(in_pipe[0]); close(in_pipe[1]);
-		close(out_pipe[0]); close(out_pipe[1]);
+		close(in_pipe[0]);
+		close(in_pipe[1]);
+		close(out_pipe[0]);
+		close(out_pipe[1]);
 		return luaL_error(L, "fork() misslyckades");
 	}
 
@@ -364,8 +411,10 @@ static int l_exec(lua_State *L)
 		dup2(out_pipe[1], STDOUT_FILENO);
 		dup2(out_pipe[1], STDERR_FILENO);
 
-		close(in_pipe[0]); close(in_pipe[1]);
-		close(out_pipe[0]); close(out_pipe[1]);
+		close(in_pipe[0]);
+		close(in_pipe[1]);
+		close(out_pipe[0]);
+		close(out_pipe[1]);
 
 		execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
 		_exit(127);
@@ -444,25 +493,42 @@ static int l_get_flags(lua_State *L)
 	lua_newtable(L);
 
 	/* Interna mått och siffror */
-	lua_pushinteger(L, tabsize);      lua_setfield(L, -2, "tabsize");
-	lua_pushinteger(L, editwinrows);  lua_setfield(L, -2, "rows");
-	lua_pushinteger(L, editwincols);  lua_setfield(L, -2, "cols");
-	lua_pushinteger(L, margin);       lua_setfield(L, -2, "margin");
+	lua_pushinteger(L, tabsize);
+	lua_setfield(L, -2, "tabsize");
+	lua_pushinteger(L, editwinrows);
+	lua_setfield(L, -2, "rows");
+	lua_pushinteger(L, editwincols);
+	lua_setfield(L, -2, "cols");
+	lua_pushinteger(L, margin);
+	lua_setfield(L, -2, "margin");
 
 	/* Booleska editor-flaggor (ISSET) */
-	lua_pushboolean(L, ISSET(LINE_NUMBERS));       lua_setfield(L, -2, "linenumbers");
-	lua_pushboolean(L, ISSET(AUTOINDENT));         lua_setfield(L, -2, "autoindent");
-	lua_pushboolean(L, ISSET(TABS_TO_SPACES));     lua_setfield(L, -2, "tabstospaces");
-	lua_pushboolean(L, ISSET(SOFTWRAP));           lua_setfield(L, -2, "softwrap");
-	lua_pushboolean(L, ISSET(BREAK_LONG_LINES));   lua_setfield(L, -2, "breaklonglines");
-	lua_pushboolean(L, ISSET(SMART_HOME));         lua_setfield(L, -2, "smarthome");
-	lua_pushboolean(L, ISSET(USE_MOUSE));          lua_setfield(L, -2, "mouse");
-	lua_pushboolean(L, ISSET(NO_SYNTAX));          lua_setfield(L, -2, "nosyntax");
-	lua_pushboolean(L, ISSET(WHITESPACE_DISPLAY)); lua_setfield(L, -2, "whitespace");
-	lua_pushboolean(L, ISSET(CONSTANT_SHOW));      lua_setfield(L, -2, "constantshow");
-	lua_pushboolean(L, ISSET(VIEW_MODE));          lua_setfield(L, -2, "viewmode");
-	lua_pushboolean(L, ISSET(MAKE_BACKUP));        lua_setfield(L, -2, "backup");
-	lua_pushboolean(L, ISSET(MODERN_BINDINGS));    lua_setfield(L, -2, "modernbindings");
+	lua_pushboolean(L, ISSET(LINE_NUMBERS));
+	lua_setfield(L, -2, "linenumbers");
+	lua_pushboolean(L, ISSET(AUTOINDENT));
+	lua_setfield(L, -2, "autoindent");
+	lua_pushboolean(L, ISSET(TABS_TO_SPACES));
+	lua_setfield(L, -2, "tabstospaces");
+	lua_pushboolean(L, ISSET(SOFTWRAP));
+	lua_setfield(L, -2, "softwrap");
+	lua_pushboolean(L, ISSET(BREAK_LONG_LINES));
+	lua_setfield(L, -2, "breaklonglines");
+	lua_pushboolean(L, ISSET(SMART_HOME));
+	lua_setfield(L, -2, "smarthome");
+	lua_pushboolean(L, ISSET(USE_MOUSE));
+	lua_setfield(L, -2, "mouse");
+	lua_pushboolean(L, ISSET(NO_SYNTAX));
+	lua_setfield(L, -2, "nosyntax");
+	lua_pushboolean(L, ISSET(WHITESPACE_DISPLAY));
+	lua_setfield(L, -2, "whitespace");
+	lua_pushboolean(L, ISSET(CONSTANT_SHOW));
+	lua_setfield(L, -2, "constantshow");
+	lua_pushboolean(L, ISSET(VIEW_MODE));
+	lua_setfield(L, -2, "viewmode");
+	lua_pushboolean(L, ISSET(MAKE_BACKUP));
+	lua_setfield(L, -2, "backup");
+	lua_pushboolean(L, ISSET(MODERN_BINDINGS));
+	lua_setfield(L, -2, "modernbindings");
 
 	return 1;
 }
@@ -478,6 +544,66 @@ static void clear_lua_bindings(lua_State *L)
 	}
 }
 
+typedef struct lua_hook {
+	char *event;
+	int func_ref;
+	struct lua_hook *next;
+} lua_hook;
+
+static lua_hook *lua_hooks = NULL;
+
+static int l_on_event(lua_State *L)
+{
+	const char *event = luaL_checkstring(L, 1);
+	luaL_checktype(L, 2, LUA_TFUNCTION);
+
+	lua_pushvalue(L, 2);
+	int ref = luaL_ref(L, LUA_REGISTRYINDEX);
+
+	lua_hook *hk = nmalloc(sizeof(lua_hook));
+	hk->event = copy_of(event);
+	hk->func_ref = ref;
+	hk->next = lua_hooks;
+	lua_hooks = hk;
+	return 0;
+}
+
+static void clear_lua_hooks(lua_State *L)
+{
+	while (lua_hooks != NULL) {
+		lua_hook *next = lua_hooks->next;
+		if (L)
+			luaL_unref(L, LUA_REGISTRYINDEX, lua_hooks->func_ref);
+		free(lua_hooks->event);
+		free(lua_hooks);
+		lua_hooks = next;
+	}
+}
+
+bool lua_trigger_event(const char *event)
+{
+	if (!L || !event)
+		return true;
+
+	bool allow = true;
+	for (lua_hook *hk = lua_hooks; hk != NULL; hk = hk->next) {
+		if (strcasecmp(hk->event, event) == 0) {
+			lua_rawgeti(L, LUA_REGISTRYINDEX, hk->func_ref);
+			if (lua_pcall(L, 0, 1, 0) != LUA_OK) {
+				statusline(ALERT, "Lua hook-fel (%s): %s", event, lua_tostring(L, -1));
+				lua_pop(L, 1);
+			} else {
+				if (lua_isboolean(L, -1) && !lua_toboolean(L, -1))
+					allow = false;
+				lua_pop(L, 1);
+			}
+		}
+	}
+	return allow;
+}
+
+
+
 /* nano.reload() -> laddar om ~/.nanorc.lua i realtid */
 static int l_reload(lua_State *L)
 {
@@ -487,6 +613,8 @@ static int l_reload(lua_State *L)
 
 	/* 1. Rensa gamla bindningar så de inte staplas på hög */
 	clear_lua_bindings(L);
+	clear_lua_hooks(L);
+
 
 	/* 2. Nollställ eventuell custom titel-funktion ifall användaren tog bort den */
 	lua_getglobal(L, "nano");
@@ -514,6 +642,428 @@ static int l_reload(lua_State *L)
 	statusline(HUSH, "Laddade om ~/.nanorc.lua!");
 	return 0;
 }
+/* nano.spotlight(lineno, from_col, to_col) -> hoppar till raden och lyser upp ett spann */
+static int l_spotlight(lua_State *L)
+{
+	if (!openfile)
+		return 0;
+
+	ssize_t target_line = (ssize_t)luaL_checkinteger(L, 1);
+	size_t from_col = (size_t)luaL_optinteger(L, 2, 1);
+	size_t to_col = (size_t)luaL_optinteger(L, 3, 0);
+
+	if (target_line < 1)
+		target_line = 1;
+	if (from_col < 1)
+		from_col = 1;
+
+	/* Hoppa till raden och startkolumnen */
+	goto_line_and_column(target_line, from_col, TRUE);
+
+	/* Om slutkolumn inte anges (eller är 0), markera resten av raden */
+	size_t line_len = strlen(openfile->current->data);
+	size_t start_x = (from_col - 1 <= line_len) ? (from_col - 1) : line_len;
+	size_t end_x = (to_col == 0 || to_col > line_len) ? line_len : to_col;
+
+	if (end_x <= start_x && line_len > 0) {
+		start_x = 0;
+		end_x = line_len;
+	}
+
+	spotlighted = TRUE;
+	light_from_col = start_x;
+	light_to_col = end_x;
+	refresh_needed = TRUE;
+	return 0;
+}
+
+/* nano.clear_spotlight() -> släcker markeringen */
+static int l_clear_spotlight(lua_State *L)
+{
+	spotlighted = FALSE;
+	refresh_needed = TRUE;
+	return 0;
+}
+/* nano.selection() -> returnerar markerad text som sträng, eller "" */
+static int l_get_selection(lua_State *L)
+{
+#ifndef NANO_TINY
+	if (!openfile || !openfile->mark) {
+		lua_pushstring(L, "");
+		return 1;
+	}
+
+	linestruct *top, *bot;
+	size_t top_x, bot_x;
+	get_region(&top, &top_x, &bot, &bot_x);
+
+	luaL_Buffer b;
+	luaL_buffinit(L, &b);
+
+	if (top == bot) {
+		if (bot_x > top_x)
+			luaL_addlstring(&b, top->data + top_x, bot_x - top_x);
+	} else {
+		luaL_addstring(&b, top->data + top_x);
+		luaL_addchar(&b, '\n');
+		for (linestruct *line = top->next; line && line != bot; line = line->next) {
+			luaL_addstring(&b, line->data);
+			luaL_addchar(&b, '\n');
+		}
+		luaL_addlstring(&b, bot->data, bot_x);
+	}
+
+	luaL_pushresult(&b);
+	return 1;
+#else
+	lua_pushstring(L, "");
+	return 1;
+#endif
+}
+
+/* nano.prompt(fråga [, förvalt_svar]) -> svar eller nil vid Ctrl+C */
+static int l_prompt(lua_State *L)
+{
+	const char *msg = luaL_checkstring(L, 1);
+	const char *def = luaL_optstring(L, 2, "");
+
+	int response = do_prompt(MEXECUTE, def, NULL, do_nothing, "%s", msg);
+
+	if (response < 0) {
+		lua_pushnil(L);
+	} else {
+		lua_pushstring(L, answer ? answer : "");
+	}
+
+	refresh_needed = TRUE;
+	return 1;
+}
+/* Hjälpfunktion: parsa #RRGGBB till uint32_t för termbox2 */
+static uint32_t hex_to_tb_color(const char *hex, uint32_t fallback)
+{
+	if (!hex || hex[0] != '#' || strlen(hex) != 7)
+		return fallback;
+	char *end = NULL;
+	unsigned long val = strtoul(hex + 1, &end, 16);
+	return (end && *end == '\0') ? (uint32_t)val : fallback;
+}
+
+/* Hjälpfunktion: rita en UTF-8-sträng i termbox2 med maxbredd */
+static void tb_draw_utf8(int x, int y, int max_w, const char *str, uintattr_t fg, uintattr_t bg)
+{
+	if (!str || max_w <= 0)
+		return;
+	int col = 0;
+	size_t off = 0;
+	while (str[off] != '\0' && col < max_w) {
+		uint32_t uc = 0;
+		int len = tb_utf8_char_to_unicode(&uc, str + off);
+		if (len <= 0) {
+			uc = '?';
+			len = 1;
+		}
+		int w = tb_wcwidth(uc);
+		if (w < 1)
+			w = 1;
+		if (col + w > max_w)
+			break;
+		tb_set_cell(x + col, y, uc, fg, bg);
+		col += w;
+		off += (size_t)len;
+	}
+}
+
+/* nano.popup(items [, opts]) -> selected_index (1-baserad), selected_text | nil
+ * items: { "Val 1", "Val 2", ... }
+ * opts:  { title = "Kommandopalett", bg = "#1e1e2e", fg = "#cdd6f4", border = "#cba6f7", sel_bg = "#45475a",
+ * sel_fg = "#f5c2e7" }
+ */
+static int l_popup(lua_State *L)
+{
+	luaL_checktype(L, 1, LUA_TTABLE);
+	int total_items = (int)lua_rawlen(L, 1);
+	if (total_items == 0) {
+		lua_pushnil(L);
+		return 1;
+	}
+
+	/* Standardfärger (Catppuccin Mocha-stil) som kan skrivas över via opts */
+	const char *title = " Välj ";
+	uint32_t bg = 0x1E1E2E;
+	uint32_t fg = 0xCDD6F4;
+	uint32_t border = 0xCBA6F7;
+	uint32_t sel_bg = 0x45475A;
+	uint32_t sel_fg = 0xF5C2E7;
+	int on_select_ref = LUA_NOREF;
+
+	if (lua_istable(L, 2)) {
+		lua_getfield(L, 2, "title");
+		if (lua_isstring(L, -1))
+			title = lua_tostring(L, -1);
+		lua_pop(L, 1);
+
+		lua_getfield(L, 2, "bg");
+		if (lua_isstring(L, -1))
+			bg = hex_to_tb_color(lua_tostring(L, -1), bg);
+		lua_pop(L, 1);
+
+		lua_getfield(L, 2, "fg");
+		if (lua_isstring(L, -1))
+			fg = hex_to_tb_color(lua_tostring(L, -1), fg);
+		lua_pop(L, 1);
+
+		lua_getfield(L, 2, "border");
+		if (lua_isstring(L, -1))
+			border = hex_to_tb_color(lua_tostring(L, -1), border);
+		lua_pop(L, 1);
+
+		lua_getfield(L, 2, "sel_bg");
+		if (lua_isstring(L, -1))
+			sel_bg = hex_to_tb_color(lua_tostring(L, -1), sel_bg);
+		lua_pop(L, 1);
+
+		lua_getfield(L, 2, "sel_fg");
+		if (lua_isstring(L, -1))
+			sel_fg = hex_to_tb_color(lua_tostring(L, -1), sel_fg);
+		lua_pop(L, 1);
+		lua_getfield(L, 2, "on_select");
+		if (lua_isfunction(L, -1))
+			on_select_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+		else
+			lua_pop(L, 1);
+	}
+
+	/* Läs in alla strängar från Lua-tabellen */
+	const char **items = nmalloc(sizeof(char *) * (size_t)total_items);
+	int *filtered = nmalloc(sizeof(int) * (size_t)total_items);
+	for (int i = 0; i < total_items; i++) {
+		lua_rawgeti(L, 1, i + 1);
+		items[i] = luaL_optstring(L, -1, "");
+		lua_pop(L, 1);
+	}
+
+	char query[128] = {0};
+	size_t qlen = 0;
+	int last_previewed = -1;
+	int selected = 0;
+	int scroll_offset = 0;
+	int chosen_orig_idx = -1;
+	tb_hide_cursor();
+
+	while (true) {
+		/* Filtrera listan baserat på söksträngen (skiftlägesokänsligt) */
+		int fcount = 0;
+		for (int i = 0; i < total_items; i++) {
+			if (qlen == 0 || strcasestr(items[i], query) != NULL)
+				filtered[fcount++] = i;
+		}
+		if (selected >= fcount)
+			selected = (fcount > 0) ? (fcount - 1) : 0;
+		if (selected < scroll_offset)
+			scroll_offset = selected;
+
+		/* Beräkna storlek och centrering på skärmen */
+		int sw = tb_width();
+		int sh = tb_height();
+		int box_w = (sw * 65) / 100;
+		if (box_w < 36)
+			box_w = sw - 4;
+		if (box_w > 90)
+			box_w = 90;
+		if (box_w < 10)
+			box_w = sw;
+
+		int max_visible = sh - 8;
+		if (max_visible < 3)
+			max_visible = 3;
+		if (max_visible > 18)
+			max_visible = 18;
+		int list_rows = (fcount < max_visible) ? ((fcount > 0) ? fcount : 1) : max_visible;
+		int box_h = list_rows + 4; /* Ram topp/botten + sökfält + separator */
+		if (box_h > sh - 2)
+			box_h = sh - 2;
+
+		int x0 = (sw - box_w) / 2;
+		int y0 = (sh - box_h) / 2;
+
+		if (selected >= scroll_offset + list_rows)
+			scroll_offset = selected - list_rows + 1;
+
+		int current_orig = (fcount > 0) ? filtered[selected] : -1;
+		if (on_select_ref != LUA_NOREF && current_orig >= 0 && current_orig != last_previewed) {
+			last_previewed = current_orig;
+			lua_rawgeti(L, LUA_REGISTRYINDEX, on_select_ref);
+			lua_pushinteger(L, current_orig + 1);
+			lua_rawgeti(L, 1, current_orig + 1);
+			if (lua_pcall(L, 2, 0, 0) != LUA_OK) {
+				lua_pop(L, 1);
+			}
+		}
+		/* Rita om bakgrundseditorn först så gammal text rensas under rutan */
+		edit_refresh();
+
+		/* Fyll rutans bakgrund och rita rundade Unicode-ramar */
+		for (int r = 0; r < box_h; r++) {
+			for (int c = 0; c < box_w; c++) {
+				tb_set_cell(x0 + c, y0 + r, ' ', fg, bg);
+			}
+		}
+		tb_set_cell(x0, y0, 0x256D, border, bg);                         /* ╭ */
+		tb_set_cell(x0 + box_w - 1, y0, 0x256E, border, bg);             /* ╮ */
+		tb_set_cell(x0, y0 + box_h - 1, 0x2570, border, bg);             /* ╰ */
+		tb_set_cell(x0 + box_w - 1, y0 + box_h - 1, 0x256F, border, bg); /* ╯ */
+
+		for (int c = 1; c < box_w - 1; c++) {
+			tb_set_cell(x0 + c, y0, 0x2500, border, bg);             /* ─ */
+			tb_set_cell(x0 + c, y0 + 2, 0x2500, border, bg);         /* ─ (under sökfält) */
+			tb_set_cell(x0 + c, y0 + box_h - 1, 0x2500, border, bg); /* ─ */
+		}
+		for (int r = 1; r < box_h - 1; r++) {
+			tb_set_cell(x0, y0 + r, 0x2502, border, bg);             /* │ */
+			tb_set_cell(x0 + box_w - 1, y0 + r, 0x2502, border, bg); /* │ */
+		}
+		tb_set_cell(x0, y0 + 2, 0x251C, border, bg);             /* ├ */
+		tb_set_cell(x0 + box_w - 1, y0 + 2, 0x2524, border, bg); /* ┤ */
+
+		/* Rita titel och sökfält */
+		tb_draw_utf8(x0 + 2, y0, box_w - 4, title, border | TB_BOLD, bg);
+		char prompt_line[160];
+		snprintf(prompt_line, sizeof(prompt_line), "> %s_", query);
+		tb_draw_utf8(x0 + 2, y0 + 1, box_w - 4, prompt_line, fg | TB_BOLD, bg);
+
+		/* Rita filtrerade alternativ */
+		if (fcount == 0) {
+			tb_draw_utf8(x0 + 2, y0 + 3, box_w - 4, "(Inga träffar)", fg, bg);
+		} else {
+			for (int r = 0; r < list_rows && (scroll_offset + r) < fcount; r++) {
+				int idx = scroll_offset + r;
+				bool is_sel = (idx == selected);
+				uintattr_t row_fg = is_sel ? (sel_fg | TB_BOLD) : fg;
+				uintattr_t row_bg = is_sel ? sel_bg : bg;
+
+				for (int c = 1; c < box_w - 1; c++)
+					tb_set_cell(x0 + c, y0 + 3 + r, ' ', row_fg, row_bg);
+
+				tb_draw_utf8(x0 + 2, y0 + 3 + r, box_w - 4, items[filtered[idx]], row_fg, row_bg);
+			}
+		}
+
+		tb_present();
+
+		/* Vänta på tangenttryckning */
+		struct tb_event ev;
+		if (tb_poll_event(&ev) != TB_OK)
+			break;
+		if (ev.type != TB_EVENT_KEY)
+			continue;
+
+		if (ev.key == TB_KEY_ESC || ev.key == TB_KEY_CTRL_C) {
+			break;
+		} else if (ev.key == TB_KEY_ENTER) {
+			if (fcount > 0)
+				chosen_orig_idx = filtered[selected];
+			break;
+		} else if (ev.key == TB_KEY_ARROW_UP || ev.key == TB_KEY_CTRL_P) {
+			if (selected > 0)
+				selected--;
+		} else if (ev.key == TB_KEY_ARROW_DOWN || ev.key == TB_KEY_CTRL_N) {
+			if (selected + 1 < fcount)
+				selected++;
+		} else if (ev.key == TB_KEY_BACKSPACE || ev.key == TB_KEY_BACKSPACE2) {
+			if (qlen > 0) {
+				/* Stega bakåt över hel UTF-8-karaktär */
+				while (qlen > 0 && (query[qlen - 1] & 0xC0) == 0x80)
+					qlen--;
+				if (qlen > 0)
+					qlen--;
+				query[qlen] = '\0';
+				selected = 0;
+				scroll_offset = 0;
+			}
+		} else if (ev.ch != 0 && !(ev.mod & (TB_MOD_CTRL | TB_MOD_ALT))) {
+			char utf8[8];
+			int len = tb_utf8_unicode_to_char(utf8, ev.ch);
+			if (len > 0 && qlen + (size_t)len < sizeof(query) - 1) {
+				memcpy(query + qlen, utf8, (size_t)len);
+				qlen += (size_t)len;
+				query[qlen] = '\0';
+				selected = 0;
+				scroll_offset = 0;
+			}
+		}
+	}
+
+	free(items);
+	free(filtered);
+	if (on_select_ref != LUA_NOREF)
+		luaL_unref(L, LUA_REGISTRYINDEX, on_select_ref);
+	/* Återställ editorn och markören */
+	curs_set(1);
+	refresh_needed = TRUE;
+
+	if (chosen_orig_idx >= 0) {
+		lua_pushinteger(L, chosen_orig_idx + 1);
+		lua_rawgeti(L, 1, chosen_orig_idx + 1);
+		return 2;
+	}
+
+	lua_pushnil(L);
+	return 1;
+}
+
+/* nano.open(filepath [, new_buffer]) -> boolean
+ * Öppnar en fil (eller byter till den om den redan är öppen i multibuffer-läge) */
+static int l_open_file(lua_State *L)
+{
+	const char *raw_path = luaL_checkstring(L, 1);
+	bool new_buf = lua_isnone(L, 2) ? true : lua_toboolean(L, 2);
+
+#ifndef ENABLE_MULTIBUFFER
+	new_buf = false;
+#endif
+
+	char *expanded = expand_leading_tilde(raw_path);
+	bool ok = open_buffer(expanded, new_buf);
+	free(expanded);
+
+	if (ok) {
+#ifdef ENABLE_HISTORIES
+		if (ISSET(POSITIONLOG) && openfile->filename[0])
+			restore_cursor_position_if_any();
+#endif
+		titlebar(NULL);
+		refresh_needed = TRUE;
+	}
+
+	lua_pushboolean(L, ok);
+	return 1;
+}
+
+/* nano.buffers() -> returnerar en lista med alla öppna buffertars filnamn */
+static int l_get_buffers(lua_State *L)
+{
+	lua_newtable(L);
+	if (!openfile)
+		return 1;
+
+#ifdef ENABLE_MULTIBUFFER
+	openfilestruct *start = openfile;
+	openfilestruct *curr = openfile;
+	int idx = 1;
+	do {
+		const char *name = (curr->filename && curr->filename[0] != '\0') ? curr->filename : "New Buffer";
+		lua_pushstring(L, name);
+		lua_rawseti(L, -2, idx++);
+		curr = curr->next;
+	} while (curr && curr != start);
+#else
+	const char *name =
+		(openfile->filename && openfile->filename[0] != '\0') ? openfile->filename : "New Buffer";
+	lua_pushstring(L, name);
+	lua_rawseti(L, -2, 1);
+#endif
+	return 1;
+}
 
 void init_lua(void)
 {
@@ -521,26 +1071,63 @@ void init_lua(void)
 	luaL_openlibs(L);
 
 	lua_newtable(L);
-	lua_pushcfunction(L, l_reload);        lua_setfield(L, -2, "reload");
-	lua_pushcfunction(L, l_get_flags);     lua_setfield(L, -2, "flags");
-	lua_pushcfunction(L, l_new_buffer);    lua_setfield(L, -2, "new_buffer");
-	lua_pushcfunction(L, l_set_modified);  lua_setfield(L, -2, "set_modified");
-	lua_pushcfunction(L, l_get_bindings);  lua_setfield(L, -2, "bindings");
-	lua_pushcfunction(L, l_exec);          lua_setfield(L, -2, "exec");
-	lua_pushcfunction(L, l_set_color);     lua_setfield(L, -2, "set_color");
-	lua_pushcfunction(L, l_goto_line);     lua_setfield(L, -2, "goto_line");
-	lua_pushcfunction(L, l_set_lines);     lua_setfield(L, -2, "set_lines");
-	lua_pushcfunction(L, l_get_filename);  lua_setfield(L, -2, "filename");
-	lua_pushcfunction(L, l_get_lineno);    lua_setfield(L, -2, "lineno");
-	lua_pushcfunction(L, l_get_col);       lua_setfield(L, -2, "col");
-	lua_pushcfunction(L, l_get_modified);  lua_setfield(L, -2, "modified");
-	lua_pushcfunction(L, l_set_status);    lua_setfield(L, -2, "status");
-	lua_pushcfunction(L, l_get_line);      lua_setfield(L, -2, "line");
-	lua_pushcfunction(L, l_set_line);      lua_setfield(L, -2, "set_line");
-	lua_pushcfunction(L, l_insert_text);   lua_setfield(L, -2, "insert");
-	lua_pushcfunction(L, l_bind_key);      lua_setfield(L, -2, "bind");
-	lua_pushcfunction(L, l_get_lines);     lua_setfield(L, -2, "lines");
-	lua_pushcfunction(L, l_get_text);      lua_setfield(L, -2, "text");
+
+	lua_pushcfunction(L, l_popup);
+	lua_setfield(L, -2, "popup");
+
+	lua_pushcfunction(L, l_open_file);
+	lua_setfield(L, -2, "open");
+	lua_pushcfunction(L, l_get_buffers);
+	lua_setfield(L, -2, "buffers");
+	lua_pushcfunction(L, l_on_event); lua_setfield(L, -2, "on");
+	lua_pushcfunction(L, l_get_selection);
+	lua_setfield(L, -2, "selection");
+	lua_pushcfunction(L, l_prompt);
+	lua_setfield(L, -2, "prompt");
+	lua_pushcfunction(L, l_reload);
+	lua_setfield(L, -2, "reload");
+	lua_pushcfunction(L, l_get_flags);
+	lua_setfield(L, -2, "flags");
+	lua_pushcfunction(L, l_spotlight);
+	lua_setfield(L, -2, "spotlight");
+	lua_pushcfunction(L, l_clear_spotlight);
+	lua_setfield(L, -2, "clear_spotlight");
+	lua_pushcfunction(L, l_new_buffer);
+	lua_setfield(L, -2, "new_buffer");
+	lua_pushcfunction(L, l_set_modified);
+	lua_setfield(L, -2, "set_modified");
+	lua_pushcfunction(L, l_get_bindings);
+	lua_setfield(L, -2, "bindings");
+	lua_pushcfunction(L, l_exec);
+	lua_setfield(L, -2, "exec");
+	lua_pushcfunction(L, l_set_color);
+	lua_setfield(L, -2, "set_color");
+	lua_pushcfunction(L, l_goto_line);
+	lua_setfield(L, -2, "goto_line");
+	lua_pushcfunction(L, l_set_lines);
+	lua_setfield(L, -2, "set_lines");
+	lua_pushcfunction(L, l_get_filename);
+	lua_setfield(L, -2, "filename");
+	lua_pushcfunction(L, l_get_lineno);
+	lua_setfield(L, -2, "lineno");
+	lua_pushcfunction(L, l_get_col);
+	lua_setfield(L, -2, "col");
+	lua_pushcfunction(L, l_get_modified);
+	lua_setfield(L, -2, "modified");
+	lua_pushcfunction(L, l_set_status);
+	lua_setfield(L, -2, "status");
+	lua_pushcfunction(L, l_get_line);
+	lua_setfield(L, -2, "line");
+	lua_pushcfunction(L, l_set_line);
+	lua_setfield(L, -2, "set_line");
+	lua_pushcfunction(L, l_insert_text);
+	lua_setfield(L, -2, "insert");
+	lua_pushcfunction(L, l_bind_key);
+	lua_setfield(L, -2, "bind");
+	lua_pushcfunction(L, l_get_lines);
+	lua_setfield(L, -2, "lines");
+	lua_pushcfunction(L, l_get_text);
+	lua_setfield(L, -2, "text");
 
 	lua_setglobal(L, "nano");
 
@@ -564,6 +1151,7 @@ void close_lua(void)
 		free(lua_bindings->keystr);
 		free(lua_bindings);
 		lua_bindings = next;
+		clear_lua_hooks(L);
 	}
 	if (L) {
 		lua_close(L);

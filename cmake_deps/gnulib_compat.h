@@ -1,13 +1,20 @@
 #pragma once
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+
+#include <wchar.h>
+#include <wctype.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <uchar.h>
-#include <wchar.h>
-#include <wctype.h>
 
 /* Enkla sträng- och minnesmakron från Gnulib */
 #define streq(a, b) (strcmp((a), (b)) == 0)

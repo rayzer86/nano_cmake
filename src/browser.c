@@ -29,17 +29,17 @@
 #include <unistd.h>
 
 static char **filelist = NULL;
-		/* The list of files to display in the file browser. */
+/* The list of files to display in the file browser. */
 static size_t list_length = 0;
-		/* The number of files in the list. */
+/* The number of files in the list. */
 static size_t usable_rows = 0;
-		/* The number of screen rows we can use to display the list. */
+/* The number of screen rows we can use to display the list. */
 static int piles = 0;
-		/* The number of files that we can display per screen row. */
+/* The number of files that we can display per screen row. */
 static int gauge = 0;
-		/* The width of a 'pile' -- the widest filename plus ten. */
+/* The width of a 'pile' -- the widest filename plus ten. */
 static size_t selected = 0;
-		/* The currently selected filename in the list; zero-based. */
+/* The currently selected filename in the list; zero-based. */
 
 /* Fill 'filelist' with the names of the files in the given directory, set
  * 'list_length' to the number of names in that list, set 'gauge' to the
@@ -130,33 +130,33 @@ void reselect(const char *name)
 void browser_refresh(void)
 {
 	int row = 0, col = 0;
-		/* The current row and column while the list is getting displayed. */
+	/* The current row and column while the list is getting displayed. */
 	int the_row = 0, the_column = 0;
-		/* The row and column of the selected item. */
+	/* The row and column of the selected item. */
 	char *info;
-		/* The additional information that we'll display about a file. */
+	/* The additional information that we'll display about a file. */
 
 	titlebar(present_path);
 	blank_edit();
 
-	for (size_t index = selected - selected % (usable_rows * piles);
-					index < list_length && row < usable_rows; index++) {
+	for (size_t index = selected - selected % (usable_rows * piles); index < list_length && row < usable_rows;
+		 index++) {
 		const char *thename = tail(filelist[index]);
-				/* The filename we display, minus the path. */
+		/* The filename we display, minus the path. */
 		size_t namelen = breadth(thename);
-				/* The length of the filename in columns. */
+		/* The length of the filename in columns. */
 		size_t infolen;
-				/* The length of the file information in columns. */
+		/* The length of the file information in columns. */
 		size_t infomaxlen = 7;
-				/* The maximum length of the file information in columns:
-				 * normally seven, but will be twelve for "(parent dir)". */
+		/* The maximum length of the file information in columns:
+		 * normally seven, but will be twelve for "(parent dir)". */
 		bool dots = (COLS >= 15 && namelen >= gauge - infomaxlen);
-				/* Whether to put an ellipsis before the filename?  We don't
-				 * waste space on dots when there are fewer than 15 columns. */
-		char *disp = display_string(thename, dots ?
-				namelen + infomaxlen + 4 - gauge : 0, gauge, FALSE, FALSE);
-				/* The filename (or a fragment of it) in displayable format.
-				 * When a fragment, account for dots plus one space padding. */
+		/* Whether to put an ellipsis before the filename?  We don't
+		 * waste space on dots when there are fewer than 15 columns. */
+		char *disp =
+			display_string(thename, dots ? namelen + infomaxlen + 4 - gauge : 0, gauge, FALSE, FALSE);
+		/* The filename (or a fragment of it) in displayable format.
+		 * When a fragment, account for dots plus one space padding. */
 		struct stat state;
 
 		/* If this is the selected item, draw its highlighted bar upfront, and
@@ -199,16 +199,16 @@ void browser_refresh(void)
 
 			/* Massage the file size into a human-readable form. */
 			if (state.st_size < (1 << 10))
-				modifier = ' ';  /* bytes */
+				modifier = ' '; /* bytes */
 			else if (state.st_size < (1 << 20)) {
 				result >>= 10;
-				modifier = 'K';  /* kilobytes */
+				modifier = 'K'; /* kilobytes */
 			} else if (state.st_size < (1 << 30)) {
 				result >>= 20;
-				modifier = 'M';  /* megabytes */
+				modifier = 'M'; /* megabytes */
 			} else {
 				result >>= 30;
-				modifier = 'G';  /* gigabytes */
+				modifier = 'G'; /* gigabytes */
 			}
 
 			/* Show the size if less than a terabyte, else show "(huge)". */
@@ -303,17 +303,15 @@ void search_filename(bool forwards)
 
 		thedefault = nmalloc(strlen(disp) + 7);
 		/* We use (COLS / 3) here because we need to see more on the line. */
-		sprintf(thedefault, " [%s%s]", disp,
-				(breadth(last_search) > COLS / 3) ? "..." : "");
+		sprintf(thedefault, " [%s%s]", disp, (breadth(last_search) > COLS / 3) ? "..." : "");
 		free(disp);
 	} else
 		thedefault = copy_of("");
 
 	/* Now ask what to search for. */
-	response = do_prompt(MWHEREISFILE, "", &search_history,
-						browser_refresh, "%s%s%s", _("Search"),
-						/* TRANSLATORS: A modifier of the Search prompt. */
-						!forwards ? _(" [Backwards]") : "", thedefault);
+	response = do_prompt(MWHEREISFILE, "", &search_history, browser_refresh, "%s%s%s", _("Search"),
+						 /* TRANSLATORS: A modifier of the Search prompt. */
+						 !forwards ? _(" [Backwards]") : "", thedefault);
 	free(thedefault);
 
 	/* If the user cancelled, or typed <Enter> on a blank answer and
@@ -354,16 +352,10 @@ void research_filename(bool forwards)
 }
 
 /* Select the first file in the list -- called directly by ^W^Y. */
-void to_first_file(void)
-{
-	selected = 0;
-}
+void to_first_file(void) { selected = 0; }
 
 /* Select the last file in the list -- called directly by ^W^V. */
-void to_last_file(void)
-{
-	selected = list_length - 1;
-}
+void to_last_file(void) { selected = list_length - 1; }
 
 /* Strip one element from the end of path, and return the stripped path.
  * The returned string is dynamically allocated, and should be freed. */
@@ -383,17 +375,17 @@ char *strip_last_component(const char *path)
 char *browse(char *path)
 {
 	char *present_name = NULL;
-		/* The name of the currently selected file, or of the directory we
-		 * were in before backing up to "..". */
+	/* The name of the currently selected file, or of the directory we
+	 * were in before backing up to "..". */
 	size_t old_selected;
-		/* The number of the selected file before the current selected file. */
+	/* The number of the selected file before the current selected file. */
 	DIR *dir = NULL;
-		/* The directory whose contents we are showing. */
+	/* The directory whose contents we are showing. */
 	char *chosen = NULL;
-		/* The name of the file that the user picked, or NULL if none. */
+	/* The name of the file that the user picked, or NULL if none. */
 
-  read_directory_contents:
-		/* We come here when the user refreshes or selects a new directory. */
+read_directory_contents:
+	/* We come here when the user refreshes or selects a new directory. */
 
 	path = free_and_assign(path, get_full_path(path));
 
@@ -443,222 +435,220 @@ char *browse(char *path)
 	if (list_length == 0) {
 		statusline(ALERT, _("No entries"));
 		napms(1200);
-	} else while (TRUE) {
-		functionptrtype function;
-		int kbinput;
+	} else
+		while (TRUE) {
+			functionptrtype function;
+			int kbinput;
 
-		lastmessage = VACUUM;
+			lastmessage = VACUUM;
 
-		bottombars(MBROWSER);
+			bottombars(MBROWSER);
 
-		/* Display (or redisplay) the file list if the list itself or
-		 * the selected file has changed. */
-		if (old_selected != selected || ISSET(SHOW_CURSOR))
-			browser_refresh();
+			/* Display (or redisplay) the file list if the list itself or
+			 * the selected file has changed. */
+			if (old_selected != selected || ISSET(SHOW_CURSOR))
+				browser_refresh();
 
-		old_selected = selected;
+			old_selected = selected;
 
-		kbinput = get_kbinput(midwin, ISSET(SHOW_CURSOR));
+			kbinput = get_kbinput(midwin, ISSET(SHOW_CURSOR));
 
 #ifdef ENABLE_MOUSE
-		if (kbinput == KEY_MOUSE) {
-			int mouse_x, mouse_y;
+			if (kbinput == KEY_MOUSE) {
+				int mouse_x, mouse_y;
 
-			/* When the user clicked in the file list, select a filename. */
-			if (get_mouseinput(&mouse_y, &mouse_x) == 0 &&
-						wmouse_trafo(midwin, &mouse_y, &mouse_x, FALSE)) {
-				selected = selected - selected % (usable_rows * piles) +
-								(mouse_y * piles) + (mouse_x / (gauge + 2));
+				/* When the user clicked in the file list, select a filename. */
+				if (get_mouseinput(&mouse_y, &mouse_x) == 0 &&
+					wmouse_trafo(midwin, &mouse_y, &mouse_x, FALSE)) {
+					selected = selected - selected % (usable_rows * piles) + (mouse_y * piles) +
+							   (mouse_x / (gauge + 2));
 
-				/* When beyond end-of-row, select the preceding filename. */
-				if (mouse_x > piles * (gauge + 2))
-					selected--;
+					/* When beyond end-of-row, select the preceding filename. */
+					if (mouse_x > piles * (gauge + 2))
+						selected--;
 
-				/* When beyond end-of-list, select the last filename. */
-				if (selected > list_length - 1)
-					selected = list_length - 1;
+					/* When beyond end-of-list, select the last filename. */
+					if (selected > list_length - 1)
+						selected = list_length - 1;
 
-				/* When a filename is clicked a second time, choose it. */
-				if (old_selected == selected)
-					kbinput = KEY_ENTER;
+					/* When a filename is clicked a second time, choose it. */
+					if (old_selected == selected)
+						kbinput = KEY_ENTER;
+				}
+
+				if (kbinput == KEY_MOUSE)
+					continue;
 			}
-
-			if (kbinput == KEY_MOUSE)
-				continue;
-		}
 #endif /* ENABLE_MOUSE */
 
-		function = interpret(kbinput);
+			function = interpret(kbinput);
 
-		if (function == do_help)
-			do_help();
-		else if (function == full_refresh) {
+			if (function == do_help)
+				do_help();
+			else if (function == full_refresh) {
 #ifdef NANO_TINY
-			full_refresh();
+				full_refresh();
 #else
-			kbinput = THE_WINDOW_RESIZED;
-		} else if (function == do_toggle && get_shortcut(kbinput)->toggle == NO_HELP) {
-			TOGGLE(NO_HELP);
-			window_init();
-			kbinput = THE_WINDOW_RESIZED;
+				kbinput = THE_WINDOW_RESIZED;
+			} else if (function == do_toggle && get_shortcut(kbinput)->toggle == NO_HELP) {
+				TOGGLE(NO_HELP);
+				window_init();
+				kbinput = THE_WINDOW_RESIZED;
 #endif
-		} else if (function == do_search_backward) {
-			search_filename(BACKWARD);
-		} else if (function == do_search_forward) {
-			search_filename(FORWARD);
-		} else if (function == do_findprevious) {
-			research_filename(BACKWARD);
-		} else if (function == do_findnext) {
-			research_filename(FORWARD);
-		} else if (function == do_left) {
-			if (selected > 0)
-				selected--;
-		} else if (function == do_right) {
-			if (selected < list_length - 1)
-				selected++;
-		} else if (function == to_prev_word) {
-			selected -= (selected % piles);
-		} else if (function == to_next_word) {
-			selected += piles - 1 - (selected % piles);
-			if (selected >= list_length)
-				selected = list_length - 1;
-		} else if (function == do_up) {
-			if (selected >= piles)
-				selected -= piles;
-		} else if (function == do_down) {
-			if (selected + piles <= list_length - 1)
-				selected += piles;
-		} else if (function == to_prev_block) {
-			selected = ((selected / (usable_rows * piles)) * usable_rows * piles) +
-								 selected % piles;
-		} else if (function == to_next_block) {
-			selected = ((selected / (usable_rows * piles)) * usable_rows * piles) +
-								selected % piles + usable_rows * piles - piles;
-			if (selected >= list_length)
-				selected = (list_length / piles) * piles + selected % piles;
-			if (selected >= list_length)
-				selected -= piles;
-		} else if (function == do_page_up) {
-			if (selected < piles)
-				selected = 0;
-			else if (selected < usable_rows * piles)
-				selected = selected % piles;
-			else
-				selected -= usable_rows * piles;
-		} else if (function == do_page_down) {
-			if (selected + piles >= list_length - 1)
-				selected = list_length - 1;
-			else if (selected + usable_rows * piles >= list_length)
-				selected = (selected + usable_rows * piles - list_length) % piles +
-								list_length - piles;
-			else
-				selected += usable_rows * piles;
-		} else if (function == to_first_file || function == to_last_file) {
-			function();
-		} else if (function == goto_dir) {
-			/* Ask for the directory to go to. */
-			if (do_prompt(MGOTODIR, "", NULL,
-							/* TRANSLATORS: This is a prompt. */
-							browser_refresh, _("Go To Directory")) < 0) {
-				statusbar(_("Cancelled"));
-				goto testresize;
-			}
+			} else if (function == do_search_backward) {
+				search_filename(BACKWARD);
+			} else if (function == do_search_forward) {
+				search_filename(FORWARD);
+			} else if (function == do_findprevious) {
+				research_filename(BACKWARD);
+			} else if (function == do_findnext) {
+				research_filename(FORWARD);
+			} else if (function == do_left) {
+				if (selected > 0)
+					selected--;
+			} else if (function == do_right) {
+				if (selected < list_length - 1)
+					selected++;
+			} else if (function == to_prev_word) {
+				selected -= (selected % piles);
+			} else if (function == to_next_word) {
+				selected += piles - 1 - (selected % piles);
+				if (selected >= list_length)
+					selected = list_length - 1;
+			} else if (function == do_up) {
+				if (selected >= piles)
+					selected -= piles;
+			} else if (function == do_down) {
+				if (selected + piles <= list_length - 1)
+					selected += piles;
+			} else if (function == to_prev_block) {
+				selected = ((selected / (usable_rows * piles)) * usable_rows * piles) + selected % piles;
+			} else if (function == to_next_block) {
+				selected = ((selected / (usable_rows * piles)) * usable_rows * piles) + selected % piles +
+						   usable_rows * piles - piles;
+				if (selected >= list_length)
+					selected = (list_length / piles) * piles + selected % piles;
+				if (selected >= list_length)
+					selected -= piles;
+			} else if (function == do_page_up) {
+				if (selected < piles)
+					selected = 0;
+				else if (selected < usable_rows * piles)
+					selected = selected % piles;
+				else
+					selected -= usable_rows * piles;
+			} else if (function == do_page_down) {
+				if (selected + piles >= list_length - 1)
+					selected = list_length - 1;
+				else if (selected + usable_rows * piles >= list_length)
+					selected = (selected + usable_rows * piles - list_length) % piles + list_length - piles;
+				else
+					selected += usable_rows * piles;
+			} else if (function == to_first_file || function == to_last_file) {
+				function();
+			} else if (function == goto_dir) {
+				/* Ask for the directory to go to. */
+				if (do_prompt(MGOTODIR, "", NULL,
+							  /* TRANSLATORS: This is a prompt. */
+							  browser_refresh, _("Go To Directory")) < 0) {
+					statusbar(_("Cancelled"));
+					goto testresize;
+				}
 
-			path = free_and_assign(path, expand_leading_tilde(answer));
+				path = free_and_assign(path, expand_leading_tilde(answer));
 
-			/* If the given path is relative, join it with the current path. */
-			if (*path != '/') {
-				path = nrealloc(path, strlen(present_path) + strlen(answer) + 1);
-				sprintf(path, "%s%s", present_path, answer);
-			}
+				/* If the given path is relative, join it with the current path. */
+				if (*path != '/') {
+					path = nrealloc(path, strlen(present_path) + strlen(answer) + 1);
+					sprintf(path, "%s%s", present_path, answer);
+				}
 
 #ifdef ENABLE_OPERATINGDIR
-			if (operating_dir && outside_of_confinement(path, FALSE)) {
-				/* TRANSLATORS: This refers to the confining effect of
-				 * the option --operatingdir, not of --restricted. */
-				statusline(ALERT, _("Can't go outside of %s"), operating_dir);
-				path = reuse_with_copy(path, present_path);
-				goto testresize;
-			}
+				if (operating_dir && outside_of_confinement(path, FALSE)) {
+					/* TRANSLATORS: This refers to the confining effect of
+					 * the option --operatingdir, not of --restricted. */
+					statusline(ALERT, _("Can't go outside of %s"), operating_dir);
+					path = reuse_with_copy(path, present_path);
+					goto testresize;
+				}
 #endif
-			/* Snip any trailing slashes, so the name can be compared. */
-			while (strlen(path) > 1 && path[strlen(path) - 1] == '/')
-				path[strlen(path) - 1] = '\0';
+				/* Snip any trailing slashes, so the name can be compared. */
+				while (strlen(path) > 1 && path[strlen(path) - 1] == '/')
+					path[strlen(path) - 1] = '\0';
 
-			/* In case the specified directory cannot be entered, select it
-			 * (if it is in the current list) so it will be highlighted. */
-			for (size_t j = 0; j < list_length; j++)
-				if (strcmp(filelist[j], path) == 0)
-					selected = j;
+				/* In case the specified directory cannot be entered, select it
+				 * (if it is in the current list) so it will be highlighted. */
+				for (size_t j = 0; j < list_length; j++)
+					if (strcmp(filelist[j], path) == 0)
+						selected = j;
 
-			/* Try opening and reading the specified directory. */
-			goto read_directory_contents;
-		} else if (function == do_enter) {
-			struct stat st;
+				/* Try opening and reading the specified directory. */
+				goto read_directory_contents;
+			} else if (function == do_enter) {
+				struct stat st;
 
-			/* It isn't possible to move up from the root directory. */
-			if (strcmp(filelist[selected], "/..") == 0) {
-				statusline(ALERT, _("Can't move up a directory"));
-				continue;
-			}
+				/* It isn't possible to move up from the root directory. */
+				if (strcmp(filelist[selected], "/..") == 0) {
+					statusline(ALERT, _("Can't move up a directory"));
+					continue;
+				}
 
 #ifdef ENABLE_OPERATINGDIR
-			/* Note: The selected file can be outside the operating
-			 * directory if it's ".." or if it's a symlink to a
-			 * directory outside the operating directory. */
-			if (operating_dir && outside_of_confinement(filelist[selected], FALSE)) {
-				statusline(ALERT, _("Can't go outside of %s"), operating_dir);
-				continue;
-			}
+				/* Note: The selected file can be outside the operating
+				 * directory if it's ".." or if it's a symlink to a
+				 * directory outside the operating directory. */
+				if (operating_dir && outside_of_confinement(filelist[selected], FALSE)) {
+					statusline(ALERT, _("Can't go outside of %s"), operating_dir);
+					continue;
+				}
 #endif
-			/* If for some reason the file is inaccessible, complain. */
-			if (stat(filelist[selected], &st) < 0) {
-				statusline(ALERT, _("Error reading %s: %s"),
-								filelist[selected], strerror(errno));
-				continue;
-			}
+				/* If for some reason the file is inaccessible, complain. */
+				if (stat(filelist[selected], &st) < 0) {
+					statusline(ALERT, _("Error reading %s: %s"), filelist[selected], strerror(errno));
+					continue;
+				}
 
-			/* If it isn't a directory, a file was selected -- we're done. */
-			if (!S_ISDIR(st.st_mode)) {
-				chosen = copy_of(filelist[selected]);
-				break;
-			}
+				/* If it isn't a directory, a file was selected -- we're done. */
+				if (!S_ISDIR(st.st_mode)) {
+					chosen = copy_of(filelist[selected]);
+					break;
+				}
 
-			/* If we are moving up one level, remember where we came from, so
-			 * this directory can be highlighted and easily reentered. */
-			if (strcmp(tail(filelist[selected]), "..") == 0)
-				present_name = strip_last_component(filelist[selected]);
+				/* If we are moving up one level, remember where we came from, so
+				 * this directory can be highlighted and easily reentered. */
+				if (strcmp(tail(filelist[selected]), "..") == 0)
+					present_name = strip_last_component(filelist[selected]);
 
-			/* Try opening and reading the selected directory. */
-			path = reuse_with_copy(path, filelist[selected]);
-			goto read_directory_contents;
+				/* Try opening and reading the selected directory. */
+				path = reuse_with_copy(path, filelist[selected]);
+				goto read_directory_contents;
 #ifdef ENABLE_NANORC
-		} else if (function == (functionptrtype)implant) {
-			implant(first_sc_for(MBROWSER, function)->expansion);
+			} else if (function == (functionptrtype)implant) {
+				implant(first_sc_for(MBROWSER, function)->expansion);
 #endif
 #ifndef NANO_TINY
-		} else if (kbinput == START_OF_PASTE) {
-			while (get_kbinput(midwin, BLIND) != END_OF_PASTE)
-				;
-			statusline(AHEM, _("Paste is ignored"));
-		} else if (kbinput == THE_WINDOW_RESIZED) {
-			;  /* Gets handled below. */
+			} else if (kbinput == START_OF_PASTE) {
+				while (get_kbinput(midwin, BLIND) != END_OF_PASTE)
+					;
+				statusline(AHEM, _("Paste is ignored"));
+			} else if (kbinput == THE_WINDOW_RESIZED) {
+				; /* Gets handled below. */
 #endif
-		} else if (function == do_exit) {
-			break;
-		} else
-			unbound_key(kbinput);
+			} else if (function == do_exit) {
+				break;
+			} else
+				unbound_key(kbinput);
 
-  testresize:
+		testresize:
 #ifndef NANO_TINY
-		/* If the terminal resized (or might have), refresh the file list. */
-		if (kbinput == THE_WINDOW_RESIZED || resized_for_browser) {
-			/* Remember the selected file, to be able to reselect it. */
-			present_name = copy_of(filelist[selected]);
-			goto read_directory_contents;
-		}
+			/* If the terminal resized (or might have), refresh the file list. */
+			if (kbinput == THE_WINDOW_RESIZED || resized_for_browser) {
+				/* Remember the selected file, to be able to reselect it. */
+				present_name = copy_of(filelist[selected]);
+				goto read_directory_contents;
+			}
 #endif
-	}
+		}
 
 	titlebar(NULL);
 	edit_refresh();

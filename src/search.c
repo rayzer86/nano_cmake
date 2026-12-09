@@ -25,16 +25,15 @@
 #include <time.h>
 
 static bool came_full_circle = FALSE;
-		/* Have we reached the starting line again while searching? */
+/* Have we reached the starting line again while searching? */
 static bool have_compiled_regexp = FALSE;
-		/* Whether we have compiled a regular expression for the search. */
+/* Whether we have compiled a regular expression for the search. */
 
 /* Compile the given regular expression and store it in search_regexp.
  * Return TRUE if the expression is valid, and FALSE otherwise. */
 bool regexp_init(const char *regexp)
 {
-	int value = regcomp(&search_regexp, regexp,
-				NANO_REG_EXTENDED | (ISSET(CASE_SENSITIVE) ? 0 : REG_ICASE));
+	int value = regcomp(&search_regexp, regexp, NANO_REG_EXTENDED | (ISSET(CASE_SENSITIVE) ? 0 : REG_ICASE));
 
 	/* If regex compilation failed, show the error message. */
 	if (value != 0) {
@@ -76,7 +75,7 @@ void tidy_up_after_search(void)
 void search_init(bool replacing, bool retain_answer)
 {
 	char *thedefault;
-		/* What will be searched for when the user types just <Enter>. */
+	/* What will be searched for when the user types just <Enter>. */
 
 	/* If something was searched for earlier, include it in the prompt. */
 	if (*last_search) {
@@ -92,20 +91,21 @@ void search_init(bool replacing, bool retain_answer)
 	while (TRUE) {
 		functionptrtype function;
 		/* Ask the user what to search for (or replace). */
-		int response = do_prompt(
-					inhelp ? MFINDINHELP : (replacing ? MREPLACE : MWHEREIS),
-					retain_answer ? answer : "", &search_history, edit_refresh,
-					/* TRANSLATORS: This is the main search prompt. */
-					"%s%s%s%s%s%s", _("Search"),
-					/* TRANSLATORS: The next four modify the search prompt. */
-					ISSET(CASE_SENSITIVE) ? _(" [Case sensitive]") : "",
-					ISSET(USE_REGEXP) ? _(" [Reg.exp.]") : "",
-					ISSET(BACKWARDS_SEARCH) ? _(" [Backwards]") : "",
-					replacing ?
+		int response = do_prompt(inhelp ? MFINDINHELP : (replacing ? MREPLACE : MWHEREIS),
+								 retain_answer ? answer : "", &search_history, edit_refresh,
+								 /* TRANSLATORS: This is the main search prompt. */
+								 "%s%s%s%s%s%s", _("Search"),
+								 /* TRANSLATORS: The next four modify the search prompt. */
+								 ISSET(CASE_SENSITIVE) ? _(" [Case sensitive]") : "",
+								 ISSET(USE_REGEXP) ? _(" [Reg.exp.]") : "",
+								 ISSET(BACKWARDS_SEARCH) ? _(" [Backwards]") : "",
+								 replacing ?
 #ifndef NANO_TINY
-					openfile->mark ? _(" (to replace) in selection") :
+										   openfile->mark ? _(" (to replace) in selection") :
 #endif
-					_(" (to replace)") : "", thedefault);
+														  _(" (to replace)")
+										   : "",
+								 thedefault);
 
 		/* If the search was cancelled, or we have a blank answer and
 		 * nothing was searched for yet during this session, get out. */
@@ -170,23 +170,23 @@ void search_init(bool replacing, bool retain_answer)
  * where we first started searching, at column begin_x.  Return 1 when we
  * found something, 0 when nothing, and -2 on cancel.  When match_len is
  * not NULL, set it to the length of the found string, if any. */
-int findnextstr(const char *needle, bool whole_word_only, int modus,
-		size_t *match_len, bool skipone, const linestruct *begin, size_t begin_x)
+int findnextstr(const char *needle, bool whole_word_only, int modus, size_t *match_len, bool skipone,
+				const linestruct *begin, size_t begin_x)
 {
 	size_t found_len = strlen(needle);
-		/* The length of a match -- will be recomputed for a regex. */
+	/* The length of a match -- will be recomputed for a regex. */
 	int feedback = 0;
-		/* When bigger than zero, show and wipe the "Searching..." message. */
+	/* When bigger than zero, show and wipe the "Searching..." message. */
 	linestruct *line = openfile->current;
-		/* The line that we will search through now. */
+	/* The line that we will search through now. */
 	const char *from = line->data + openfile->current_x;
-		/* The point in the line from where we start searching. */
+	/* The point in the line from where we start searching. */
 	const char *found = NULL;
-		/* A pointer to the location of the match, if any. */
+	/* A pointer to the location of the match, if any. */
 	size_t found_x;
-		/* The x coordinate of a found occurrence. */
+	/* The x coordinate of a found occurrence. */
 	time_t lastkbcheck = time(NULL);
-		/* The time we last looked at the keyboard. */
+	/* The time we last looked at the keyboard. */
 
 	/* Set non-blocking input so that we can just peek for a Cancel. */
 	nodelay(midwin, TRUE);
@@ -312,9 +312,9 @@ int findnextstr(const char *needle, bool whole_word_only, int modus,
 	nodelay(midwin, FALSE);
 
 	/* Ensure that the found occurrence is not beyond the starting x. */
-	if (came_full_circle && ((!ISSET(BACKWARDS_SEARCH) && (found_x > begin_x ||
-						(modus == REPLACING && found_x == begin_x))) ||
-						(ISSET(BACKWARDS_SEARCH) && found_x < begin_x)))
+	if (came_full_circle &&
+		((!ISSET(BACKWARDS_SEARCH) && (found_x > begin_x || (modus == REPLACING && found_x == begin_x))) ||
+		 (ISSET(BACKWARDS_SEARCH) && found_x < begin_x)))
 		return 0;
 
 	/* Set the current position to point at what we found. */
@@ -412,8 +412,7 @@ void not_found_msg(const char *str)
 	char *disp = display_string(str, 0, (COLS / 2) + 1, FALSE, FALSE);
 	size_t numchars = actual_x(disp, wideness(disp, COLS / 2));
 
-	statusline(AHEM, _("\"%.*s%s\" not found"), numchars, disp,
-						(disp[numchars] == '\0') ? "" : "...");
+	statusline(AHEM, _("\"%.*s%s\" not found"), numchars, disp, (disp[numchars] == '\0') ? "" : "...");
 	free(disp);
 }
 
@@ -424,7 +423,7 @@ void go_looking(void)
 	linestruct *was_current = openfile->current;
 	size_t was_x = openfile->current_x;
 
-//#define TIMEIT  12
+// #define TIMEIT  12
 #ifdef TIMEIT
 #include <time.h>
 	clock_t start = clock();
@@ -432,8 +431,7 @@ void go_looking(void)
 
 	came_full_circle = FALSE;
 
-	didfind = findnextstr(last_search, FALSE, JUSTFIND, NULL, TRUE,
-								openfile->current, openfile->current_x);
+	didfind = findnextstr(last_search, FALSE, JUSTFIND, NULL, TRUE, openfile->current, openfile->current_x);
 
 	/* If we found something, and we're back at the exact same spot
 	 * where we started searching, then this is the only occurrence. */
@@ -524,8 +522,8 @@ char *replace_line(const char *needle)
  * allow the cursor position to be updated when a word before the cursor
  * is replaced by a shorter word.  Return -1 if needle isn't found, -2 if
  * the seeking is aborted, else the number of replacements performed. */
-ssize_t do_replace_loop(const char *needle, bool whole_word_only,
-		const linestruct *real_current, size_t *real_current_x)
+ssize_t do_replace_loop(const char *needle, bool whole_word_only, const linestruct *real_current,
+						size_t *real_current_x)
 {
 	bool skipone = ISSET(BACKWARDS_SEARCH);
 	bool replaceall = FALSE;
@@ -559,24 +557,21 @@ ssize_t do_replace_loop(const char *needle, bool whole_word_only,
 
 	while (TRUE) {
 		int choice = NO;
-		int result = findnextstr(needle, whole_word_only, modus,
-						&match_len, skipone, real_current, *real_current_x);
+		int result =
+			findnextstr(needle, whole_word_only, modus, &match_len, skipone, real_current, *real_current_x);
 
 		/* If nothing more was found, or the user aborted, stop looping. */
 		if (result < 1) {
 			if (result < 0)
-				numreplaced = -2;  /* It's a Cancel instead of Not found. */
+				numreplaced = -2; /* It's a Cancel instead of Not found. */
 			break;
 		}
 
 #ifndef NANO_TINY
 		/* An occurrence outside of the marked region means we're done. */
-		if (was_mark && (openfile->current->lineno > bot->lineno ||
-								openfile->current->lineno < top->lineno ||
-								(openfile->current == bot &&
-								openfile->current_x + match_len > bot_x) ||
-								(openfile->current == top &&
-								openfile->current_x < top_x)))
+		if (was_mark && (openfile->current->lineno > bot->lineno || openfile->current->lineno < top->lineno ||
+						 (openfile->current == bot && openfile->current_x + match_len > bot_x) ||
+						 (openfile->current == top && openfile->current_x < top_x)))
 			break;
 #endif
 
@@ -626,8 +621,7 @@ ssize_t do_replace_loop(const char *needle, bool whole_word_only,
 			/* If the mark was on and it was located after the cursor,
 			 * then adjust its x position for any text length changes. */
 			if (was_mark && !right_side_up) {
-				if (openfile->current == was_mark &&
-						openfile->mark_x > openfile->current_x) {
+				if (openfile->current == was_mark && openfile->mark_x > openfile->current_x) {
 					if (openfile->mark_x < openfile->current_x + match_len)
 						openfile->mark_x = openfile->current_x;
 					else
@@ -641,8 +635,7 @@ ssize_t do_replace_loop(const char *needle, bool whole_word_only,
 			if (!was_mark || right_side_up)
 #endif
 			{
-				if (openfile->current == real_current &&
-						openfile->current_x < *real_current_x) {
+				if (openfile->current == real_current && openfile->current_x < *real_current_x) {
 					if (*real_current_x < openfile->current_x + match_len)
 						*real_current_x = openfile->current_x + match_len;
 					*real_current_x += length_change;
@@ -708,8 +701,8 @@ void ask_for_and_do_replacements(void)
 	ssize_t numreplaced;
 
 	int response = do_prompt(MREPLACEWITH, "", &replace_history,
-							/* TRANSLATORS: This is a prompt. */
-							edit_refresh, _("Replace with"));
+							 /* TRANSLATORS: This is a prompt. */
+							 edit_refresh, _("Replace with"));
 
 	/* Set the string to be searched, as it might have changed at the prompt. */
 	free(last_search);
@@ -739,17 +732,17 @@ void ask_for_and_do_replacements(void)
 	refresh_needed = TRUE;
 
 	if (numreplaced >= 0)
-		statusline(REMARK, P_("Replaced %zd occurrence",
-					"Replaced %zd occurrences", numreplaced), numreplaced);
+		statusline(REMARK, P_("Replaced %zd occurrence", "Replaced %zd occurrences", numreplaced),
+				   numreplaced);
 }
 
-#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined (ENABLE_LINTER) || defined (ENABLE_FORMATTER)
+#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined(ENABLE_LINTER) || defined(ENABLE_FORMATTER)
 /* Go to the specified line and x position. */
 void goto_line_posx(ssize_t linenumber, size_t pos_x)
 {
 #ifdef ENABLE_COLOR
 	if (linenumber > openfile->edittop->lineno + editwinrows ||
-				(ISSET(SOFTWRAP) && linenumber > openfile->current->lineno))
+		(ISSET(SOFTWRAP) && linenumber > openfile->current->lineno))
 		recook |= perturbed;
 #endif
 
@@ -766,10 +759,7 @@ void goto_line_posx(ssize_t linenumber, size_t pos_x)
 #endif
 
 /* Implement the Go To Line menu. */
-void do_gotolinecolumn(void)
-{
-	ask_for_line_and_column("");
-}
+void do_gotolinecolumn(void) { ask_for_line_and_column(""); }
 
 /* Ask for a line and maybe column number, and then jump there. */
 void ask_for_line_and_column(char *provided)
@@ -777,8 +767,8 @@ void ask_for_line_and_column(char *provided)
 	ssize_t line = openfile->current->lineno;
 	ssize_t column = openfile->placewewant + 1;
 	int response = do_prompt(MGOTOLINE, provided, NULL, edit_refresh,
-					/* TRANSLATORS: This is a prompt. */
-					_("Enter line number, column number"));
+							 /* TRANSLATORS: This is a prompt. */
+							 _("Enter line number, column number"));
 	int doublesign = 0;
 
 	/* When switching to Search, retain what the user typed so far. */
@@ -831,13 +821,12 @@ void goto_line_and_column(ssize_t line, ssize_t column, bool hugfloor)
 
 #ifdef ENABLE_COLOR
 	if (line > openfile->edittop->lineno + editwinrows ||
-				(ISSET(SOFTWRAP) && line > openfile->current->lineno))
+		(ISSET(SOFTWRAP) && line > openfile->current->lineno))
 		recook |= perturbed;
 #endif
 
 	/* Iterate to the requested line. */
-	for (openfile->current = openfile->filetop; line > 1 &&
-				openfile->current != openfile->filebot; line--)
+	for (openfile->current = openfile->filetop; line > 1 && openfile->current != openfile->filebot; line--)
 		openfile->current = openfile->current->next;
 
 	/* Take a negative column number to mean: from the end of the line. */
@@ -853,8 +842,8 @@ void goto_line_and_column(ssize_t line, ssize_t column, bool hugfloor)
 	openfile->placewewant = column - 1;
 
 #ifndef NANO_TINY
-	if (ISSET(SOFTWRAP) && openfile->placewewant / editwincols >
-						breadth(openfile->current->data) / editwincols)
+	if (ISSET(SOFTWRAP) &&
+		openfile->placewewant / editwincols > breadth(openfile->current->data) / editwincols)
 		openfile->placewewant = breadth(openfile->current->data);
 #endif
 
@@ -866,8 +855,7 @@ void goto_line_and_column(ssize_t line, ssize_t column, bool hugfloor)
 		linestruct *currentline = openfile->current;
 		size_t leftedge = leftedge_for(xplustabs(), openfile->current);
 
-		rows_from_tail = (editwinrows / 2) - go_forward_chunks(
-							editwinrows / 2, &currentline, &leftedge);
+		rows_from_tail = (editwinrows / 2) - go_forward_chunks(editwinrows / 2, &currentline, &leftedge);
 	} else
 #endif
 		rows_from_tail = openfile->filebot->lineno - openfile->current->lineno;
@@ -932,25 +920,25 @@ void do_find_bracket(void)
 {
 	linestruct *was_current = openfile->current;
 	size_t was_x = openfile->current_x;
-		/* The current cursor position, in case we don't find a complement. */
+	/* The current cursor position, in case we don't find a complement. */
 	const char *ch;
-		/* The location in matchbrackets of the bracket under the cursor. */
+	/* The location in matchbrackets of the bracket under the cursor. */
 	int ch_len;
-		/* The length of ch in bytes. */
+	/* The length of ch in bytes. */
 	const char *wanted_ch;
-		/* The location in matchbrackets of the complementing bracket. */
+	/* The location in matchbrackets of the complementing bracket. */
 	int wanted_ch_len;
-		/* The length of wanted_ch in bytes. */
+	/* The length of wanted_ch in bytes. */
 	char bracket_pair[MAXCHARLEN * 2 + 1];
-		/* The pair of characters in ch and wanted_ch. */
+	/* The pair of characters in ch and wanted_ch. */
 	size_t halfway = 0;
-		/* The index in matchbrackets where the closing brackets start. */
+	/* The index in matchbrackets where the closing brackets start. */
 	size_t charcount = mbstrlen(matchbrackets) / 2;
-		/* Half the number of characters in matchbrackets. */
+	/* Half the number of characters in matchbrackets. */
 	size_t balance = 1;
-		/* The initial bracket count. */
+	/* The initial bracket count. */
 	bool reverse;
-		/* The direction we search. */
+	/* The direction we search. */
 
 	ch = mbstrchr(matchbrackets, openfile->current->data + openfile->current_x);
 
@@ -987,8 +975,7 @@ void do_find_bracket(void)
 
 	while (find_a_bracket(reverse, bracket_pair)) {
 		/* Increment/decrement balance for an identical/other bracket. */
-		balance += (strncmp(openfile->current->data + openfile->current_x,
-							ch, ch_len) == 0) ? 1 : -1;
+		balance += (strncmp(openfile->current->data + openfile->current_x, ch, ch_len) == 0) ? 1 : -1;
 
 		/* When balance reached zero, we've found the complementary bracket. */
 		if (balance == 0) {
@@ -1032,7 +1019,7 @@ void go_to_and_confirm(linestruct *line)
 		openfile->current_x = 0;
 #ifdef ENABLE_COLOR
 		if (line->lineno > openfile->edittop->lineno + editwinrows ||
-					(ISSET(SOFTWRAP) && line->lineno > was_current->lineno))
+			(ISSET(SOFTWRAP) && line->lineno > was_current->lineno))
 			recook |= perturbed;
 #endif
 		edit_redraw(was_current, CENTERING);
@@ -1049,7 +1036,8 @@ void to_prev_anchor(void)
 {
 	linestruct *line = openfile->current;
 
-	do { line = (line->prev) ? line->prev : openfile->filebot;
+	do {
+		line = (line->prev) ? line->prev : openfile->filebot;
 	} while (!line->has_anchor && line != openfile->current);
 
 	go_to_and_confirm(line);
@@ -1060,7 +1048,8 @@ void to_next_anchor(void)
 {
 	linestruct *line = openfile->current;
 
-	do { line = (line->next) ? line->next : openfile->filetop;
+	do {
+		line = (line->next) ? line->next : openfile->filetop;
 	} while (!line->has_anchor && line != openfile->current);
 
 	go_to_and_confirm(line);

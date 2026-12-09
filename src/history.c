@@ -27,21 +27,21 @@
 #include <string.h>
 
 #ifndef SEARCH_HISTORY
-#define SEARCH_HISTORY  "search_history"
+#define SEARCH_HISTORY "search_history"
 #endif
 
 #ifndef POSITION_HISTORY
-#define POSITION_HISTORY  "filepos_history"
+#define POSITION_HISTORY "filepos_history"
 #endif
 
 static bool history_changed = FALSE;
-		/* Whether any of the history lists has changed. */
+/* Whether any of the history lists has changed. */
 static char *registername = NULL;
-		/* The name of the positions-register file. */
+/* The name of the positions-register file. */
 static time_t latest_timestamp = 942927132;
-		/* The last time the positions-register file was written. */
+/* The last time the positions-register file was written. */
 static positionstruct *positions_register = NULL;
-		/* A list of recently opened files with their last cursor position. */
+/* A list of recently opened files with their last cursor position. */
 
 /* Initialize the lists of historical search and replace strings
  * and the list of historical executed commands. */
@@ -77,8 +77,7 @@ void reset_history_pointer_for(const linestruct *item)
 /* Return from the history list that starts at start and ends at end
  * the first node that contains the first len characters of the given
  * text, or NULL if there is no such node. */
-linestruct *find_in_history(const linestruct *start, const linestruct *end,
-		const char *text, size_t len)
+linestruct *find_in_history(const linestruct *start, const linestruct *end, const char *text, size_t len)
 {
 	const linestruct *item;
 
@@ -236,16 +235,16 @@ bool have_statedir(void)
 		}
 		if (mkdir(statedir, S_IRWXU) < 0) {
 			jot_error(N_("Unable to create directory %s: %s\n"
-								"It is required for saving/loading "
-								"search history or cursor positions.\n"),
-								statedir, strerror(errno));
+						 "It is required for saving/loading "
+						 "search history or cursor positions.\n"),
+					  statedir, strerror(errno));
 			return FALSE;
 		}
 	} else if (!S_ISDIR(dirinfo.st_mode)) {
 		jot_error(N_("Path %s is not a directory and needs to be.\n"
-								"Nano will be unable to load or save "
-								"search history or cursor positions.\n"),
-								statedir);
+					 "Nano will be unable to load or save "
+					 "search history or cursor positions.\n"),
+				  statedir);
 		return FALSE;
 	}
 
@@ -338,7 +337,7 @@ void save_history(void)
 		jot_error(N_("Cannot limit permissions on %s: %s"), historyname, strerror(errno));
 
 	if (!write_list(searchtop, histories) || !write_list(replacetop, histories) ||
-											!write_list(executetop, histories))
+		!write_list(executetop, histories))
 		jot_error(N_("Error writing %s: %s"), historyname, strerror(errno));
 
 	if (fclose(histories) == EOF)
@@ -486,8 +485,7 @@ void save_positions_register(void)
 		/* Assume 20 decimal positions each for line and column number,
 		 * plus two spaces, plus the line feed, plus the null byte. */
 		path_and_place = nmalloc(strlen(item->filename) + 44);
-		sprintf(path_and_place, "%s %zd %zd\n",
-								item->filename, item->linenumber, item->columnnumber);
+		sprintf(path_and_place, "%s %zd %zd\n", item->filename, item->linenumber, item->columnnumber);
 
 		/* Encode newlines in filenames as NULs. */
 		length = recode_LF_to_NUL(path_and_place);

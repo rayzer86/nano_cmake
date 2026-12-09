@@ -10,9 +10,12 @@ project(
 set(NANO_VERSION_SUFFIX "-custom" CACHE STRING "version suffix")
 set(FULL_VERSION "${PROJECT_VERSION}${NANO_VERSION_SUFFIX}")
 include(GNUInstallDirs)
-
+set(PROGRAM_PREFIX "" CACHE STRING "Prefix för installerade binärer")
+set(PROGRAM_SUFFIX "" CACHE STRING "Suffix för installerade binärer")
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+#set(CMAKE_C_CLANG_TIDY clang-tidy-22)
+#set(CMAKE_C_CLANG_TIDY_EXPORT_FIXES_DIR FIXES)
 
 # --- string-settings ---
 set(RCFILE_NAME
@@ -43,8 +46,8 @@ option(ENABLE_WORDCOMPLETION "Enable the word-completion function" ON)
 option(ENABLE_WRAPPING "Enable all hard-wrapping of text" OFF)
 option(NANO_TINY "Enable features for the sake of size" OFF)
 option(ENABLE_DEBUG "Enable Debug" OFF)
-option(NEW_FEATS "Aktivera mina egna funktioner i nano" ON)
 option(ENABLE_LUA "Aktivera Lua-skriptstöd (nanorc.lua)" ON)
+option(USE_TERMBOX2 "Ersätt ncurses med inbyggd termbox2" ON)
 
 
 # Maps ENABLE_DEBUG -> DEBUG (which nano uses in code)
@@ -58,8 +61,8 @@ if(RCFILE_NAME STREQUAL "")
 endif()
 
 # deps
-set(CURSES_NEED_WIDE TRUE)
-find_package(Curses REQUIRED)
+#set(CURSES_NEED_WIDE TRUE)
+#find_package(Curses REQUIRED)
 find_package(ZLIB REQUIRED)
 
 if(ENABLE_LUA)
@@ -73,12 +76,23 @@ if(ENABLE_LIBMAGIC)
   set(HAVE_MAGIC_H 1)
 endif()
 
+
+if(USE_TERMBOX2)
+  set(USE_TERMBOX2 1)
+else()
+  set(CURSES_NEED_WIDE TRUE)
+  find_package(Curses REQUIRED)
+endif()
+
 # generate build/config.h
 configure_file(${CMAKE_SOURCE_DIR}/cmake_deps/config.h.in
                ${CMAKE_BINARY_DIR}/config.h)
 
 file(GLOB NANO_SOURCES "src/*.c")
 add_executable(nano ${NANO_SOURCES})
+set_target_properties(nano PROPERTIES
+    OUTPUT_NAME "${PROGRAM_PREFIX}nano${PROGRAM_SUFFIX}"
+)
 
 target_include_directories(
   nano PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/cmake_deps

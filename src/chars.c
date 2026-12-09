@@ -185,8 +185,7 @@ int mbtowide(wchar_t *wc, const char *c)
 
 		if (v1 < 0xF0) {
 			if ((v1 > 0xE0 || v2 >= 0x20) && (v1 != 0xED || v2 < 0x20)) {
-				*wc = (((unsigned int)(v1 & 0x0F) << 12) |
-							((unsigned int)v2 << 6) | (unsigned int)v3);
+				*wc = (((unsigned int)(v1 & 0x0F) << 12) | ((unsigned int)v2 << 6) | (unsigned int)v3);
 				return 3;
 			} else
 				return -1;
@@ -198,8 +197,8 @@ int mbtowide(wchar_t *wc, const char *c)
 			return -1;
 
 		if ((v1 > 0xF0 || v2 >= 0x10) && (v1 != 0xF4 || v2 < 0x10)) {
-			*wc = (((unsigned int)(v1 & 0x07) << 18) | ((unsigned int)v2 << 12) |
-							((unsigned int)v3 << 6) | (unsigned int)v4);
+			*wc = (((unsigned int)(v1 & 0x07) << 18) | ((unsigned int)v2 << 12) | ((unsigned int)v3 << 6) |
+				   (unsigned int)v4);
 			return 4;
 		} else
 			return -1;
@@ -394,16 +393,10 @@ size_t step_left(const char *buf, size_t pos)
 
 /* Return the index in buf of the beginning of the multibyte character
  * after the one at pos. */
-size_t step_right(const char *buf, size_t pos)
-{
-	return pos + char_length(buf + pos);
-}
+size_t step_right(const char *buf, size_t pos) { return pos + char_length(buf + pos); }
 
 /* This function is equivalent to strcasecmp() for multibyte strings. */
-int mbstrcasecmp(const char *s1, const char *s2)
-{
-	return mbstrncasecmp(s1, s2, HIGHEST_POSITIVE);
-}
+int mbstrcasecmp(const char *s1, const char *s2) { return mbstrncasecmp(s1, s2, HIGHEST_POSITIVE); }
 
 /* This function is equivalent to strncasecmp() for multibyte strings. */
 int mbstrncasecmp(const char *s1, const char *s2, size_t n)
@@ -425,7 +418,9 @@ int mbstrncasecmp(const char *s1, const char *s2, size_t n)
 				else if (*s1 != *s2)
 					return (*s1 - *s2);
 
-				s1++; s2++; n--;
+				s1++;
+				s2++;
+				n--;
 				continue;
 			}
 
@@ -475,13 +470,12 @@ char *mbstrcasestr(const char *haystack, const char *needle)
 	}
 #endif
 
-	return (char *)strcasestr(haystack, needle);
+	return strcasestr(haystack, needle);
 }
 
 /* This function is equivalent to strstr(), except in that it scans the
  * string in reverse, starting at pointer. */
-char *revstrstr(const char *haystack, const char *needle,
-		const char *pointer)
+char *revstrstr(const char *haystack, const char *needle, const char *pointer)
 {
 	size_t needle_len = strlen(needle);
 	size_t tail_len = strlen(pointer);
@@ -500,8 +494,7 @@ char *revstrstr(const char *haystack, const char *needle,
 
 /* This function is equivalent to strcasestr(), except in that it scans
  * the string in reverse, starting at pointer. */
-char *revstrcasestr(const char *haystack, const char *needle,
-		const char *pointer)
+char *revstrcasestr(const char *haystack, const char *needle, const char *pointer)
 {
 	size_t needle_len = strlen(needle);
 	size_t tail_len = strlen(pointer);
@@ -520,8 +513,7 @@ char *revstrcasestr(const char *haystack, const char *needle,
 
 /* This function is equivalent to strcasestr() for multibyte strings,
  * except in that it scans the string in reverse, starting at pointer. */
-char *mbrevstrcasestr(const char *haystack, const char *needle,
-		const char *pointer)
+char *mbrevstrcasestr(const char *haystack, const char *needle, const char *pointer)
 {
 #ifdef ENABLE_UTF8
 	if (using_utf8) {

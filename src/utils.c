@@ -204,8 +204,7 @@ bool is_separate_word(size_t position, size_t length, const char *text)
 	const char *before = text + step_left(text, position);
 	const char *after = text + position + length;
 
-	return ((position == 0 || !is_alpha_char(before)) &&
-					(*after == '\0' || !is_alpha_char(after)));
+	return ((position == 0 || !is_alpha_char(before)) && (*after == '\0' || !is_alpha_char(after)));
 }
 #endif /* ENABLE_SPELLER */
 
@@ -220,7 +219,7 @@ const char *strstrwrapper(const char *haystack, const char *needle, const char *
 		if (ISSET(BACKWARDS_SEARCH)) {
 			size_t last_find, ceiling, far_end;
 			size_t floor = 0, next_rung = 0;
-				/* The start of the search range, and the next start. */
+			/* The start of the search range, and the next start. */
 
 			if (regexec(&search_regexp, haystack, 1, regmatches, 0) != 0)
 				return NULL;
@@ -326,10 +325,7 @@ char *measured_copy(const char *string, size_t count)
 }
 
 /* Return an allocated copy of the given string. */
-char *copy_of(const char *string)
-{
-	return measured_copy(string, strlen(string));
-}
+char *copy_of(const char *string) { return measured_copy(string, strlen(string)); }
 
 /* Free the string at dest and return the string at src. */
 char *free_and_assign(char *dest, char *src)
@@ -372,9 +368,9 @@ size_t get_page_start(size_t column)
 size_t actual_x(const char *text, size_t column)
 {
 	const char *start = text;
-		/* From where we start walking through the text. */
+	/* From where we start walking through the text. */
 	size_t width = 0;
-		/* The current accumulated span, in columns. */
+	/* The current accumulated span, in columns. */
 
 	while (*text) {
 		int charlen = advance_over(text, &width);
@@ -421,10 +417,7 @@ size_t breadth(const char *text)
 }
 
 /* Return the (zero-based) column position of the cursor. */
-size_t xplustabs(void)
-{
-	return wideness(openfile->current->data, openfile->current_x);
-}
+size_t xplustabs(void) { return wideness(openfile->current->data, openfile->current_x); }
 
 /* Append a new magic line to the end of the buffer. */
 void new_magicline(void)
@@ -456,8 +449,7 @@ void remove_magicline(void)
 bool mark_is_before_cursor(void)
 {
 	return (openfile->mark->lineno < openfile->current->lineno ||
-						(openfile->mark == openfile->current &&
-						openfile->mark_x <= openfile->current_x));
+			(openfile->mark == openfile->current && openfile->mark_x <= openfile->current_x));
 }
 
 /* Return in (top, top_x) and (bot, bot_x) the start and end "coordinates"
@@ -498,7 +490,7 @@ void get_range(linestruct **top, linestruct **bot)
 }
 #endif /* !NANO_TINY */
 
-#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined (ENABLE_LINTER) || defined (ENABLE_FORMATTER)
+#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined(ENABLE_LINTER) || defined(ENABLE_FORMATTER)
 /* Return a pointer to the line that has the given line number. */
 linestruct *line_from_number(ssize_t number)
 {

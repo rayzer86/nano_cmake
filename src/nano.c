@@ -44,25 +44,25 @@
 #endif
 
 #ifdef ENABLE_MULTIBUFFER
-#define read_them_all  TRUE
+#define read_them_all TRUE
 #else
-#define read_them_all  FALSE
+#define read_them_all FALSE
 #endif
 
 #ifdef ENABLE_MOUSE
 static int oldinterval = -1;
-		/* Used to store the user's original mouse click interval. */
+/* Used to store the user's original mouse click interval. */
 #endif
 #ifdef HAVE_TERMIOS_H
 static struct termios original_state;
-		/* The original settings of the user's terminal. */
+/* The original settings of the user's terminal. */
 #else
-# define tcsetattr(...)
-# define tcgetattr(...)
+#define tcsetattr(...)
+#define tcgetattr(...)
 #endif
 
 static struct sigaction oldaction, newaction;
-		/* Containers for the original and the temporary handler for SIGINT. */
+/* Containers for the original and the temporary handler for SIGINT. */
 
 /* Create a new linestruct node.  Note that we do not set prevnode->next. */
 linestruct *make_new_node(linestruct *prevnode)
@@ -197,10 +197,7 @@ void renumber_from(linestruct *line)
 }
 
 /* Display a warning about a key disabled in view mode. */
-void print_view_warning(void)
-{
-	statusline(AHEM, _("Key is invalid in view mode"));
-}
+void print_view_warning(void) { statusline(AHEM, _("Key is invalid in view mode")); }
 
 /* When in restricted mode, show a warning and return TRUE. */
 bool in_restricted_mode(void)
@@ -219,7 +216,7 @@ void suggest_ctrlT_ctrlZ(void)
 {
 #ifdef ENABLE_NANORC
 	if (first_sc_for(MMAIN, do_execute) && first_sc_for(MMAIN, do_execute)->keycode == 0x14 &&
-			first_sc_for(MEXECUTE, do_suspend) && first_sc_for(MEXECUTE, do_suspend)->keycode == 0x1A)
+		first_sc_for(MEXECUTE, do_suspend) && first_sc_for(MEXECUTE, do_suspend)->keycode == 0x1A)
 #endif
 		statusline(AHEM, _("To suspend, type ^T^Z"));
 }
@@ -496,7 +493,7 @@ void usage(void)
 	/* TRANSLATORS: The next two strings are part of the --help output.
 	 * It's best to keep its lines within 80 characters. */
 	printf(_("To place the cursor on a specific line of a file, put the line number with\n"
-				"a '+' before the filename.  The column number can be added after a comma.\n"));
+			 "a '+' before the filename.  The column number can be added after a comma.\n"));
 	printf(_("When a filename is '-', nano reads data from standard input.\n\n"));
 	/* TRANSLATORS: The next three are column headers of the --help output. */
 	print_opt(_("Option"), _("Long option"), N_("Meaning"));
@@ -505,8 +502,7 @@ void usage(void)
 	print_opt("-A", "--smarthome", N_("Enable smart home key"));
 	if (!ISSET(RESTRICTED)) {
 		print_opt("-B", "--backup", N_("Save backups of existing files"));
-		print_opt(_("-C <dir>"), _("--backupdir=<dir>"),
-					N_("Directory for saving unique backup files"));
+		print_opt(_("-C <dir>"), _("--backupdir=<dir>"), N_("Directory for saving unique backup files"));
 	}
 #endif
 	print_opt("-D", "--boldtext", N_("Use bold instead of reverse video text"));
@@ -528,8 +524,7 @@ void usage(void)
 	print_opt("-I", "--ignorercfiles", N_("Don't look at nanorc files"));
 #endif
 #ifndef NANO_TINY
-	print_opt(_("-J <number>"), _("--guidestripe=<number>"),
-					N_("Show a guiding bar at this column"));
+	print_opt(_("-J <number>"), _("--guidestripe=<number>"), N_("Show a guiding bar at this column"));
 #endif
 	print_opt("-K", "--rawsequences", N_("Fix numeric keypad key confusion problem"));
 #ifndef NANO_TINY
@@ -548,27 +543,24 @@ void usage(void)
 #endif
 #ifdef ENABLE_JUSTIFY
 	print_opt(_("-Q <regex>"), _("--quotestr=<regex>"),
-					/* TRANSLATORS: This refers to email quoting,
-					 * like the > in: > quoted text. */
-					N_("Regular expression to match quoting"));
+			  /* TRANSLATORS: This refers to email quoting,
+			   * like the > in: > quoted text. */
+			  N_("Regular expression to match quoting"));
 #endif
 	if (!ISSET(RESTRICTED))
 		print_opt("-R", "--restricted", N_("Restrict access to the filesystem"));
 #ifndef NANO_TINY
 	print_opt("-S", "--softwrap", N_("Display overlong lines on multiple rows"));
-	print_opt(_("-T <number>"), _("--tabsize=<number>"),
-					N_("Make a tab this number of columns wide"));
+	print_opt(_("-T <number>"), _("--tabsize=<number>"), N_("Make a tab this number of columns wide"));
 #endif
 	print_opt("-U", "--quickblank", N_("Wipe status bar upon next keystroke"));
 	print_opt("-V", "--version", N_("Print version information and exit"));
 #ifndef NANO_TINY
 	print_opt("-W", "--wordbounds", N_("Detect word boundaries more accurately"));
-	print_opt(_("-X <string>"), _("--wordchars=<string>"),
-					N_("Which other characters are word parts"));
+	print_opt(_("-X <string>"), _("--wordchars=<string>"), N_("Which other characters are word parts"));
 #endif
 #ifdef ENABLE_COLOR
-	print_opt(_("-Y <name>"), _("--syntax=<name>"),
-					N_("Syntax definition to use for coloring"));
+	print_opt(_("-Y <name>"), _("--syntax=<name>"), N_("Syntax definition to use for coloring"));
 #endif
 #ifndef NANO_TINY
 	print_opt("-Z", "--zap", N_("Let Bsp and Del erase a marked region"));
@@ -583,8 +575,7 @@ void usage(void)
 	print_opt("-e", "--emptyline", N_("Keep the line below the title bar empty"));
 #endif
 #ifdef ENABLE_NANORC
-	print_opt(_("-f <file>"), _("--rcfile=<file>"),
-					N_("Use only this file for configuring nano"));
+	print_opt(_("-f <file>"), _("--rcfile=<file>"), N_("Use only this file for configuring nano"));
 #endif
 #if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
 	print_opt("-g", "--showcursor", N_("Show cursor in file browser & help text"));
@@ -605,21 +596,18 @@ void usage(void)
 	print_opt("-n", "--noread", N_("Do not read the file (only write it)"));
 #endif
 #ifdef ENABLE_OPERATINGDIR
-	print_opt(_("-o <dir>"), _("--operatingdir=<dir>"),
-					N_("Stay within this working directory"));
+	print_opt(_("-o <dir>"), _("--operatingdir=<dir>"), N_("Stay within this working directory"));
 #endif
 	print_opt("-p", "--preserve", N_("Preserve XON (^Q) and XOFF (^S) keys"));
 #ifndef NANO_TINY
 	print_opt("-q", "--indicator", N_("Show a position+portion indicator"));
 #endif
 #ifdef ENABLED_WRAPORJUSTIFY
-	print_opt(_("-r <number>"), _("--fill=<number>"),
-					N_("Set width for hard-wrap and justify"));
+	print_opt(_("-r <number>"), _("--fill=<number>"), N_("Set width for hard-wrap and justify"));
 #endif
 #ifdef ENABLE_SPELLER
 	if (!ISSET(RESTRICTED))
-		print_opt(_("-s <program>"), _("--speller=<program>"),
-					N_("Use this alternative spell checker"));
+		print_opt(_("-s <program>"), _("--speller=<program>"), N_("Use this alternative spell checker"));
 #endif
 	print_opt("-t", "--saveonexit", N_("Save changes on exit, don't prompt"));
 #ifndef NANO_TINY
@@ -813,10 +801,7 @@ void list_syntax_names(void)
 #endif
 
 /* Register that Ctrl+C was pressed during some system call. */
-void make_a_note(int signal)
-{
-	control_C_was_pressed = TRUE;
-}
+void make_a_note(int signal) { control_C_was_pressed = TRUE; }
 
 /* Make ^C interrupt a system call and set a flag. */
 void install_handler_for_Ctrl_C(void)
@@ -951,17 +936,11 @@ void set_up_signal_handlers(void)
 }
 
 /* Handler for SIGHUP (hangup) and SIGTERM (terminate). */
-void handle_hupterm(int signal)
-{
-	die(_("Received SIGHUP or SIGTERM\n"));
-}
+void handle_hupterm(int signal) { die(_("Received SIGHUP or SIGTERM\n")); }
 
 #if !defined(NANO_TINY) && !defined(DEBUG)
 /* Handler for SIGSEGV (segfault) and SIGABRT (abort). */
-void handle_crash(int signal)
-{
-	die(_("Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"), signal);
-}
+void handle_crash(int signal) { die(_("Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"), signal); }
 #endif
 
 #ifndef NANO_TINY
@@ -1051,9 +1030,7 @@ void regenerate_screen(void)
 
 	/* Leave and immediately reenter curses mode, so that ncurses notices
 	 * the new screen dimensions and sets LINES and COLS accordingly. */
-	endwin();
-	refresh();
-
+	compat_handle_resize();
 	sidebar = (ISSET(INDICATOR) && LINES > 5 && COLS > 9) ? 1 : 0;
 	bardata = nrealloc(bardata, LINES * sizeof(int));
 
@@ -1069,6 +1046,7 @@ void regenerate_screen(void)
 		ensure_firstcolumn_is_aligned();
 		draw_all_subwindows();
 	}
+	tb_present();
 }
 
 /* Invert the given global flag and adjust things for its new value. */
@@ -1080,55 +1058,55 @@ void toggle_this(int flag)
 	focusing = FALSE;
 
 	switch (flag) {
-		case ZERO:
-			window_init();
-			draw_all_subwindows();
+	case ZERO:
+		window_init();
+		draw_all_subwindows();
+		return;
+	case NO_HELP:
+		if (LINES < (ISSET(ZERO) ? 3 : ISSET(MINIBAR) ? 4 : 5)) {
+			statusline(AHEM, _("Too tiny"));
+			TOGGLE(flag);
 			return;
-		case NO_HELP:
-			if (LINES < (ISSET(ZERO) ? 3 : ISSET(MINIBAR) ? 4 : 5)) {
-				statusline(AHEM, _("Too tiny"));
-				TOGGLE(flag);
-				return;
-			}
-			window_init();
-			draw_all_subwindows();
-			break;
-		case CONSTANT_SHOW:
-			if (LINES == 1) {
-				statusline(AHEM, _("Too tiny"));
-				TOGGLE(flag);
-			} else if (ISSET(ZERO)) {
-				SET(CONSTANT_SHOW);
-				toggle_this(ZERO);
-			} else if (!ISSET(MINIBAR))
-				wipe_statusbar();
-			return;
-		case SOFTWRAP:
-			if (!ISSET(SOFTWRAP))
-				openfile->firstcolumn = 0;
-			refresh_needed = TRUE;
-			break;
-		case WHITESPACE_DISPLAY:
-			titlebar(NULL);
-			refresh_needed = TRUE;
-			break;
+		}
+		window_init();
+		draw_all_subwindows();
+		break;
+	case CONSTANT_SHOW:
+		if (LINES == 1) {
+			statusline(AHEM, _("Too tiny"));
+			TOGGLE(flag);
+		} else if (ISSET(ZERO)) {
+			SET(CONSTANT_SHOW);
+			toggle_this(ZERO);
+		} else if (!ISSET(MINIBAR))
+			wipe_statusbar();
+		return;
+	case SOFTWRAP:
+		if (!ISSET(SOFTWRAP))
+			openfile->firstcolumn = 0;
+		refresh_needed = TRUE;
+		break;
+	case WHITESPACE_DISPLAY:
+		titlebar(NULL);
+		refresh_needed = TRUE;
+		break;
 #ifdef ENABLE_COLOR
-		case NO_SYNTAX:
-			precalc_multicolorinfo();
-			refresh_needed = TRUE;
-			break;
-		case TABS_TO_SPACES:
-			if (openfile->syntax && openfile->syntax->tabstring) {
-				statusline(AHEM, _("Current syntax determines Tab"));
-				TOGGLE(flag);
-				return;
-			}
-			break;
+	case NO_SYNTAX:
+		precalc_multicolorinfo();
+		refresh_needed = TRUE;
+		break;
+	case TABS_TO_SPACES:
+		if (openfile->syntax && openfile->syntax->tabstring) {
+			statusline(AHEM, _("Current syntax determines Tab"));
+			TOGGLE(flag);
+			return;
+		}
+		break;
 #endif
 #ifdef ENABLE_MOUSE
-		case USE_MOUSE:
-			mouse_init();
-			break;
+	case USE_MOUSE:
+		mouse_init();
+		break;
 #endif
 	}
 
@@ -1310,7 +1288,7 @@ void unbound_key(int code)
 		else
 #endif
 #ifdef ENABLE_NANORC
-		if (shifted_metas && 'A' <= code && code <= 'Z')
+			if (shifted_metas && 'A' <= code && code <= 'Z')
 			statusline(AHEM, _("Unbound key: %s%c"), "Sh-M-", code);
 		else
 #endif
@@ -1319,7 +1297,7 @@ void unbound_key(int code)
 		statusline(AHEM, _("Unbindable key: ^["));
 	else if (code < 0x20)
 		statusline(AHEM, _("Unbound key: %s%c"), "^", code + 0x40);
-#if defined(ENABLE_BROWSER) || defined (ENABLE_HELP)
+#if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
 	else
 		statusline(AHEM, _("Unbound key: %s%c"), "", code);
 #endif
@@ -1331,7 +1309,7 @@ void unbound_key(int code)
 int process_click(void)
 {
 	int click_row, click_col;
-	int retval = get_mouseinput(&click_row, &click_col);  /* Handles shortcuts. */
+	int retval = get_mouseinput(&click_row, &click_col); /* Handles shortcuts. */
 
 	/* If the click is wrong or already handled, we're done. */
 	if (retval != 0)
@@ -1357,8 +1335,7 @@ int process_click(void)
 		else
 			go_forward_chunks(row_count, &openfile->current, &leftedge);
 
-		openfile->current_x = actual_x(openfile->current->data,
-								actual_last_column(leftedge, click_col));
+		openfile->current_x = actual_x(openfile->current->data, actual_last_column(leftedge, click_col));
 
 #ifndef NANO_TINY
 		/* Clicking there where the cursor is toggles the mark. */
@@ -1382,27 +1359,23 @@ int process_click(void)
 /* Return TRUE when the given function is a cursor-moving command. */
 bool wanted_to_move(void (*func)(void))
 {
-	return (func == do_left || func == do_right ||
-			func == do_up || func == do_down ||
-			func == do_home || func == do_end ||
-			func == to_prev_word || func == to_next_word ||
+	return (func == do_left || func == do_right || func == do_up || func == do_down || func == do_home ||
+			func == do_end || func == to_prev_word || func == to_next_word ||
 #ifdef ENABLE_JUSTIFY
 			func == to_para_begin || func == to_para_end ||
 #endif
-			func == to_prev_block || func == to_next_block ||
-			func == do_page_up || func == do_page_down ||
+			func == to_prev_block || func == to_next_block || func == do_page_up || func == do_page_down ||
 			func == to_first_line || func == to_last_line);
 }
 
 /* Return TRUE when the given function makes a change -- no good for view mode. */
 bool changes_something(functionptrtype f)
 {
-	return (f == do_savefile || f == do_writeout || f == do_enter || f == do_tab ||
-			f == do_delete || f == do_backspace || f == cut_text || f == paste_text ||
+	return (f == do_savefile || f == do_writeout || f == do_enter || f == do_tab || f == do_delete ||
+			f == do_backspace || f == cut_text || f == paste_text ||
 #ifndef NANO_TINY
-			f == chop_previous_word || f == chop_next_word ||
-			f == zap_text || f == cut_till_eof || f == do_execute ||
-			f == do_indent || f == do_unindent ||
+			f == chop_previous_word || f == chop_next_word || f == zap_text || f == cut_till_eof ||
+			f == do_execute || f == do_indent || f == do_unindent ||
 #endif
 #ifdef ENABLE_JUSTIFY
 			f == do_justify || f == do_full_justify ||
@@ -1487,17 +1460,15 @@ void inject(char *burst, size_t count)
 #ifndef NANO_TINY
 	/* Only add a new undo item when the current item is not an ADD or when
 	 * the current typing is not contiguous with the previous typing. */
-	if (openfile->last_action != ADD ||
-				openfile->current_undo->tail_lineno != thisline->lineno ||
-				openfile->current_undo->tail_x != openfile->current_x)
+	if (openfile->last_action != ADD || openfile->current_undo->tail_lineno != thisline->lineno ||
+		openfile->current_undo->tail_x != openfile->current_x)
 		add_undo(ADD, NULL);
 #endif
 
 	/* Make room for the new bytes and copy them into the line. */
 	thisline->data = nrealloc(thisline->data, datalen + count + 1);
-	memmove(thisline->data + openfile->current_x + count,
-						thisline->data + openfile->current_x,
-						datalen - openfile->current_x + 1);
+	memmove(thisline->data + openfile->current_x + count, thisline->data + openfile->current_x,
+			datalen - openfile->current_x + 1);
 	strncpy(thisline->data + openfile->current_x, burst, count);
 
 #ifndef NANO_TINY
@@ -1551,8 +1522,8 @@ void inject(char *burst, size_t count)
 	 * or we were on the last row of the edit window and moved to a new chunk,
 	 * we need a full refresh. */
 	if (ISSET(SOFTWRAP) && (extra_chunks_in(openfile->current) != old_amount ||
-					(openfile->cursor_row == editwinrows - 1 &&
-					chunk_for(openfile->placewewant, openfile->current) > original_row))) {
+							(openfile->cursor_row == editwinrows - 1 &&
+							 chunk_for(openfile->placewewant, openfile->current) > original_row))) {
 		refresh_needed = TRUE;
 		focusing = FALSE;
 	}
@@ -1570,13 +1541,13 @@ void inject(char *burst, size_t count)
 void process_a_keystroke(void)
 {
 	int input;
-		/* The keystroke we read in: a character or a shortcut. */
+	/* The keystroke we read in: a character or a shortcut. */
 	static char *puddle = NULL;
-		/* The input buffer for actual characters. */
+	/* The input buffer for actual characters. */
 	static size_t capacity = 12;
-		/* The size of the input buffer; gets doubled whenever needed. */
+	/* The size of the input buffer; gets doubled whenever needed. */
 	static size_t depth = 0;
-		/* The length of the input buffer. */
+	/* The length of the input buffer. */
 #ifndef NANO_TINY
 	linestruct *was_mark = openfile->mark;
 #endif
@@ -1607,8 +1578,7 @@ void process_a_keystroke(void)
 	shortcut = get_shortcut(input);
 	function = (shortcut ? shortcut->func : NULL);
 #ifdef ENABLE_LUA
-	if (shortcut != NULL && shortcut->keystr != NULL &&
-				lua_try_execute_key(shortcut->keystr)) {
+	if (shortcut != NULL && shortcut->keystr != NULL && lua_try_execute_key(shortcut->keystr)) {
 		pletion_line = NULL;
 		keep_cutbuffer = FALSE;
 		return;
@@ -1711,9 +1681,7 @@ void process_a_keystroke(void)
 	 * discard a soft mark.  And when the set of lines changes,
 	 * reset the "last line too" flag. */
 	if (openfile->mark && openfile->softmark && !shift_held &&
-						(openfile->current != was_current ||
-						openfile->current_x != was_x ||
-						wanted_to_move(function))) {
+		(openfile->current != was_current || openfile->current_x != was_x || wanted_to_move(function))) {
 		openfile->mark = NULL;
 		refresh_needed = TRUE;
 	} else if (openfile->current != was_current)
@@ -1729,118 +1697,116 @@ int main(int argc, char **argv)
 	int stdin_flags, optchr;
 #ifdef ENABLE_NANORC
 	bool ignore_rcfiles = FALSE;
-		/* Whether to ignore the nanorc files. */
+	/* Whether to ignore the nanorc files. */
 #endif
 #if defined(ENABLED_WRAPORJUSTIFY) && defined(ENABLE_NANORC)
 	bool fill_used = FALSE;
-		/* Was the fill option used on the command line? */
+	/* Was the fill option used on the command line? */
 #endif
 #ifdef ENABLE_WRAPPING
 	int hardwrap = -2;
-		/* Becomes 0 when --nowrap and 1 when --breaklonglines is used. */
+	/* Becomes 0 when --nowrap and 1 when --breaklonglines is used. */
 #endif
 #ifdef ENABLE_JUSTIFY
 	int quoterc;
-		/* Whether the quoting regex was compiled successfully. */
+	/* Whether the quoting regex was compiled successfully. */
 #endif
-	const struct option long_options[] = {
-		{"boldtext", 0, NULL, 'D'},
+	const struct option long_options[] = {{"boldtext", 0, NULL, 'D'},
 #ifdef ENABLE_MULTIBUFFER
-		{"multibuffer", 0, NULL, 'F'},  /* Deprecated; remove in 2031. */
-		{"newbuffer", 0, NULL, 'F'},
+										  {"multibuffer", 0, NULL, 'F'}, /* Deprecated; remove in 2031. */
+										  {"newbuffer", 0, NULL, 'F'},
 #endif
 #ifdef ENABLE_NANORC
-		{"ignorercfiles", 0, NULL, 'I'},
+										  {"ignorercfiles", 0, NULL, 'I'},
 #endif
-		{"rawsequences", 0, NULL, 'K'},
+										  {"rawsequences", 0, NULL, 'K'},
 #ifdef ENABLED_WRAPORJUSTIFY
-		{"trimblanks", 0, NULL, 'M'},
+										  {"trimblanks", 0, NULL, 'M'},
 #endif
 #ifdef ENABLE_JUSTIFY
-		{"quotestr", 1, NULL, 'Q'},
+										  {"quotestr", 1, NULL, 'Q'},
 #endif
-		{"restricted", 0, NULL, 'R'},
-		{"quickblank", 0, NULL, 'U'},
-		{"version", 0, NULL, 'V'},
+										  {"restricted", 0, NULL, 'R'},
+										  {"quickblank", 0, NULL, 'U'},
+										  {"version", 0, NULL, 'V'},
 #ifdef ENABLE_COLOR
-		{"syntax", 1, NULL, 'Y'},
+										  {"syntax", 1, NULL, 'Y'},
 #endif
 #ifdef ENABLE_WRAPPING
-		{"breaklonglines", 0, NULL, 'b'},
+										  {"breaklonglines", 0, NULL, 'b'},
 #endif
-		{"constantshow", 0, NULL, 'c'},
-		{"rebinddelete", 0, NULL, 'd'},
+										  {"constantshow", 0, NULL, 'c'},
+										  {"rebinddelete", 0, NULL, 'd'},
 #ifdef ENABLE_NANORC
-		{"rcfile", 1, NULL, 'f'},
+										  {"rcfile", 1, NULL, 'f'},
 #endif
 #if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
-		{"showcursor", 0, NULL, 'g'},
+										  {"showcursor", 0, NULL, 'g'},
 #endif
-		{"help", 0, NULL, 'h'},
+										  {"help", 0, NULL, 'h'},
 #ifdef ENABLE_LINENUMBERS
-		{"linenumbers", 0, NULL, 'l'},
+										  {"linenumbers", 0, NULL, 'l'},
 #endif
 #ifdef ENABLE_MOUSE
-		{"mouse", 0, NULL, 'm'},
+										  {"mouse", 0, NULL, 'm'},
 #endif
 #ifdef ENABLE_OPERATINGDIR
-		{"operatingdir", 1, NULL, 'o'},
+										  {"operatingdir", 1, NULL, 'o'},
 #endif
-		{"preserve", 0, NULL, 'p'},
+										  {"preserve", 0, NULL, 'p'},
 #ifdef ENABLED_WRAPORJUSTIFY
-		{"fill", 1, NULL, 'r'},
+										  {"fill", 1, NULL, 'r'},
 #endif
 #ifdef ENABLE_SPELLER
-		{"speller", 1, NULL, 's'},
+										  {"speller", 1, NULL, 's'},
 #endif
-		{"saveonexit", 0, NULL, 't'},
-		{"view", 0, NULL, 'v'},
+										  {"saveonexit", 0, NULL, 't'},
+										  {"view", 0, NULL, 'v'},
 #ifdef ENABLE_WRAPPING
-		{"nowrap", 0, NULL, 'w'},
+										  {"nowrap", 0, NULL, 'w'},
 #endif
-		{"nohelp", 0, NULL, 'x'},
+										  {"nohelp", 0, NULL, 'x'},
 #ifdef ENABLE_COLOR
-		{"listsyntaxes", 0, NULL, 'z'},
+										  {"listsyntaxes", 0, NULL, 'z'},
 #endif
-		{"modernbindings", 0, NULL, '/'},
+										  {"modernbindings", 0, NULL, '/'},
 #ifndef NANO_TINY
-		{"smarthome", 0, NULL, 'A'},
-		{"backup", 0, NULL, 'B'},
-		{"backupdir", 1, NULL, 'C'},
-		{"tabstospaces", 0, NULL, 'E'},
-		{"locking", 0, NULL, 'G'},
-		{"historylog", 0, NULL, 'H'},
-		{"guidestripe", 1, NULL, 'J'},
-		{"nonewlines", 0, NULL, 'L'},
-		{"noconvert", 0, NULL, 'N'},
-		{"bookstyle", 0, NULL, 'O'},
-		{"positionlog", 0, NULL, 'P'},
-		{"softwrap", 0, NULL, 'S'},
-		{"tabsize", 1, NULL, 'T'},
-		{"wordbounds", 0, NULL, 'W'},
-		{"wordchars", 1, NULL, 'X'},
-		{"zap", 0, NULL, 'Z'},
-		{"atblanks", 0, NULL, 'a'},
-		{"emptyline", 0, NULL, 'e'},
-		{"autoindent", 0, NULL, 'i'},
-		{"jumpyscrolling", 0, NULL, 'j'},
-		{"cutfromcursor", 0, NULL, 'k'},
-		{"noread", 0, NULL, 'n'},
-		{"indicator", 0, NULL, 'q'},
-		{"unix", 0, NULL, 'u'},
-		{"afterends", 0, NULL, 'y'},
-		{"whitespacedisplay", 0, NULL, 0xCC},
-		{"colonparsing", 0, NULL, '@'},
-		{"stateflags", 0, NULL, '%'},
-		{"minibar", 0, NULL, '_'},
-		{"zero", 0, NULL, '0'},
-		{"solosidescroll", 0, NULL, '1'},
+										  {"smarthome", 0, NULL, 'A'},
+										  {"backup", 0, NULL, 'B'},
+										  {"backupdir", 1, NULL, 'C'},
+										  {"tabstospaces", 0, NULL, 'E'},
+										  {"locking", 0, NULL, 'G'},
+										  {"historylog", 0, NULL, 'H'},
+										  {"guidestripe", 1, NULL, 'J'},
+										  {"nonewlines", 0, NULL, 'L'},
+										  {"noconvert", 0, NULL, 'N'},
+										  {"bookstyle", 0, NULL, 'O'},
+										  {"positionlog", 0, NULL, 'P'},
+										  {"softwrap", 0, NULL, 'S'},
+										  {"tabsize", 1, NULL, 'T'},
+										  {"wordbounds", 0, NULL, 'W'},
+										  {"wordchars", 1, NULL, 'X'},
+										  {"zap", 0, NULL, 'Z'},
+										  {"atblanks", 0, NULL, 'a'},
+										  {"emptyline", 0, NULL, 'e'},
+										  {"autoindent", 0, NULL, 'i'},
+										  {"jumpyscrolling", 0, NULL, 'j'},
+										  {"cutfromcursor", 0, NULL, 'k'},
+										  {"noread", 0, NULL, 'n'},
+										  {"indicator", 0, NULL, 'q'},
+										  {"unix", 0, NULL, 'u'},
+										  {"afterends", 0, NULL, 'y'},
+										  {"whitespacedisplay", 0, NULL, 0xCC},
+										  {"colonparsing", 0, NULL, '@'},
+										  {"stateflags", 0, NULL, '%'},
+										  {"minibar", 0, NULL, '_'},
+										  {"zero", 0, NULL, '0'},
+										  {"solosidescroll", 0, NULL, '1'},
 #endif
 #ifdef HAVE_LIBMAGIC
-		{"magic", 0, NULL, '!'},
+										  {"magic", 0, NULL, '!'},
 #endif
-		{NULL, 0, NULL, 0}
-	};
+										  {NULL, 0, NULL, 0}};
 
 #ifdef __linux__
 	struct vt_stat dummy;
@@ -1880,284 +1846,282 @@ int main(int argc, char **argv)
 	if (*(tail(argv[0])) == 'r')
 		SET(RESTRICTED);
 
-	while ((optchr = getopt_long(argc, argv, "ABC:DEFGHIJ:KLMNOPQ:RST:UVWX:Y:Z"
-				"abcdef:ghijklmno:pqr:s:tuvwxyz!@%_01/", long_options, NULL)) > 0) {
+	while ((optchr = getopt_long(argc, argv,
+								 "ABC:DEFGHIJ:KLMNOPQ:RST:UVWX:Y:Z"
+								 "abcdef:ghijklmno:pqr:s:tuvwxyz!@%_01/",
+								 long_options, NULL)) > 0) {
 		switch (optchr) {
 #ifndef NANO_TINY
-			case 'A':
-				SET(SMART_HOME);
-				break;
-			case 'B':
-				SET(MAKE_BACKUP);
-				break;
-			case 'C':
-				backup_dir = reuse_with_copy(backup_dir, optarg);
-				break;
+		case 'A':
+			SET(SMART_HOME);
+			break;
+		case 'B':
+			SET(MAKE_BACKUP);
+			break;
+		case 'C':
+			backup_dir = reuse_with_copy(backup_dir, optarg);
+			break;
 #endif
-			case 'D':
-				SET(BOLD_TEXT);
-				break;
+		case 'D':
+			SET(BOLD_TEXT);
+			break;
 #ifndef NANO_TINY
-			case 'E':
-				SET(TABS_TO_SPACES);
-				break;
+		case 'E':
+			SET(TABS_TO_SPACES);
+			break;
 #endif
 #ifdef ENABLE_MULTIBUFFER
-			case 'F':
-				SET(NEW_BUFFER);
-				break;
+		case 'F':
+			SET(NEW_BUFFER);
+			break;
 #endif
 #ifndef NANO_TINY
-			case 'G':
-				SET(LOCKING);
-				break;
+		case 'G':
+			SET(LOCKING);
+			break;
 #endif
 #ifdef ENABLE_HISTORIES
-			case 'H':
-				SET(HISTORYLOG);
-				break;
+		case 'H':
+			SET(HISTORYLOG);
+			break;
 #endif
 #ifdef ENABLE_NANORC
-			case 'I':
-				ignore_rcfiles = TRUE;
-				break;
+		case 'I':
+			ignore_rcfiles = TRUE;
+			break;
 #endif
 #ifndef NANO_TINY
-			case 'J':
-				if (!parse_num(optarg, &stripe_column) || stripe_column <= 0) {
-					fprintf(stderr, _("Guide column \"%s\" is invalid"), optarg);
-					fprintf(stderr, "\n");
-					exit(1);
-				}
-				break;
+		case 'J':
+			if (!parse_num(optarg, &stripe_column) || stripe_column <= 0) {
+				fprintf(stderr, _("Guide column \"%s\" is invalid"), optarg);
+				fprintf(stderr, "\n");
+				exit(1);
+			}
+			break;
 #endif
-			case 'K':
-				SET(RAW_SEQUENCES);
-				break;
+		case 'K':
+			SET(RAW_SEQUENCES);
+			break;
 #ifndef NANO_TINY
-			case 'L':
-				SET(NO_NEWLINES);
-				break;
+		case 'L':
+			SET(NO_NEWLINES);
+			break;
 #endif
 #ifdef ENABLED_WRAPORJUSTIFY
-			case 'M':
-				SET(TRIM_BLANKS);
-				break;
+		case 'M':
+			SET(TRIM_BLANKS);
+			break;
 #endif
 #ifndef NANO_TINY
-			case 'N':
-				SET(NO_CONVERT);
-				break;
-			case 'O':
-				SET(BOOKSTYLE);
-				break;
+		case 'N':
+			SET(NO_CONVERT);
+			break;
+		case 'O':
+			SET(BOOKSTYLE);
+			break;
 #endif
 #ifdef ENABLE_HISTORIES
-			case 'P':
-				SET(POSITIONLOG);
-				break;
+		case 'P':
+			SET(POSITIONLOG);
+			break;
 #endif
 #ifdef ENABLE_JUSTIFY
-			case 'Q':
-				quotestr = reuse_with_copy(quotestr, optarg);
-				break;
+		case 'Q':
+			quotestr = reuse_with_copy(quotestr, optarg);
+			break;
 #endif
-			case 'R':
-				SET(RESTRICTED);
-				break;
+		case 'R':
+			SET(RESTRICTED);
+			break;
 #ifndef NANO_TINY
-			case 'S':
-				SET(SOFTWRAP);
-				break;
-			case 'T':
-				if (!parse_num(optarg, &tabsize) || tabsize <= 0) {
-					fprintf(stderr, _("Requested tab size \"%s\" is invalid"), optarg);
-					fprintf(stderr, "\n");
-					exit(1);
-				}
-				break;
+		case 'S':
+			SET(SOFTWRAP);
+			break;
+		case 'T':
+			if (!parse_num(optarg, &tabsize) || tabsize <= 0) {
+				fprintf(stderr, _("Requested tab size \"%s\" is invalid"), optarg);
+				fprintf(stderr, "\n");
+				exit(1);
+			}
+			break;
 #endif
-			case 'U':
-				SET(QUICK_BLANK);
-				break;
-			case 'V':
-				version();
-				exit(0);
+		case 'U':
+			SET(QUICK_BLANK);
+			break;
+		case 'V':
+			version();
+			exit(0);
 #ifndef NANO_TINY
-			case 'W':
-				SET(WORD_BOUNDS);
-				break;
-			case 'X':
-				word_chars = reuse_with_copy(word_chars, optarg);
-				break;
+		case 'W':
+			SET(WORD_BOUNDS);
+			break;
+		case 'X':
+			word_chars = reuse_with_copy(word_chars, optarg);
+			break;
 #endif
 #ifdef ENABLE_COLOR
-			case 'Y':
-				syntaxstr = reuse_with_copy(syntaxstr, optarg);
-				break;
+		case 'Y':
+			syntaxstr = reuse_with_copy(syntaxstr, optarg);
+			break;
 #endif
 #ifndef NANO_TINY
-			case 'Z':
-				SET(LET_THEM_ZAP);
-				break;
-			case 'a':
-				SET(AT_BLANKS);
-				break;
+		case 'Z':
+			SET(LET_THEM_ZAP);
+			break;
+		case 'a':
+			SET(AT_BLANKS);
+			break;
 #endif
 #ifdef ENABLE_WRAPPING
-			case 'b':
-				hardwrap = 1;
-				break;
+		case 'b':
+			hardwrap = 1;
+			break;
 #endif
-			case 'c':
-				SET(CONSTANT_SHOW);
-				break;
-			case 'd':
-				SET(REBIND_DELETE);
-				break;
+		case 'c':
+			SET(CONSTANT_SHOW);
+			break;
+		case 'd':
+			SET(REBIND_DELETE);
+			break;
 #ifndef NANO_TINY
-			case 'e':
-				SET(EMPTY_LINE);
-				break;
+		case 'e':
+			SET(EMPTY_LINE);
+			break;
 #endif
 #ifdef ENABLE_NANORC
-			case 'f':
-				custom_nanorc = reuse_with_copy(custom_nanorc, optarg);
-				break;
+		case 'f':
+			custom_nanorc = reuse_with_copy(custom_nanorc, optarg);
+			break;
 #endif
 #if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
-			case 'g':
-				SET(SHOW_CURSOR);
-				break;
+		case 'g':
+			SET(SHOW_CURSOR);
+			break;
 #endif
-			case 'h':
-				usage();
-				exit(0);
+		case 'h':
+			usage();
+			exit(0);
 #ifndef NANO_TINY
-			case 'i':
-				SET(AUTOINDENT);
-				break;
-			case 'j':
-				SET(JUMPY_SCROLLING);
-				break;
-			case 'k':
-				SET(CUT_FROM_CURSOR);
-				break;
+		case 'i':
+			SET(AUTOINDENT);
+			break;
+		case 'j':
+			SET(JUMPY_SCROLLING);
+			break;
+		case 'k':
+			SET(CUT_FROM_CURSOR);
+			break;
 #endif
 #ifdef ENABLE_LINENUMBERS
-			case 'l':
-				SET(LINE_NUMBERS);
-				break;
+		case 'l':
+			SET(LINE_NUMBERS);
+			break;
 #endif
 #ifdef ENABLE_MOUSE
-			case 'm':
-				SET(USE_MOUSE);
-				break;
+		case 'm':
+			SET(USE_MOUSE);
+			break;
 #endif
 #ifndef NANO_TINY
-			case 'n':
-				SET(NOREAD_MODE);
-				break;
+		case 'n':
+			SET(NOREAD_MODE);
+			break;
 #endif
 #ifdef ENABLE_OPERATINGDIR
-			case 'o':
-				operating_dir = reuse_with_copy(operating_dir, optarg);
-				break;
+		case 'o':
+			operating_dir = reuse_with_copy(operating_dir, optarg);
+			break;
 #endif
-			case 'p':
-				SET(PRESERVE);
-				break;
+		case 'p':
+			SET(PRESERVE);
+			break;
 #ifndef NANO_TINY
-			case 'q':
-				SET(INDICATOR);
-				break;
+		case 'q':
+			SET(INDICATOR);
+			break;
 #endif
 #ifdef ENABLED_WRAPORJUSTIFY
-			case 'r':
-				if (!parse_num(optarg, &fill)) {
-					fprintf(stderr, _("Requested fill size \"%s\" is invalid"), optarg);
-					fprintf(stderr, "\n");
-					exit(1);
-				}
+		case 'r':
+			if (!parse_num(optarg, &fill)) {
+				fprintf(stderr, _("Requested fill size \"%s\" is invalid"), optarg);
+				fprintf(stderr, "\n");
+				exit(1);
+			}
 #ifdef ENABLE_NANORC
-				fill_used = TRUE;
+			fill_used = TRUE;
 #endif
-				break;
+			break;
 #endif
 #ifdef ENABLE_SPELLER
-			case 's':
-				alt_speller = reuse_with_copy(alt_speller, optarg);
-				break;
+		case 's':
+			alt_speller = reuse_with_copy(alt_speller, optarg);
+			break;
 #endif
-			case 't':
-				SET(SAVE_ON_EXIT);
-				break;
+		case 't':
+			SET(SAVE_ON_EXIT);
+			break;
 #ifndef NANO_TINY
-			case 'u':
-				SET(MAKE_IT_UNIX);
-				break;
+		case 'u':
+			SET(MAKE_IT_UNIX);
+			break;
 #endif
-			case 'v':
-				SET(VIEW_MODE);
-				break;
+		case 'v':
+			SET(VIEW_MODE);
+			break;
 #ifdef ENABLE_WRAPPING
-			case 'w':
-				hardwrap = 0;
-				break;
+		case 'w':
+			hardwrap = 0;
+			break;
 #endif
-			case 'x':
-				SET(NO_HELP);
-				break;
+		case 'x':
+			SET(NO_HELP);
+			break;
 #ifndef NANO_TINY
-			case 'y':
-				SET(AFTER_ENDS);
-				break;
+		case 'y':
+			SET(AFTER_ENDS);
+			break;
 #endif
 #ifdef ENABLE_COLOR
-			case 'z':
-				if (!ignore_rcfiles)
-					do_rcfiles();
-				if (syntaxes)
-					list_syntax_names();
-				exit(0);
+		case 'z':
+			if (!ignore_rcfiles)
+				do_rcfiles();
+			if (syntaxes)
+				list_syntax_names();
+			exit(0);
 #endif
 #ifdef HAVE_LIBMAGIC
-			case '!':
-				SET(USE_MAGIC);
-				break;
+		case '!':
+			SET(USE_MAGIC);
+			break;
 #endif
 #ifndef NANO_TINY
-			case 0xCC:
-				SET(WHITESPACE_DISPLAY);
-				break;
-			case '@':
-				SET(COLON_PARSING);
-				break;
-			case '%':
-				SET(STATEFLAGS);
-				break;
-			case '_':
-				SET(MINIBAR);
-				break;
-			case '0':
-				SET(ZERO);
-				break;
+		case 0xCC:
+			SET(WHITESPACE_DISPLAY);
+			break;
+		case '@':
+			SET(COLON_PARSING);
+			break;
+		case '%':
+			SET(STATEFLAGS);
+			break;
+		case '_':
+			SET(MINIBAR);
+			break;
+		case '0':
+			SET(ZERO);
+			break;
 #endif
-			case '/':
-				SET(MODERN_BINDINGS);
-				break;
-			case '1':
-				SET(SOLO_SIDESCROLL);
-				break;
-			default:
-				printf(_("Type '%s -h' for a list of available options.\n"), argv[0]);
-				exit(1);
+		case '/':
+			SET(MODERN_BINDINGS);
+			break;
+		case '1':
+			SET(SOLO_SIDESCROLL);
+			break;
+		default:
+			printf(_("Type '%s -h' for a list of available options.\n"), argv[0]);
+			exit(1);
 		}
 	}
-
-#ifndef NANO_TINY
-	set_up_sigwinch_handler();
-#endif
 
 	/* Nano is a visual editor -- it needs a screen. */
 	if (!isatty(STDOUT_FILENO))
@@ -2170,6 +2134,8 @@ int main(int argc, char **argv)
 	/* Enter into curses mode.  Abort if this fails. */
 	if (initscr() == NULL)
 		exit(1);
+
+	set_up_sigwinch_handler();
 
 #ifdef ENABLE_COLOR
 	/* If the terminal can do colors, tell ncurses to switch them on. */
@@ -2410,7 +2376,7 @@ int main(int argc, char **argv)
 	if (tabsize == -1)
 		tabsize = WIDTH_OF_TAB;
 
- #ifdef ENABLE_COLOR
+#ifdef ENABLE_COLOR
 	/* On capable terminals, use colors, otherwise just reverse or bold.*/
 
 	if (has_colors())
@@ -2504,9 +2470,9 @@ int main(int argc, char **argv)
 	mousefocusout = get_keycode("kxOUT", ERR);
 #endif
 	operatorslash = get_keycode("kpDIV", ERR);
-	operatorstar  = get_keycode("kpMUL", ERR);
+	operatorstar = get_keycode("kpMUL", ERR);
 	operatorminus = get_keycode("kpSUB", ERR);
-	operatorplus  = get_keycode("kpADD", ERR);
+	operatorplus = get_keycode("kpADD", ERR);
 
 	/* Disable the type-ahead checking that ncurses normally does. */
 	typeahead(-1);
@@ -2529,13 +2495,20 @@ int main(int argc, char **argv)
 
 			while (isalpha((unsigned char)argv[optind][n])) {
 				switch (argv[optind][n++]) {
-					case 'c': SET(CASE_SENSITIVE); break;
-					case 'C': UNSET(CASE_SENSITIVE); break;
-					case 'r': SET(USE_REGEXP); break;
-					case 'R': UNSET(USE_REGEXP); break;
-					default:
-						statusline(ALERT, _("Invalid search modifier '%c'"),
-											argv[optind][n - 1]);
+				case 'c':
+					SET(CASE_SENSITIVE);
+					break;
+				case 'C':
+					UNSET(CASE_SENSITIVE);
+					break;
+				case 'r':
+					SET(USE_REGEXP);
+					break;
+				case 'R':
+					UNSET(USE_REGEXP);
+					break;
+				default:
+					statusline(ALERT, _("Invalid search modifier '%c'"), argv[optind][n - 1]);
 				}
 			}
 
@@ -2549,12 +2522,12 @@ int main(int argc, char **argv)
 				optind++;
 			} else
 #endif
-			/* When there is nothing after the "+", understand it as go-to-EOF,
-			 * otherwise parse and store the given number(s).*/
-			if (argv[optind++][1] == '\0')
-				givenline = -1;
-			else if (!parse_line_column(&argv[optind - 1][1], &givenline, &givencol))
-				statusline(ALERT, _("Invalid line or column number"));
+				/* When there is nothing after the "+", understand it as go-to-EOF,
+				 * otherwise parse and store the given number(s).*/
+				if (argv[optind++][1] == '\0')
+					givenline = -1;
+				else if (!parse_line_column(&argv[optind - 1][1], &givenline, &givencol))
+					statusline(ALERT, _("Invalid line or column number"));
 		}
 
 #ifndef NANO_TINY
@@ -2577,10 +2550,10 @@ int main(int argc, char **argv)
 			 * (possibly preceded by more digits and a colon).  If there is or
 			 * are such trailing numbers, chop the colons plus numbers off.
 			 * The number is later used to place the cursor on that line. */
-			if (ISSET(COLON_PARSING) && !givenline && strchr(filename, ':') &&
-									!givencol && stat(filename, &fileinfo) < 0) {
+			if (ISSET(COLON_PARSING) && !givenline && strchr(filename, ':') && !givencol &&
+				stat(filename, &fileinfo) < 0) {
 				char *coda = filename + strlen(filename);
-  maybe_two:
+			maybe_two:
 				while (--coda > filename + 1 && ('0' <= *coda && *coda <= '9'))
 					;
 				if (*coda == ':' && ('0' <= *(coda + 1) && *(coda + 1) <= '9')) {
@@ -2619,8 +2592,8 @@ int main(int argc, char **argv)
 			openfile->current_x = 0;
 			if (ISSET(USE_REGEXP))
 				regexp_init(searchstring);
-			if (!findnextstr(searchstring, FALSE, JUSTFIND, NULL,
-							ISSET(BACKWARDS_SEARCH), openfile->filetop, 0))
+			if (!findnextstr(searchstring, FALSE, JUSTFIND, NULL, ISSET(BACKWARDS_SEARCH), openfile->filetop,
+							 0))
 				not_found_msg(searchstring);
 			else if (lastmessage <= REMARK)
 				wipe_statusbar();
@@ -2666,22 +2639,21 @@ int main(int argc, char **argv)
 #ifdef ENABLE_LUA
 	init_lua();
 //	 statusline(ALERT, "%s", "init_lua");
-		set_interface_colorpairs();
+// set_interface_colorpairs();
 #endif
 
 #ifdef ENABLE_NANORC
 	if (startup_problem)
 		statusline(ALERT, "%s", startup_problem);
 
-#define NOTREBOUND  first_sc_for(MMAIN, do_help) && \
-						first_sc_for(MMAIN, do_help)->keycode == 0x07
+#define NOTREBOUND first_sc_for(MMAIN, do_help) && first_sc_for(MMAIN, do_help)->keycode == 0x07
 #else
-#define NOTREBOUND  TRUE
+#define NOTREBOUND TRUE
 #endif
 
 #ifdef ENABLE_HELP
-	if (openfile->filename[0] == '\0' && openfile->totsize == 0 &&
-				openfile->next == openfile && !ISSET(NO_HELP) && NOTREBOUND)
+	if (openfile->filename[0] == '\0' && openfile->totsize == 0 && openfile->next == openfile &&
+		!ISSET(NO_HELP) && NOTREBOUND)
 		statusbar(_("Welcome to nano.  For basic help, type Ctrl+G."));
 #endif
 
@@ -2705,8 +2677,8 @@ int main(int argc, char **argv)
 #ifndef NANO_TINY
 		/* Do sideways scrolling only when the user didn't switch it off,
 		 * when not softwrapping, and the window is wide enough. */
-		if (united_sidescroll != (!ISSET(SOLO_SIDESCROLL) && !ISSET(SOFTWRAP) &&
-									editwincols > 2 * CUSHION + 2)) {
+		if (united_sidescroll !=
+			(!ISSET(SOLO_SIDESCROLL) && !ISSET(SOFTWRAP) && editwincols > 2 * CUSHION + 2)) {
 			united_sidescroll = !united_sidescroll;
 			refresh_needed = TRUE;
 		}
@@ -2715,19 +2687,18 @@ int main(int argc, char **argv)
 			minibar();
 		else
 #endif
-		/* Update the displayed current cursor position only when there
-		 * is no message and no keys are waiting in the input buffer. */
-		if (ISSET(CONSTANT_SHOW) && lastmessage == VACUUM && LINES > 1 &&
-									!ISSET(ZERO) && waiting_keycodes() == 0)
-			report_cursor_position();
+			/* Update the displayed current cursor position only when there
+			 * is no message and no keys are waiting in the input buffer. */
+			if (ISSET(CONSTANT_SHOW) && lastmessage == VACUUM && LINES > 1 && !ISSET(ZERO) &&
+				waiting_keycodes() == 0)
+				report_cursor_position();
 
 		as_an_at = TRUE;
 
 #if defined(ENABLE_UTF8) && !defined(NANO_TINY)
-#define byte(n)  (unsigned char)openfile->current->data[n]
+#define byte(n) (unsigned char)openfile->current->data[n]
 		/* Tell the user when the cursor sits on a BOM. */
-		if (openfile->current_x == 0 && byte(0) == 0xEF && byte(1) == 0xBB &&
-										byte(2) == 0xBF && using_utf8) {
+		if (openfile->current_x == 0 && byte(0) == 0xEF && byte(1) == 0xBB && byte(2) == 0xBF && using_utf8) {
 			statusline(NOTICE, _("Byte Order Mark"));
 			set_blankdelay_to_one();
 		}

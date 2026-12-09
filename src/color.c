@@ -30,7 +30,7 @@
 #include <string.h>
 
 static bool defaults_allowed = FALSE;
-		/* Whether ncurses accepts -1 to mean "default color". */
+/* Whether ncurses accepts -1 to mean "default color". */
 
 /* Initialize the color pairs for nano's interface. */
 void set_interface_colorpairs(void)
@@ -184,16 +184,16 @@ void find_and_prime_applicable_syntax(void)
 			/* Open the magic database and get a diagnosis of the file. */
 			cookie = magic_open(MAGIC_SYMLINK |
 #ifdef DEBUG
-									MAGIC_DEBUG | MAGIC_CHECK |
+								MAGIC_DEBUG | MAGIC_CHECK |
 #endif
-									MAGIC_ERROR);
+								MAGIC_ERROR);
 			if (cookie == NULL || magic_load(cookie, NULL) < 0)
 				statusline(ALERT, _("magic_load() failed: %s"), strerror(errno));
 			else {
 				magicstring = magic_file(cookie, openfile->filename);
 				if (magicstring == NULL)
-					statusline(ALERT, _("magic_file(%s) failed: %s"),
-								openfile->filename, magic_error(cookie));
+					statusline(ALERT, _("magic_file(%s) failed: %s"), openfile->filename,
+							   magic_error(cookie));
 			}
 		}
 
@@ -261,8 +261,8 @@ void check_the_multis(linestruct *line)
 			if (!anend && (!astart || regexec(ink->end, line->data, 1, &endmatch, 0) != 0))
 				continue;
 		} else if (line->multidata[ink->id] == JUSTONTHIS) {
-			if (astart && anend && regexec(ink->start, line->data + startmatch.rm_eo +
-											endmatch.rm_eo, 1, &startmatch, 0) != 0)
+			if (astart && anend &&
+				regexec(ink->start, line->data + startmatch.rm_eo + endmatch.rm_eo, 1, &startmatch, 0) != 0)
 				continue;
 		} else if (line->multidata[ink->id] == STARTSHERE) {
 			if (astart && !anend)
@@ -290,7 +290,7 @@ void precalc_multicolorinfo(void)
 	if (!openfile->syntax || openfile->syntax->multiscore == 0 || ISSET(NO_SYNTAX))
 		return;
 
-//#define TIMEPRECALC  123
+// #define TIMEPRECALC  123
 #ifdef TIMEPRECALC
 #include <time.h>
 	clock_t start = clock();
@@ -314,15 +314,14 @@ void precalc_multicolorinfo(void)
 
 			/* When the line contains a start match, look for an end,
 			 * and if found, mark all the lines that are affected. */
-			while (regexec(ink->start, line->data + index, 1, &startmatch,
-										(index == 0) ? 0 : REG_NOTBOL) == 0) {
+			while (regexec(ink->start, line->data + index, 1, &startmatch, (index == 0) ? 0 : REG_NOTBOL) ==
+				   0) {
 				/* Begin looking for an end match after the start match. */
 				index += startmatch.rm_eo;
 
 				/* If there is an end match on this same line, mark the line,
 				 * but continue looking for other starts after it. */
-				if (regexec(ink->end, line->data + index, 1, &endmatch,
-										(index == 0) ? 0 : REG_NOTBOL) == 0) {
+				if (regexec(ink->end, line->data + index, 1, &endmatch, (index == 0) ? 0 : REG_NOTBOL) == 0) {
 					line->multidata[ink->id] = JUSTONTHIS;
 
 					index += endmatch.rm_eo;

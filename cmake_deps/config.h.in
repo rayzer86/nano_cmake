@@ -41,6 +41,16 @@
 #cmakedefine HAVE_MAGIC_H 1
 #cmakedefine NANO_TINY 1
 #cmakedefine RCFILE_NAME "@RCFILE_NAME@"
+#cmakedefine USE_TERMBOX2 1
+
+
+#ifndef USE_TERMBOX2
+#define HAVE_SET_ESCDELAY 1
+#define HAVE_TERM_H 1
+#define HAVE_USE_DEFAULT_COLORS 1
+#define HAVE_DEFINE_KEY 1
+#define HAVE_KEY_DEFINED 1
+#endif
 
 /* Linux / glibc / ncursesw */
 #define _GNU_SOURCE 1

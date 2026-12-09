@@ -71,16 +71,15 @@ void get_edge_and_target(size_t *leftedge, size_t *target_column)
  * chunk that starts at the given leftedge.  If the target column has landed
  * on a tab, prevent the cursor from falling back a row when moving forward,
  * or from skipping a row when moving backward, by incrementing the index. */
-size_t proper_x(linestruct *line, size_t *leftedge, bool forward,
-				size_t column, bool *shifted)
+size_t proper_x(linestruct *line, size_t *leftedge, bool forward, size_t column, bool *shifted)
 {
 	size_t index = actual_x(line->data, column);
 
 #ifndef NANO_TINY
 	if (ISSET(SOFTWRAP) && line->data[index] == '\t' &&
-				((forward && wideness(line->data, index) < *leftedge) ||
-				(!forward && column / tabsize == (*leftedge - 1) / tabsize &&
-				column / tabsize < (*leftedge + editwincols - 1) / tabsize))) {
+		((forward && wideness(line->data, index) < *leftedge) ||
+		 (!forward && column / tabsize == (*leftedge - 1) / tabsize &&
+		  column / tabsize < (*leftedge + editwincols - 1) / tabsize))) {
 		index++;
 
 		if (shifted)
@@ -101,13 +100,13 @@ void set_proper_index_and_pww(size_t *leftedge, size_t target, bool forward)
 	size_t was_edge = *leftedge;
 	bool shifted = FALSE;
 
-	openfile->current_x = proper_x(openfile->current, leftedge, forward,
-						actual_last_column(*leftedge, target), &shifted);
+	openfile->current_x =
+		proper_x(openfile->current, leftedge, forward, actual_last_column(*leftedge, target), &shifted);
 
 	/* If the index was incremented, try going to the target column. */
 	if (shifted || *leftedge < was_edge)
-		openfile->current_x = proper_x(openfile->current, leftedge, forward,
-						actual_last_column(*leftedge, target), &shifted);
+		openfile->current_x =
+			proper_x(openfile->current, leftedge, forward, actual_last_column(*leftedge, target), &shifted);
 
 	openfile->placewewant = *leftedge + target;
 }
@@ -348,8 +347,7 @@ void do_prev_word(void)
 		/* Step back one character. */
 		openfile->current_x = step_left(openfile->current->data, openfile->current_x);
 
-		if (is_word_char(openfile->current->data + openfile->current_x,
-								punctuation_as_letters)) {
+		if (is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters)) {
 			seen_a_word = TRUE;
 			/* If at the head of a line now, this surely is a word start. */
 			if (openfile->current_x == 0)
@@ -375,8 +373,8 @@ void do_prev_word(void)
 bool do_next_word(bool after_ends)
 {
 	bool punctuation_as_letters = ISSET(WORD_BOUNDS);
-	bool started_on_word = is_word_char(openfile->current->data +
-								openfile->current_x, punctuation_as_letters);
+	bool started_on_word =
+		is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters);
 	bool seen_space = !started_on_word;
 #ifndef NANO_TINY
 	bool seen_word = started_on_word;
@@ -401,8 +399,7 @@ bool do_next_word(bool after_ends)
 		if (after_ends) {
 			/* If this is a word character, continue; else it's a separator,
 			 * and if we've already seen a word, then it's a word end. */
-			if (is_word_char(openfile->current->data + openfile->current_x,
-								punctuation_as_letters))
+			if (is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters))
 				seen_word = TRUE;
 #ifdef ENABLE_UTF8
 			else if (is_zerowidth(openfile->current->data + openfile->current_x))
@@ -418,13 +415,12 @@ bool do_next_word(bool after_ends)
 				; /* skip */
 			else
 #endif
-			/* If this is not a word character, then it's a separator; else
-			 * if we've already seen a separator, then it's a word start. */
-			if (!is_word_char(openfile->current->data + openfile->current_x,
-								punctuation_as_letters))
-				seen_space = TRUE;
-			else if (seen_space)
-				break;
+				/* If this is not a word character, then it's a separator; else
+				 * if we've already seen a separator, then it's a word start. */
+				if (!is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters))
+					seen_space = TRUE;
+				else if (seen_space)
+					break;
 		}
 	}
 
@@ -527,8 +523,7 @@ void do_end(void)
 		bool kickoff = TRUE;
 		bool last_chunk = FALSE;
 		size_t leftedge = leftedge_for(was_column, openfile->current);
-		size_t rightedge = get_softwrap_breakpoint(openfile->current->data,
-											leftedge, &kickoff, &last_chunk);
+		size_t rightedge = get_softwrap_breakpoint(openfile->current->data, leftedge, &kickoff, &last_chunk);
 		size_t right_x;
 
 		/* If we're on the last chunk, we're already at the end of the line.
@@ -578,8 +573,7 @@ void do_up(void)
 
 	set_proper_index_and_pww(&leftedge, target_column, FALSE);
 
-	if (openfile->cursor_row == 0 && !ISSET(JUMPY_SCROLLING) &&
-						(tabsize < editwincols || !ISSET(SOFTWRAP)))
+	if (openfile->cursor_row == 0 && !ISSET(JUMPY_SCROLLING) && (tabsize < editwincols || !ISSET(SOFTWRAP)))
 		edit_scroll(BACKWARD);
 	else
 		edit_redraw(was_current, FLOWING);
@@ -603,7 +597,7 @@ void do_down(void)
 	set_proper_index_and_pww(&leftedge, target_column, TRUE);
 
 	if (openfile->cursor_row == editwinrows - 1 && !ISSET(JUMPY_SCROLLING) &&
-								(tabsize < editwincols || !ISSET(SOFTWRAP)))
+		(tabsize < editwincols || !ISSET(SOFTWRAP)))
 		edit_scroll(FORWARD);
 	else
 		edit_redraw(was_current, FLOWING);
@@ -635,10 +629,10 @@ void do_scroll_down(void)
 
 	if (editwinrows > 1 && (openfile->edittop->next
 #ifndef NANO_TINY
-				|| (ISSET(SOFTWRAP) && (extra_chunks_in(openfile->edittop) >
-					chunk_for(openfile->firstcolumn, openfile->edittop)))
+							|| (ISSET(SOFTWRAP) && (extra_chunks_in(openfile->edittop) >
+													chunk_for(openfile->firstcolumn, openfile->edittop)))
 #endif
-										))
+								))
 		edit_scroll(FORWARD);
 }
 #endif /* !NANO_TINY || ENABLE_HELP */
@@ -651,8 +645,7 @@ void do_left(void)
 	if (openfile->current_x > 0) {
 		openfile->current_x = step_left(openfile->current->data, openfile->current_x);
 #ifdef ENABLE_UTF8
-		while (openfile->current_x > 0 &&
-					is_zerowidth(openfile->current->data + openfile->current_x))
+		while (openfile->current_x > 0 && is_zerowidth(openfile->current->data + openfile->current_x))
 			openfile->current_x = step_left(openfile->current->data, openfile->current_x);
 #endif
 	} else if (openfile->current != openfile->filetop) {
@@ -672,7 +665,7 @@ void do_right(void)
 		openfile->current_x = step_right(openfile->current->data, openfile->current_x);
 #ifdef ENABLE_UTF8
 		while (openfile->current->data[openfile->current_x] &&
-					is_zerowidth(openfile->current->data + openfile->current_x))
+			   is_zerowidth(openfile->current->data + openfile->current_x))
 			openfile->current_x = step_right(openfile->current->data, openfile->current_x);
 #endif
 	} else if (openfile->current != openfile->filebot) {

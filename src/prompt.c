@@ -24,21 +24,15 @@
 #include <string.h>
 
 static char *prompt = NULL;
-		/* The prompt string used for status-bar questions. */
+/* The prompt string used for status-bar questions. */
 static size_t typing_x = HIGHEST_POSITIVE;
-		/* The cursor position in answer. */
+/* The cursor position in answer. */
 
 /* Move to the beginning of the answer. */
-void do_statusbar_home(void)
-{
-	typing_x = 0;
-}
+void do_statusbar_home(void) { typing_x = 0; }
 
 /* Move to the end of the answer. */
-void do_statusbar_end(void)
-{
-	typing_x = strlen(answer);
-}
+void do_statusbar_end(void) { typing_x = strlen(answer); }
 
 #ifndef NANO_TINY
 /* Move to the previous word in the answer. */
@@ -96,12 +90,12 @@ void do_statusbar_next_word(void)
 				; /* skip */
 			else
 #endif
-			/* If this is not a word character, then it's a separator; else
-			 * if we've already seen a separator, then it's a word start. */
-			if (!is_word_char(answer + typing_x, FALSE))
-				seen_space = TRUE;
-			else if (seen_space)
-				break;
+				/* If this is not a word character, then it's a separator; else
+				 * if we've already seen a separator, then it's a word start. */
+				if (!is_word_char(answer + typing_x, FALSE))
+					seen_space = TRUE;
+				else if (seen_space)
+					break;
 		}
 	}
 }
@@ -148,8 +142,7 @@ void do_statusbar_delete(void)
 	if (answer[typing_x]) {
 		int charlen = char_length(answer + typing_x);
 
-		memmove(answer + typing_x, answer + typing_x + charlen,
-						strlen(answer) - typing_x - charlen + 1);
+		memmove(answer + typing_x, answer + typing_x + charlen, strlen(answer) - typing_x - charlen + 1);
 #ifdef ENABLE_UTF8
 		if (is_zerowidth(answer + typing_x))
 			do_statusbar_delete();
@@ -196,15 +189,16 @@ void paste_into_answer(void)
 int process_prompt_click(void)
 {
 	int click_row, click_col;
-	int retval = get_mouseinput(&click_row, &click_col);  /* Handles shortcuts. */
+	int retval = get_mouseinput(&click_row, &click_col); /* Handles shortcuts. */
 
 	/* When the click is in the prompt bar, position the cursor. */
 	if (retval == 0 && wmouse_trafo(footwin, &click_row, &click_col, FALSE)) {
 		size_t start_col = breadth(prompt) + 2;
 
 		if (click_col >= start_col)
-			typing_x = actual_x(answer, get_statusbar_page_start(start_col, start_col +
-								wideness(answer, typing_x)) + click_col - start_col);
+			typing_x =
+				actual_x(answer, get_statusbar_page_start(start_col, start_col + wideness(answer, typing_x)) +
+									 click_col - start_col);
 		else
 			typing_x = 0;
 	}
@@ -249,11 +243,11 @@ void do_statusbar_verbatim_input(void)
 void absorb_character(int input, functionptrtype function)
 {
 	static char *puddle = NULL;
-		/* The input buffer. */
+	/* The input buffer. */
 	static size_t capacity = 8;
-		/* The size of the input buffer; gets doubled whenever needed. */
+	/* The size of the input buffer; gets doubled whenever needed. */
 	static size_t depth = 0;
-		/* The length of the input buffer. */
+	/* The length of the input buffer. */
 
 	/* If not a command, discard anything that is not a normal character byte.
 	 * Apart from that, only accept input when not in restricted mode, or when
@@ -303,9 +297,8 @@ bool handle_editing(functionptrtype function)
 	/* When in restricted mode at the "Write File" prompt and the
 	 * filename isn't blank, disallow any input and deletion. */
 	else if (ISSET(RESTRICTED) && currmenu == MWRITEFILE && openfile->filename[0] &&
-							(function == do_verbatim_input ||
-							function == do_delete || function == do_backspace ||
-							function == cut_text || function == paste_text))
+			 (function == do_verbatim_input || function == do_delete || function == do_backspace ||
+			  function == cut_text || function == paste_text))
 		;
 	else if (function == do_verbatim_input)
 		do_statusbar_verbatim_input();
@@ -345,10 +338,7 @@ size_t get_statusbar_page_start(size_t base, size_t column)
 }
 
 /* Reinitialize the cursor position in the answer. */
-void put_cursor_at_end_of_answer(void)
-{
-	typing_x = HIGHEST_POSITIVE;
-}
+void put_cursor_at_end_of_answer(void) { typing_x = HIGHEST_POSITIVE; }
 
 /* Redraw the prompt bar and place the cursor at the right spot. */
 void draw_the_promptbar(void)
@@ -410,17 +400,17 @@ void add_or_remove_pipe_symbol_from_answer(void)
 #endif
 
 /* Get a string of input at the status-bar prompt. */
-functionptrtype acquire_an_answer(int *actual, bool *listed,
-					linestruct **history_list, void (*refresh_func)(void))
+functionptrtype acquire_an_answer(int *actual, bool *listed, linestruct **history_list,
+								  void (*refresh_func)(void))
 {
 #ifdef ENABLE_HISTORIES
 	char *stored_string = NULL;
-		/* Whatever the answer was before the user foraged into history. */
+	/* Whatever the answer was before the user foraged into history. */
 #ifdef ENABLE_TABCOMP
 	bool previous_was_tab = FALSE;
-		/* Whether the previous keystroke was an attempt at tab completion. */
+	/* Whether the previous keystroke was an attempt at tab completion. */
 	size_t fragment_length = 0;
-		/* The length of the fragment that the user tries to tab complete. */
+	/* The length of the fragment that the user tries to tab complete. */
 #endif
 #endif
 #ifndef NANO_TINY
@@ -495,13 +485,13 @@ functionptrtype acquire_an_answer(int *actual, bool *listed,
 				}
 			} else
 #endif
-			/* Allow tab completion of filenames, but not in restricted mode. */
-			if ((currmenu & (MINSERTFILE|MWRITEFILE|MGOTODIR)) && !ISSET(RESTRICTED))
-				answer = input_tab(answer, &typing_x, refresh_func, listed);
+				/* Allow tab completion of filenames, but not in restricted mode. */
+				if ((currmenu & (MINSERTFILE | MWRITEFILE | MGOTODIR)) && !ISSET(RESTRICTED))
+					answer = input_tab(answer, &typing_x, refresh_func, listed);
 		} else
 #endif
 #ifdef ENABLE_HISTORIES
-		if (function == get_older_item && history_list) {
+			if (function == get_older_item && history_list) {
 			/* If this is the first step into history, start at the bottom. */
 			if (stored_string == NULL)
 				reset_history_pointer_for(*history_list);
@@ -531,35 +521,35 @@ functionptrtype acquire_an_answer(int *actual, bool *listed,
 			}
 		} else
 #endif /* ENABLE_HISTORIES */
-		if (function == do_help || function == full_refresh)
-			function();
+			if (function == do_help || function == full_refresh)
+				function();
 #ifndef NANO_TINY
-		else if (function == do_toggle && shortcut->toggle == NO_HELP) {
-			TOGGLE(NO_HELP);
-			window_init();
-			focusing = FALSE;
-			refresh_func();
-			bottombars(currmenu);
-		} else if (function == do_nothing)
-			;
+			else if (function == do_toggle && shortcut->toggle == NO_HELP) {
+				TOGGLE(NO_HELP);
+				window_init();
+				focusing = FALSE;
+				refresh_func();
+				bottombars(currmenu);
+			} else if (function == do_nothing)
+				;
 #endif
 #ifdef ENABLE_NANORC
-		else if (function == (functionptrtype)implant)
-			implant(shortcut->expansion);
+			else if (function == (functionptrtype)implant)
+				implant(shortcut->expansion);
 #endif
-		else if (function && !handle_editing(function)) {
-			/* When it's a permissible shortcut, run it and done. */
-			if (!ISSET(VIEW_MODE) || !changes_something(function)) {
+			else if (function && !handle_editing(function)) {
+				/* When it's a permissible shortcut, run it and done. */
+				if (!ISSET(VIEW_MODE) || !changes_something(function)) {
 #ifndef NANO_TINY
-				/* When invoking a tool at the Execute prompt, stash an "answer". */
-				if (currmenu == MEXECUTE)
-					foretext = reuse_with_copy(foretext, answer);
+					/* When invoking a tool at the Execute prompt, stash an "answer". */
+					if (currmenu == MEXECUTE)
+						foretext = reuse_with_copy(foretext, answer);
 #endif
-				function();
-				break;
-			} else
-				beep();
-		}
+					function();
+					break;
+				} else
+					beep();
+			}
 
 #if defined(ENABLE_HISTORIES) && defined(ENABLE_TABCOMP)
 		previous_was_tab = (function == do_tab);
@@ -588,8 +578,8 @@ functionptrtype acquire_an_answer(int *actual, bool *listed,
  * -1 for a cancelled entry, -2 for a blank string, and the relevant
  * keycode when a valid shortcut key was pressed.  The 'provided'
  * parameter is the default answer for when simply Enter is typed. */
-int do_prompt(int menu, const char *provided, linestruct **history_list,
-				void (*refresh_func)(void), const char *msg, ...)
+int do_prompt(int menu, const char *provided, linestruct **history_list, void (*refresh_func)(void),
+			  const char *msg, ...)
 {
 	functionptrtype function = NULL;
 	bool listed = FALSE;
@@ -605,7 +595,7 @@ int do_prompt(int menu, const char *provided, linestruct **history_list,
 		answer = reuse_with_copy(answer, provided);
 
 #ifndef NANO_TINY
-  redo_theprompt:
+redo_theprompt:
 #endif
 	prompt = nmalloc((COLS * MAXCHARLEN) + 1);
 	va_start(ap, msg);
@@ -628,9 +618,9 @@ int do_prompt(int menu, const char *provided, linestruct **history_list,
 	prompt = saved_prompt;
 	if (function == do_cancel || function == do_enter ||
 #ifdef ENABLE_BROWSER
-				function == to_first_file || function == to_last_file ||
+		function == to_first_file || function == to_last_file ||
 #endif
-				function == to_first_line || function == to_last_line)
+		function == to_first_line || function == to_last_line)
 		typing_x = was_typing_x;
 
 	/* Set the proper return value for Cancel and Enter. */
@@ -651,7 +641,7 @@ int do_prompt(int menu, const char *provided, linestruct **history_list,
 	return retval;
 }
 
-#define UNDECIDED  -2
+#define UNDECIDED -2
 
 /* Ask a simple Yes/No (and optionally All) question on the status bar
  * and return the choice -- either YES or NO or ALL or CANCEL. */
@@ -677,9 +667,9 @@ int ask_user(bool withall, const char *question)
 
 		if (!ISSET(NO_HELP)) {
 			char shortstr[MAXCHARLEN + 2];
-				/* Temporary string for (translated) " Y", " N" and " A". */
+			/* Temporary string for (translated) " Y", " N" and " A". */
 			const keystruct *cancelshortcut = first_sc_for(MYESNO, do_cancel);
-				/* The keystroke that is bound to the Cancel function. */
+			/* The keystroke that is bound to the Cancel function. */
 
 			if (COLS < 32)
 				width = COLS / 2;
@@ -753,12 +743,12 @@ int ask_user(bool withall, const char *question)
 			choice = ALL;
 		else
 #endif /* ENABLE_NLS */
-		if (strchr("Yy", kbinput))
-			choice = YES;
-		else if (strchr("Nn", kbinput))
-			choice = NO;
-		else if (withall && strchr("Aa", kbinput))
-			choice = ALL;
+			if (strchr("Yy", kbinput))
+				choice = YES;
+			else if (strchr("Nn", kbinput))
+				choice = NO;
+			else if (withall && strchr("Aa", kbinput))
+				choice = ALL;
 
 		if (choice != UNDECIDED)
 			break;
@@ -782,11 +772,11 @@ int ask_user(bool withall, const char *question)
 #endif
 		/* Interpret ^N as "No", to allow exiting in anger, and ^Q or ^X too. */
 		else if (kbinput == '\x0E' || (kbinput == '\x11' && !ISSET(MODERN_BINDINGS)) ||
-									  (kbinput == '\x18' && ISSET(MODERN_BINDINGS))) {
+				 (kbinput == '\x18' && ISSET(MODERN_BINDINGS))) {
 			choice = NO;
-			if (kbinput != '\x0E')  /* ^X^Q makes nano exit with an error. */
+			if (kbinput != '\x0E') /* ^X^Q makes nano exit with an error. */
 				final_status = 2;
-		/* Also, interpret ^Y as "Yes, and  ^A as "All". */
+			/* Also, interpret ^Y as "Yes, and  ^A as "All". */
 		} else if (kbinput == '\x19')
 			choice = YES;
 		else if (kbinput == '\x01' && withall)
@@ -795,9 +785,8 @@ int ask_user(bool withall, const char *question)
 		else if (kbinput == KEY_MOUSE) {
 			int mouse_x, mouse_y;
 			/* We can click on the Yes/No/All shortcuts to select an answer. */
-			if (get_mouseinput(&mouse_y, &mouse_x) == 0 &&
-						wmouse_trafo(footwin, &mouse_y, &mouse_x, FALSE) &&
-						mouse_x < (width * 2) && mouse_y > 0) {
+			if (get_mouseinput(&mouse_y, &mouse_x) == 0 && wmouse_trafo(footwin, &mouse_y, &mouse_x, FALSE) &&
+				mouse_x < (width * 2) && mouse_y > 0) {
 				int x = mouse_x / width;
 				int y = mouse_y - 1;
 

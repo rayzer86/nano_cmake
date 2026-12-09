@@ -342,7 +342,7 @@ int keycode_from_string(const char *keystring);
 void shortcut_init(void);
 const char *epithet_of_flag(int flag);
 
-void add_to_sclist(int menus, const char *scstring, const int keycode,void (*function)(void));
+void add_to_sclist(int menus, const char *scstring, const int keycode, void (*function)(void));
 
 /* Some functions in help.c. */
 #ifdef ENABLE_HELP
@@ -458,8 +458,8 @@ void inject(char *burst, size_t count);
 size_t get_statusbar_page_start(size_t base, size_t column);
 void put_cursor_at_end_of_answer(void);
 void add_or_remove_pipe_symbol_from_answer(void);
-int do_prompt(int menu, const char *provided, linestruct **history_list,
-		void (*refresh_func)(void), const char *msg, ...);
+int do_prompt(int menu, const char *provided, linestruct **history_list, void (*refresh_func)(void),
+			  const char *msg, ...);
 int ask_user(bool withall, const char *question);
 
 /* Most functions in rcfile.c. */
@@ -482,19 +482,19 @@ void do_rcfiles(void);
 /* Most functions in search.c. */
 bool regexp_init(const char *regexp);
 void tidy_up_after_search(void);
-int findnextstr(const char *needle, bool whole_word_only, int modus,
-		size_t *match_len, bool skipone, const linestruct *begin, size_t begin_x);
+int findnextstr(const char *needle, bool whole_word_only, int modus, size_t *match_len, bool skipone,
+				const linestruct *begin, size_t begin_x);
 void do_search_forward(void);
 void do_search_backward(void);
 void do_findprevious(void);
 void do_findnext(void);
 void not_found_msg(const char *str);
 void go_looking(void);
-ssize_t do_replace_loop(const char *needle, bool whole_word_only,
-		const linestruct *real_current, size_t *real_current_x);
+ssize_t do_replace_loop(const char *needle, bool whole_word_only, const linestruct *real_current,
+						size_t *real_current_x);
 void do_replace(void);
 void ask_for_and_do_replacements(void);
-#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined (ENABLE_LINTER) || defined (ENABLE_FORMATTER)
+#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined(ENABLE_LINTER) || defined(ENABLE_FORMATTER)
 void goto_line_posx(ssize_t line, size_t pos_x);
 #endif
 void do_gotolinecolumn(void);
@@ -577,8 +577,7 @@ void free_chararray(char **array, size_t len);
 #ifdef ENABLE_SPELLER
 bool is_separate_word(size_t position, size_t length, const char *buf);
 #endif
-const char *strstrwrapper(const char *haystack, const char *needle,
-		const char *start);
+const char *strstrwrapper(const char *haystack, const char *needle, const char *start);
 void *nmalloc(size_t howmuch);
 void *nrealloc(void *ptr, size_t howmuch);
 char *reuse_with_copy(char *dest, const char *src);
@@ -600,7 +599,7 @@ void get_region(linestruct **top, size_t *top_x, linestruct **bot, size_t *bot_x
 void get_range(linestruct **top, linestruct **bot);
 #endif
 size_t number_of_characters_in(const linestruct *begin, const linestruct *end);
-#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined (ENABLE_LINTER) || defined (ENABLE_FORMATTER)
+#if !defined(NANO_TINY) || defined(ENABLE_SPELLER) || defined(ENABLE_LINTER) || defined(ENABLE_FORMATTER)
 linestruct *line_from_number(ssize_t number);
 #endif
 
@@ -626,8 +625,7 @@ void wipe_statusbar(void);
 void blank_bottombars(void);
 void blank_it_when_expired(void);
 void set_blankdelay_to_one(void);
-char *display_string(const char *buf, size_t column, size_t span,
-						bool isdata, bool isprompt);
+char *display_string(const char *buf, size_t column, size_t span, bool isdata, bool isprompt);
 void titlebar(const char *path);
 void minibar(void);
 void statusline(message_type importance, const char *msg, ...);
@@ -646,8 +644,7 @@ int go_forward_chunks(int nrows, linestruct **line, size_t *leftedge);
 bool less_than_a_screenful(size_t was_lineno, size_t was_leftedge);
 void edit_scroll(bool direction);
 #ifndef NANO_TINY
-size_t get_softwrap_breakpoint(const char *linedata, size_t leftedge,
-								bool *kickoff, bool *end_of_line);
+size_t get_softwrap_breakpoint(const char *linedata, size_t leftedge, bool *kickoff, bool *end_of_line);
 size_t get_chunk_and_edge(size_t column, linestruct *line, size_t *leftedge);
 size_t chunk_for(size_t column, linestruct *line);
 size_t leftedge_for(size_t column, linestruct *line);

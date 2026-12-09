@@ -40,15 +40,14 @@ void expunge(undo_type action)
 		/* If the type of action changed or the cursor moved to a different
 		 * line, create a new undo item, otherwise update the existing item. */
 		if (action != openfile->last_action ||
-					openfile->current->lineno != openfile->current_undo->head_lineno)
+			openfile->current->lineno != openfile->current_undo->head_lineno)
 			add_undo(action, NULL);
 		else
 			update_undo(action);
 #endif
 		/* Move the remainder of the line "in", over the current character. */
 		memmove(&openfile->current->data[openfile->current_x],
-					&openfile->current->data[openfile->current_x + charlen],
-					line_len - charlen + 1);
+				&openfile->current->data[openfile->current_x + charlen], line_len - charlen + 1);
 #ifndef NANO_TINY
 		/* When softwrapping, a changed number of chunks requires a refresh. */
 		if (ISSET(SOFTWRAP) && extra_chunks_in(openfile->current) != old_amount)
@@ -61,7 +60,7 @@ void expunge(undo_type action)
 		if (openfile->mark == openfile->current && openfile->mark_x > openfile->current_x)
 			openfile->mark_x -= charlen;
 #endif
-	/* Otherwise, when not at end of buffer, join this line with the next. */
+		/* Otherwise, when not at end of buffer, join this line with the next. */
 	} else if (openfile->current != openfile->filebot) {
 		linestruct *joining = openfile->current->next;
 
@@ -86,8 +85,8 @@ void expunge(undo_type action)
 		openfile->current->has_anchor |= joining->has_anchor;
 #endif
 		/* Add the content of the next line to that of the current one. */
-		openfile->current->data = nrealloc(openfile->current->data,
-				strlen(openfile->current->data) + strlen(joining->data) + 1);
+		openfile->current->data =
+			nrealloc(openfile->current->data, strlen(openfile->current->data) + strlen(joining->data) + 1);
 		strcat(openfile->current->data, joining->data);
 
 		unlink_node(joining);
@@ -127,7 +126,7 @@ void do_delete(void)
 		expunge(DEL);
 #ifdef ENABLE_UTF8
 		while (openfile->current->data[openfile->current_x] &&
-				is_zerowidth(openfile->current->data + openfile->current_x))
+			   is_zerowidth(openfile->current->data + openfile->current_x))
 			expunge(DEL);
 #endif
 	}
@@ -145,7 +144,7 @@ void do_backspace(void)
 		zap_text();
 	else
 #endif
-	if (openfile->current_x > 0) {
+		if (openfile->current_x > 0) {
 		openfile->current_x = step_left(openfile->current->data, openfile->current_x);
 		expunge(BACK);
 	} else if (openfile->current != openfile->filetop) {
@@ -166,14 +165,12 @@ bool is_cuttable(bool test_cliff)
 
 	if ((openfile->current->next == NULL && openfile->current->data[from] == '\0'
 #ifndef NANO_TINY
-					&& openfile->mark == NULL) ||
-					(openfile->mark == openfile->current &&
-					openfile->mark_x == openfile->current_x) ||
-					(from > 0 && !ISSET(NO_NEWLINES) &&
-					openfile->current->data[from] == '\0' &&
-					openfile->current->next == openfile->filebot
+		 && openfile->mark == NULL) ||
+		(openfile->mark == openfile->current && openfile->mark_x == openfile->current_x) ||
+		(from > 0 && !ISSET(NO_NEWLINES) && openfile->current->data[from] == '\0' &&
+		 openfile->current->next == openfile->filebot
 #endif
-					)) {
+		 )) {
 #ifndef NANO_TINY
 		statusbar(_("Nothing was cut"));
 		openfile->mark = NULL;
@@ -258,12 +255,12 @@ void chop_next_word(void)
 void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_x)
 {
 	linestruct *taken, *last;
-	bool edittop_inside = (openfile->edittop->lineno >= top->lineno &&
-							openfile->edittop->lineno <= bot->lineno);
+	bool edittop_inside =
+		(openfile->edittop->lineno >= top->lineno && openfile->edittop->lineno <= bot->lineno);
 #ifndef NANO_TINY
 	bool same_line = (openfile->mark == top);
-	bool post_marked = (openfile->mark && (openfile->mark->lineno > top->lineno ||
-						(same_line && openfile->mark_x > top_x)));
+	bool post_marked =
+		(openfile->mark && (openfile->mark->lineno > top->lineno || (same_line && openfile->mark_x > top_x)));
 	static bool inherited_anchor = FALSE;
 	bool had_anchor = top->has_anchor;
 
@@ -330,8 +327,7 @@ void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_
 		inherited_anchor = taken->has_anchor;
 #endif
 	} else {
-		cutbottom->data = nrealloc(cutbottom->data,
-							strlen(cutbottom->data) + strlen(taken->data) + 1);
+		cutbottom->data = nrealloc(cutbottom->data, strlen(cutbottom->data) + strlen(taken->data) + 1);
 		strcat(cutbottom->data, taken->data);
 #ifndef NANO_TINY
 		cutbottom->has_anchor = taken->has_anchor && !inherited_anchor;
@@ -497,8 +493,8 @@ void do_snip(bool marked, bool until_eof, bool append)
 #ifndef NANO_TINY
 	/* Now move the relevant piece of text into the cutbuffer. */
 	if (until_eof)
-		extract_segment(openfile->current, openfile->current_x,
-		                openfile->filebot, strlen(openfile->filebot->data));
+		extract_segment(openfile->current, openfile->current_x, openfile->filebot,
+						strlen(openfile->filebot->data));
 	else if (openfile->mark) {
 		cut_marked_region();
 		openfile->mark = NULL;
@@ -566,9 +562,8 @@ void cut_till_eof(void)
 	ran_a_tool = TRUE;
 
 	if (openfile->current->data[openfile->current_x] == '\0' &&
-				(openfile->current->next == NULL ||
-				(!ISSET(NO_NEWLINES) && openfile->current_x > 0 &&
-				openfile->current->next == openfile->filebot))) {
+		(openfile->current->next == NULL ||
+		 (!ISSET(NO_NEWLINES) && openfile->current_x > 0 && openfile->current->next == openfile->filebot))) {
 		statusbar(_("Nothing was cut"));
 		return;
 	}
@@ -671,8 +666,8 @@ void copy_text(void)
 #endif
 
 	/* When at the very end of the buffer, there is nothing to do. */
-	if (openfile->current->next == NULL && at_eol && (ISSET(CUT_FROM_CURSOR) ||
-									openfile->current_x == 0 || cutbuffer)) {
+	if (openfile->current->next == NULL && at_eol &&
+		(ISSET(CUT_FROM_CURSOR) || openfile->current_x == 0 || cutbuffer)) {
 		statusbar(_("Copied nothing"));
 		return;
 	}
