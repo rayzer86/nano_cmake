@@ -272,7 +272,13 @@ static int l_set_lines(lua_State *L)
 
 	renumber_from(openfile->filetop);
 #ifdef ENABLE_COLOR
+for (linestruct *l = openfile->filetop; l != NULL; l = l->next) {
+		free(l->multidata);
+		l->multidata = NULL;
+	}
+
 	precalc_multicolorinfo();
+	have_palette = FALSE;
 #endif
 	set_modified();
 	refresh_needed = TRUE;
@@ -772,6 +778,75 @@ static void tb_draw_utf8(int x, int y, int max_w, const char *str, uintattr_t fg
 		off += (size_t)len;
 	}
 }
+/* nano.screen_size() -> width, height */
+
+static int l_screen_size(lua_State *L)
+{
+	lua_pushinteger(L, tb_width());
+	lua_pushinteger(L, tb_height());
+	return 2;
+}
+
+/* nano.draw_text(x, y, text, fg_hex [, bg_hex [, bold]])
+ * x och y är 0-baserade terminal-koordinater */
+static int l_draw_text(lua_State *L)
+{
+	int x = (int)luaL_checkinteger(L, 1);
+	int y = (int)luaL_checkinteger(L, 2);
+	const char *str = luaL_optstring(L, 3, "");
+	uint32_t fg = hex_to_tb_color(luaL_optstring(L, 4,"#cdd6f4"), 0xCDD6F4);
+	uint32_t bg = hex_to_tb_color(luaL_optstring(L, 5, ""), TB_DEFAULT);
+	bool bold = lua_toboolean(L, 6);
+
+	if (x < 0 || y < 0 || x >= tb_width() || y >= tb_height())
+		return 0;
+
+	uintattr_t attr_fg = fg | (bold ? TB_BOLD : 0);
+	tb_draw_utf8(x, y, tb_width() - x, str, attr_fg, bg);
+	return 0;
+}
+
+/* nano.draw_box(x, y, w, h, fg_hex, bg_hex [, border]) */
+static int l_draw_box(lua_State *L)
+{
+	int x = (int)luaL_checkinteger(L, 1);
+	int y = (int)luaL_checkinteger(L, 2);
+	int w = (int)luaL_checkinteger(L, 3);
+	int h = (int)luaL_checkinteger(L, 4);
+	uint32_t fg = hex_to_tb_color(luaL_optstring(L, 5, "#cba6f7"), 0xCBA6F7);
+	uint32_t bg = hex_to_tb_color(luaL_optstring(L, 6, "#1e1e2e"), 0x1E1E2E);
+	bool border = lua_toboolean(L, 7);
+
+	int sw = tb_width();
+	int sh = tb_height();
+	if (w <= 0 || h <= 0 || x >= sw || y >= sh)
+		return 0;
+
+	for (int r = 0; r < h; r++) {
+		if (y + r < 0 || y + r >= sh) continue;
+		for (int c = 0; c < w; c++) {
+			if (x + c < 0 || x + c >= sw) continue;
+			tb_set_cell(x + c, y + r, ' ', fg, bg);
+		}
+	}
+
+	if (border && w >= 2 && h >= 2) {
+		tb_set_cell(x, y, 0x256D, fg, bg);                 /* ╭ */
+		tb_set_cell(x + w - 1, y, 0x256E, fg, bg);         /* ╮ */
+		tb_set_cell(x, y + h - 1, 0x2570, fg, bg);         /* ╰ */
+		tb_set_cell(x + w - 1, y + h - 1, 0x256F, fg, bg); /* ╯ */
+
+		for (int c = 1; c < w - 1; c++) {
+			tb_set_cell(x + c, y, 0x2500, fg, bg);         /* ─ */
+			tb_set_cell(x + c, y + h - 1, 0x2500, fg, bg); /* ─ */
+		}
+		for (int r = 1; r < h - 1; r++) {
+			tb_set_cell(x, y + r, 0x2502, fg, bg);         /* │ */
+			tb_set_cell(x + w - 1, y + r, 0x2502, fg, bg); /* │ */
+		}
+	}
+	return 0;
+}
 
 /* nano.popup(items [, opts]) -> selected_index (1-baserad), selected_text | nil
  * items: { "Val 1", "Val 2", ... }
@@ -1033,6 +1108,7 @@ static int l_open_file(lua_State *L)
 #endif
 		titlebar(NULL);
 		refresh_needed = TRUE;
+prepare_for_display();
 	}
 
 	lua_pushboolean(L, ok);
@@ -1064,6 +1140,75 @@ static int l_get_buffers(lua_State *L)
 #endif
 	return 1;
 }
+/* nano.read_key() -> key_name, char_or_nil, mouse_x, mouse_y */
+static int l_read_key(lua_State *L)
+{
+
+edit_refresh();
+	doupdate();
+	struct tb_event ev;
+	if (tb_poll_event(&ev) != TB_OK) {
+		lua_pushstring(L, "ERR");
+		return 1;
+	}
+
+	if (ev.type == TB_EVENT_RESIZE) {
+		LINES = ev.h;
+		COLS = ev.w;
+		regenerate_screen();
+		lua_pushstring(L, "RESIZE");
+		return 1;
+	}
+
+	if (ev.type == TB_EVENT_MOUSE) {
+		if (ev.key == TB_KEY_MOUSE_LEFT)
+			lua_pushstring(L, "MOUSE_LEFT");
+		else if (ev.key == TB_KEY_MOUSE_WHEEL_UP)
+			lua_pushstring(L, "WHEEL_UP");
+		else if (ev.key == TB_KEY_MOUSE_WHEEL_DOWN)
+			lua_pushstring(L, "WHEEL_DOWN");
+		else
+			lua_pushstring(L, "MOUSE_OTHER");
+		lua_pushnil(L);
+		lua_pushinteger(L, ev.x);
+		lua_pushinteger(L, ev.y);
+		return 4;
+	}
+
+	if (ev.type == TB_EVENT_KEY) {
+		if (ev.ch != 0) {
+			char utf8[8];
+			int len = tb_utf8_unicode_to_char(utf8, ev.ch);
+			utf8[len > 0 ? len : 0] = '\0';
+			lua_pushstring(L, "CHAR");
+			lua_pushstring(L, utf8);
+			return 2;
+		}
+		switch (ev.key) {
+			case TB_KEY_ARROW_UP:    lua_pushstring(L, "UP"); break;
+			case TB_KEY_ARROW_DOWN:  lua_pushstring(L, "DOWN"); break;
+			case TB_KEY_ARROW_LEFT:  lua_pushstring(L, "LEFT"); break;
+			case TB_KEY_ARROW_RIGHT: lua_pushstring(L, "RIGHT"); break;
+			case TB_KEY_ENTER:       lua_pushstring(L, "ENTER"); break;
+			case TB_KEY_ESC:         lua_pushstring(L, "ESC"); break;
+			case TB_KEY_BACKSPACE:
+			case TB_KEY_BACKSPACE2:  lua_pushstring(L, "BACKSPACE"); break;
+			default:                 lua_pushstring(L, "OTHER"); break;
+		}
+		return 1;
+	}
+
+	lua_pushstring(L, "NONE");
+	return 1;
+}
+
+static int l_redraw(lua_State *L)
+{
+	(void)L;
+	edit_refresh();
+	doupdate();
+	return 0;
+}
 
 void init_lua(void)
 {
@@ -1074,6 +1219,13 @@ void init_lua(void)
 
 	lua_pushcfunction(L, l_popup);
 	lua_setfield(L, -2, "popup");
+
+
+	lua_pushcfunction(L, l_redraw); lua_setfield(L, -2, "redraw");
+	lua_pushcfunction(L, l_screen_size); lua_setfield(L, -2, "screen_size");
+	lua_pushcfunction(L, l_draw_text);   lua_setfield(L, -2, "draw_text");
+	lua_pushcfunction(L, l_draw_box);    lua_setfield(L, -2, "draw_box");
+	lua_pushcfunction(L, l_read_key); lua_setfield(L, -2, "read_key");
 
 	lua_pushcfunction(L, l_open_file);
 	lua_setfield(L, -2, "open");

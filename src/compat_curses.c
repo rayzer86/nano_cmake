@@ -1,3 +1,4 @@
+#include "lua_bridge.h"
 #define TB_IMPL
 #include "prototypes.h"
 #include <sys/ioctl.h>
@@ -157,6 +158,18 @@ int delwin(WINDOW *win)
 		free(win);
 	return OK;
 }
+static bool in_render_hook = false;
+
+static void run_lua_render_hook(void)
+{
+#ifdef ENABLE_LUA
+	if (we_are_running && !in_render_hook) {
+		in_render_hook = true;
+		lua_trigger_event("on_render");
+		in_render_hook = false;
+	}
+#endif
+}
 
 int wrefresh(WINDOW *win)
 {
@@ -166,6 +179,7 @@ int wrefresh(WINDOW *win)
 		if (cursor_visible)
 			tb_set_cursor(last_cur_x, last_cur_y);
 	}
+	run_lua_render_hook();
 	tb_present();
 	return OK;
 }
@@ -205,6 +219,7 @@ void compat_handle_resize(void)
 
 int doupdate(void)
 {
+run_lua_render_hook();
 	tb_present();
 	return OK;
 }
@@ -624,7 +639,8 @@ int wgetch(WINDOW *win)
 		last_cur_x = win->beg_x + win->cur_x;
 		last_cur_y = win->beg_y + win->cur_y;
 		if (cursor_visible)
-			tb_set_cursor(last_cur_x, last_cur_y);
+		tb_set_cursor(last_cur_x, last_cur_y);
+run_lua_render_hook();
 		tb_present();
 	}
 
