@@ -229,10 +229,6 @@ bool perturbed = FALSE;
 bool recook = FALSE;
 /* Whether the multidata should be recalculated. */
 #endif
-/* try to read these, we prob skip lua, for now
-we need real debugging capabilities so preferably 
-put all ints in a buffer and a shortcut mapped to these. 
-reminder to my self */
 int currmenu = MMOST;
 /* The currently active menu, initialized to a dummy value. */
 keystruct *sclist = NULL;
@@ -751,6 +747,9 @@ void shortcut_init(void)
 	const char *cancel_gist = N_("Cancel the current function");
 	const char *help_gist = N_("Display this help text");
 	const char *exit_gist = N_("Close the current buffer / Exit from nano");
+#ifdef ENABLE_MULTIBUFFER
+	const char *globals_gist = N_("Open a buffer with current global values");
+#endif
 	const char *writeout_gist = N_("Write the current buffer (or the marked region) to disk");
 	const char *readfile_gist = N_("Insert another file into current buffer (or into new buffer)");
 	const char *whereis_gist = N_("Search forward for a string or a regular expression");
@@ -1112,6 +1111,7 @@ void shortcut_init(void)
 				 BLANKAFTER);
 
 #ifdef ENABLE_MULTIBUFFER
+	add_to_funcs(show_global_variables, MMAIN, N_("Show Globals"), WHENHELP(globals_gist), BLANKAFTER);
 	add_to_funcs(switch_to_prev_buffer, MMAIN,
 				 /* TRANSLATORS: Try to keep these two strings at most 14 characters. */
 				 N_("Prev File"), WHENHELP(prevfile_gist), TOGETHER);
@@ -1389,6 +1389,7 @@ void shortcut_init(void)
 	add_to_sclist(MMAIN, "M-;", 0, run_macro);
 #endif
 #ifdef ENABLE_MULTIBUFFER
+	add_to_sclist(MMAIN, "M-!", 0, show_global_variables);
 	add_to_sclist(MMAIN, "M-,", 0, switch_to_prev_buffer);
 	add_to_sclist(MMAIN, "M-.", 0, switch_to_next_buffer);
 #endif

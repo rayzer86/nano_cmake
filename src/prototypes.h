@@ -164,7 +164,9 @@ extern bool refresh_needed;
 
 extern int currmenu;
 extern keystruct *sclist;
+extern keystruct *tailsc;
 extern funcstruct *allfuncs;
+extern funcstruct *tailfunc;
 extern funcstruct *exitfunc;
 
 extern linestruct *search_history;
@@ -200,7 +202,9 @@ extern char *commandname;
 extern keystruct *planted_shortcut;
 #endif
 
+extern keystruct *first_new_binding;
 extern keystruct *first_old_binding;
+extern keystruct *last_old_binding;
 
 extern bool spotlighted;
 extern size_t light_from_col;
@@ -299,6 +303,7 @@ void mention_name_and_linecount(void);
 void switch_to_prev_buffer(void);
 void switch_to_next_buffer(void);
 void close_buffer(void);
+void show_global_variables(void);
 #endif
 void read_file(FILE *stream, int fd, const char *filename, bool undoable);
 int open_file(const char *filename, bool new_one, FILE **stream);
