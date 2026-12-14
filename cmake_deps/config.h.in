@@ -132,6 +132,5 @@
 #define HAVE_ZLIB_H 1
 #define HAVE_DEFINE_KEY 1
 #define HAVE_KEY_DEFINED 1
-#include "gnulib_compat.h"
 
 #define PKGDATADIR "@CMAKE_INSTALL_FULL_DATADIR@/nano"

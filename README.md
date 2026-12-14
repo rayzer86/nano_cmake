@@ -4,7 +4,7 @@ A streamlined, standalone fork of **GNU nano** built with **CMake**—completely
 
 ## Features
 - **Fast builds:** Compiles in ~1–2 seconds with CMake + Ninja/Make instead of running `autogen.sh` and `configure`.
-- **Zero Gnulib overhead:** Uses native `glibc` and `ncursesw` headers directly via a lightweight compatibility header (`cmake_deps/gnulib_compat.h`).
+- **Zero Gnulib overhead:** Uses native `glibc` and `ncursesw` headers directly.
 - **LSP / `clangd` ready:** Automatically exports `compile_commands.json` out of the box.
 - **Configurable via CMake options:** Toggle features (mouse, color, line numbers, tiny mode, custom rcfile name, etc.) with `-D` flags or `ccmake`.
 
