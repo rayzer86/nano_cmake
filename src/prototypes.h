@@ -1,3 +1,6 @@
+#ifndef HOME_RAYZER_MIKE_NANO_SRC_PROTOTYPES_H
+#define HOME_RAYZER_MIKE_NANO_SRC_PROTOTYPES_H
+
 /**************************************************************************
  *   prototypes.h  --  This file is part of GNU nano.                     *
  *                                                                        *
@@ -297,8 +300,8 @@ void switch_to_prev_buffer(void);
 void switch_to_next_buffer(void);
 void close_buffer(void);
 #endif
-void read_file(FILE *f, int fd, const char *filename, bool undoable);
-int open_file(const char *filename, bool new_one, FILE **f);
+void read_file(FILE *stream, int fd, const char *filename, bool undoable);
+int open_file(const char *filename, bool new_one, FILE **stream);
 char *get_next_filename(const char *name, const char *suffix);
 void do_insertfile(void);
 #ifndef NANO_TINY
@@ -326,23 +329,23 @@ char *expand_leading_tilde(const char *path);
 int diralphasort(const void *va, const void *vb);
 #endif
 #ifdef ENABLE_TABCOMP
-char *input_tab(char *buf, size_t *place, void (*refresh_func)(void), bool *listed);
+char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *listed);
 #endif
 
 /* Some functions in global.c. */
 const keystruct *first_sc_for(int menu, void (*function)(void));
 size_t shown_entries_for(int menu);
-const keystruct *get_shortcut(const int keycode);
-functionptrtype func_from_key(const int keycode);
+const keystruct *get_shortcut(int keycode);
+functionptrtype func_from_key(int keycode);
 #if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
-functionptrtype interpret(const int keycode);
+functionptrtype interpret(int keycode);
 #endif
 void make_modern_bindings(bool putathead);
 int keycode_from_string(const char *keystring);
 void shortcut_init(void);
 const char *epithet_of_flag(int flag);
 
-void add_to_sclist(int menus, const char *scstring, const int keycode, void (*function)(void));
+void add_to_sclist(int menus, const char *scstring, int keycode, void (*function)(void));
 
 /* Some functions in help.c. */
 #ifdef ENABLE_HELP
@@ -353,7 +356,7 @@ void do_help(void);
 /* Most functions in history.c. */
 #ifdef ENABLE_HISTORIES
 void history_init(void);
-void reset_history_pointer_for(const linestruct *list);
+void reset_history_pointer_for(const linestruct *item);
 void update_history(linestruct **item, const char *text, bool avoid_duplicates);
 #ifdef ENABLE_TABCOMP
 char *get_history_completion(linestruct **h, char *s, size_t len);
@@ -540,8 +543,8 @@ size_t indent_length(const char *line);
 #endif
 #ifdef ENABLE_JUSTIFY
 size_t quote_length(const char *line);
-bool begpar(const linestruct *const line, int depth);
-bool inpar(const linestruct *const line);
+bool begpar(const linestruct *line, int depth);
+bool inpar(const linestruct *line);
 void do_justify(void);
 void do_full_justify(void);
 #endif
@@ -579,8 +582,8 @@ bool is_separate_word(size_t position, size_t length, const char *buf);
 #endif
 const char *strstrwrapper(const char *haystack, const char *needle, const char *start);
 void *nmalloc(size_t howmuch);
-void *nrealloc(void *ptr, size_t howmuch);
-char *reuse_with_copy(char *dest, const char *src);
+void *nrealloc(void *section, size_t howmuch);
+char *reuse_with_copy(char *target, const char *source);
 char *measured_copy(const char *string, size_t count);
 char *copy_of(const char *string);
 char *free_and_assign(char *dest, char *src);
@@ -613,9 +616,9 @@ void put_back(int keycode);
 #ifdef ENABLE_NANORC
 void implant(const char *string);
 #endif
-int get_input(WINDOW *win);
-int get_kbinput(WINDOW *win, bool showcursor);
-char *get_verbatim_kbinput(WINDOW *win, size_t *count);
+int get_input(WINDOW *frame);
+int get_kbinput(WINDOW *frame, bool showcursor);
+char *get_verbatim_kbinput(WINDOW *frame, size_t *count);
 #ifdef ENABLE_MOUSE
 int get_mouseinput(int *mouse_y, int *mouse_x);
 #endif
@@ -625,7 +628,7 @@ void wipe_statusbar(void);
 void blank_bottombars(void);
 void blank_it_when_expired(void);
 void set_blankdelay_to_one(void);
-char *display_string(const char *buf, size_t column, size_t span, bool isdata, bool isprompt);
+char *display_string(const char *text, size_t column, size_t span, bool isdata, bool isprompt);
 void titlebar(const char *path);
 void minibar(void);
 void statusline(message_type importance, const char *msg, ...);
@@ -638,7 +641,7 @@ int update_line(linestruct *line, size_t index);
 #ifndef NANO_TINY
 int update_softwrapped_line(linestruct *line);
 #endif
-bool line_needs_update(const size_t old_column, const size_t new_column);
+bool line_needs_update(size_t old_column, size_t new_column);
 int go_back_chunks(int nrows, linestruct **line, size_t *leftedge);
 int go_forward_chunks(int nrows, linestruct **line, size_t *leftedge);
 bool less_than_a_screenful(size_t was_lineno, size_t was_leftedge);
@@ -696,3 +699,5 @@ void flip_newbuffer(void);
 #endif
 void discard_buffer(void);
 void do_cancel(void);
+
+#endif

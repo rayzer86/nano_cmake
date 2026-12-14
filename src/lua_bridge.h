@@ -1,3 +1,6 @@
+#ifndef HOME_RAYZER_MIKE_NANO_SRC_LUA_BRIDGE_H
+#define HOME_RAYZER_MIKE_NANO_SRC_LUA_BRIDGE_H
+
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -18,4 +21,5 @@ static inline bool lua_try_execute_key(const char *keystr)
 	(void)keystr;
 	return false;
 }
+#endif
 #endif

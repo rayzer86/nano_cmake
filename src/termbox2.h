@@ -1,3 +1,6 @@
+#ifndef HOME_RAYZER_MIKE_NANO_SRC_TERMBOX2_H
+#define HOME_RAYZER_MIKE_NANO_SRC_TERMBOX2_H
+
 /*
 MIT License
 
@@ -174,7 +177,7 @@ enum {
 	TB_KEY_CTRL_UNDERSCORE = 0x1f, // clash with 'CTRL_7'
 	TB_KEY_SPACE = 0x20,
 	TB_KEY_BACKSPACE2 = 0x7f,
-	TB_KEY_CTRL_8 = 0x7f // clash with 'BACKSPACE2'
+	TB_KEY_CTRL_8 = 0x7f, // clash with 'BACKSPACE2'
 };
 
 #define tb_key_i(i) 0xffff - (i)
@@ -210,7 +213,7 @@ enum {
 	TB_KEY_MOUSE_MIDDLE = (0xffff - 25),
 	TB_KEY_MOUSE_RELEASE = (0xffff - 26),
 	TB_KEY_MOUSE_WHEEL_UP = (0xffff - 27),
-	TB_KEY_MOUSE_WHEEL_DOWN = (0xffff - 28)
+	TB_KEY_MOUSE_WHEEL_DOWN = (0xffff - 28),
 };
 
 enum {
@@ -253,7 +256,7 @@ enum {
 	TB_CAP_EXIT_KEYPAD = 35,
 	TB_CAP_DIM = 36,
 	TB_CAP_INVISIBLE = 37,
-	TB_CAP__COUNT = 38
+	TB_CAP__COUNT = 38,
 };
 /* END codegen h */
 
@@ -274,7 +277,7 @@ enum {
 	TB_BLUE = 0x0005,
 	TB_MAGENTA = 0x0006,
 	TB_CYAN = 0x0007,
-	TB_WHITE = 0x0008
+	TB_WHITE = 0x0008,
 };
 
 #if TB_OPT_ATTR_W == 16
@@ -353,7 +356,7 @@ enum {
 	TB_ERR_RESIZE_POLL = -19,
 	TB_ERR_RESIZE_READ = -20,
 	TB_ERR_RESIZE_SSCANF = -21,
-	TB_ERR_CAP_COLLISION = -22
+	TB_ERR_CAP_COLLISION = -22,
 };
 
 #define TB_ERR_SELECT TB_ERR_POLL
@@ -1579,7 +1582,7 @@ static const unsigned char utf8_length[256] = {
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 1, 1};
+	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 1, 1,};
 
 static const unsigned char utf8_mask[6] = {0x7f, 0x1f, 0x0f, 0x07, 0x03, 0x01};
 
@@ -2356,11 +2359,11 @@ static int send_attr(uintattr_t fg, uintattr_t bg);
 static int send_sgr(uint32_t fg, uint32_t bg, int fg_is_default, int bg_is_default);
 static int send_cursor_if(int x, int y);
 static int send_char(int x, int y, uint32_t ch);
-static int send_cluster(int x, int y, uint32_t *ch, size_t nch);
+static int send_cluster(int x, int y, const uint32_t *ch, size_t nch);
 static int convert_num(uint32_t num, char *buf);
 static int cell_cmp(struct tb_cell *a, struct tb_cell *b);
 static int cell_copy(struct tb_cell *dst, struct tb_cell *src);
-static int cell_set(struct tb_cell *cell, uint32_t *ch, size_t nch, uintattr_t fg, uintattr_t bg);
+static int cell_set(struct tb_cell *cell, const uint32_t *ch, size_t nch, uintattr_t fg, uintattr_t bg);
 static int cell_reserve_ech(struct tb_cell *cell, size_t n);
 static int cell_free(struct tb_cell *cell);
 static int cellbuf_init(struct cellbuf *c, int w, int h);
@@ -2376,7 +2379,7 @@ static int bytebuf_flush(struct bytebuf *b, int fd);
 static int bytebuf_reserve(struct bytebuf *b, size_t sz);
 static int bytebuf_free(struct bytebuf *b);
 static int tb_iswprint_ex(uint32_t ch, int *width);
-static int tb_cluster_width(uint32_t *ch, size_t nch);
+static int tb_cluster_width(const uint32_t *ch, size_t nch);
 
 int tb_init(void) { return tb_init_file("/dev/tty"); }
 
@@ -2399,8 +2402,9 @@ int tb_init_rwfd(int rfd, int wfd)
 
 int tb_init_ex(const struct tb_init_opts *o)
 {
-	if (global.initialized)
+	if (global.initialized) {
 		return TB_ERR_INIT_ALREADY;
+}
 
 	tb_reset();
 
@@ -2418,8 +2422,9 @@ int tb_init_ex(const struct tb_init_opts *o)
 		global.initialized = 1;
 	} while (0);
 
-	if (rv != TB_OK)
+	if (rv != TB_OK) {
 		tb_deinit();
+}
 
 	return rv;
 }
@@ -2468,10 +2473,13 @@ int tb_present(void)
 	global.last_x = -1;
 	global.last_y = -1;
 
-	int x, y, i;
+	int x;
+	int y;
+	int i;
 	for (y = 0; y < global.front.height; y++) {
 		for (x = 0; x < global.front.width;) {
-			struct tb_cell *back, *front;
+			struct tb_cell *back;
+			struct tb_cell *front;
 			if_err_return(rv, cellbuf_get(&global.back, x, y, &back));
 			if_err_return(rv, cellbuf_get(&global.front, x, y, &front));
 
@@ -2486,8 +2494,9 @@ int tb_present(void)
 #endif
 					w = tb_wcwidth((wchar_t)back->ch);
 			}
-			if (w < 1)
+			if (w < 1) {
 				w = 1; // wcwidth returns -1 for invalid codepoints
+}
 
 			if (cell_cmp(back, front) != 0) {
 				cell_copy(front, back);
@@ -2544,10 +2553,12 @@ int tb_set_cursor(int cx, int cy)
 {
 	if_not_init_return();
 	int rv;
-	if (cx < 0)
+	if (cx < 0) {
 		cx = 0;
-	if (cy < 0)
+}
+	if (cy < 0) {
 		cy = 0;
+}
 	if (global.cursor_x == -1) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_SHOW_CURSOR]));
 	}
@@ -2624,8 +2635,9 @@ int tb_set_input_mode(int mode)
 {
 	if_not_init_return();
 
-	if (mode == TB_INPUT_CURRENT)
+	if (mode == TB_INPUT_CURRENT) {
 		return global.input_mode;
+}
 
 	int esc_or_alt = TB_INPUT_ESC | TB_INPUT_ALT;
 	if ((mode & esc_or_alt) == 0) {
@@ -2698,7 +2710,10 @@ int tb_print(int x, int y, uintattr_t fg, uintattr_t bg, const char *str)
 
 int tb_print_ex(int x, int y, uintattr_t fg, uintattr_t bg, size_t *out_w, const char *str)
 {
-	int rv, w, ix, x_prev;
+	int rv;
+	int w;
+	int ix;
+	int x_prev;
 	uint32_t uni;
 
 	if_not_init_return();
@@ -2709,8 +2724,9 @@ int tb_print_ex(int x, int y, uintattr_t fg, uintattr_t bg, size_t *out_w, const
 
 	ix = x;
 	x_prev = x;
-	if (out_w)
+	if (out_w) {
 		*out_w = 0;
+}
 
 	while (*str) {
 		rv = tb_utf8_char_to_unicode(&uni, str);
@@ -2729,14 +2745,14 @@ int tb_print_ex(int x, int y, uintattr_t fg, uintattr_t bg, size_t *out_w, const
 			x_prev = x;
 			y += 1;
 			continue;
-		} else if (!tb_iswprint_ex(uni, &w)) {
+		} if (!tb_iswprint_ex(uni, &w)) {
 			uni = 0xfffd; // replace non-printable with U+FFFD
 			w = 1;
 		}
 
 		if (w < 0) {
 			return TB_ERR;   // shouldn't happen if iswprint
-		} else if (w == 0) { // combining character? TODO: UAX-29
+		} if (w == 0) { // combining character? TODO: UAX-29
 #ifdef TB_OPT_EGC
 			if (cellbuf_in_bounds(&global.back, x_prev, y)) {
 				if_err_return(rv, tb_extend_cell(x_prev, y, uni));
@@ -2750,8 +2766,9 @@ int tb_print_ex(int x, int y, uintattr_t fg, uintattr_t bg, size_t *out_w, const
 			}
 			x_prev = x;
 			x += w;
-			if (out_w)
+			if (out_w) {
 				*out_w += w;
+}
 		}
 	}
 
@@ -2790,7 +2807,23 @@ int tb_sendf(const char *fmt, ...)
 	char buf[TB_OPT_PRINTF_BUF];
 	va_list vl;
 	va_start(vl, fmt);
+#ifdef _MSC_VER
+	rv = vsnprintf_s(buf, sizeof(buf), _TRUNCATE, fmt, vl);
+#elifdef __STDC_LIB_EXT1__
+	rv = vsnprintf_s(buf, sizeof(buf), sizeof(buf) - 1, fmt, vl);
+#else
+	/* C99's vsnprintf is the portable bounded fallback when Annex K is unavailable. */
+	/* This call is bounded by sizeof(buf); silence Clang's generic unsafe-API
+	 * warning, which does not account for the supplied destination size. */
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wsecurity.insecureAPI.DeprecatedOrUnsafeBufferHandling"
+#endif
 	rv = vsnprintf(buf, sizeof(buf), fmt, vl);
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
+#endif
 	va_end(vl);
 	if (rv < 0 || rv >= (int)sizeof(buf)) {
 		return TB_ERR;
@@ -2802,8 +2835,9 @@ int tb_utf8_char_length(char c) { return utf8_length[(unsigned char)c]; }
 
 int tb_utf8_char_to_unicode(uint32_t *out, const char *c)
 {
-	if (*c == '\0')
+	if (*c == '\0') {
 		return 0;
+}
 
 	int i;
 	unsigned char len = tb_utf8_char_length(*c);
@@ -2814,8 +2848,9 @@ int tb_utf8_char_to_unicode(uint32_t *out, const char *c)
 		result |= c[i] & 0x3f;
 	}
 
-	if (i != len)
+	if (i != len) {
 		return i * -1;
+}
 
 	*out = result;
 	return (int)len;
@@ -2952,7 +2987,8 @@ static int tb_reset(void)
 
 static int init_fds(const struct tb_init_opts *o)
 {
-	int rfd, wfd;
+	int rfd;
+	int wfd;
 	if (o->rfd >= 0 && o->wfd >= 0) {
 		rfd = o->rfd;
 		wfd = o->wfd;
@@ -2977,8 +3013,9 @@ static int init_fds(const struct tb_init_opts *o)
 
 static int init_term_attrs(void)
 {
-	if (global.ttyfd < 0)
+	if (global.ttyfd < 0) {
 		return TB_OK;
+}
 
 	if (tcgetattr(global.ttyfd, &global.orig_tios) != 0) {
 		global.last_errno = errno;
@@ -3005,7 +3042,11 @@ int tb_printf_inner(int x, int y, uintattr_t fg, uintattr_t bg, size_t *out_w, c
 {
 	int rv;
 	char buf[TB_OPT_PRINTF_BUF];
-	rv = vsnprintf(buf, sizeof(buf), fmt, vl);
+	#if defined(__STDC_LIB_EXT1__)
+	rv = vsnprintf_s(buf, sizeof(buf), sizeof(buf) - 1, fmt, vl);
+	#else
+	rv = vsnprintf(buf, sizeof(buf), fmt, vl); // NOLINT(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling): size bounds the write.
+	#endif
 	if (rv < 0 || rv >= (int)sizeof(buf)) {
 		return TB_ERR;
 	}
@@ -3022,7 +3063,8 @@ static int init_term_caps(void)
 
 static int init_cap_trie(void)
 {
-	int rv, i;
+	int rv;
+	int i;
 
 	// Add caps from terminfo or built-in
 	//
@@ -3033,8 +3075,9 @@ static int init_cap_trie(void)
 	// TODO: Reorder TB_CAP_* so more critical caps come first.
 	for (i = 0; i < TB_CAP__COUNT_KEYS; i++) {
 		rv = cap_trie_add(global.caps[i], tb_key_i(i), 0);
-		if (rv != TB_OK && rv != TB_ERR_CAP_COLLISION)
+		if (rv != TB_OK && rv != TB_ERR_CAP_COLLISION) {
 			return rv;
+}
 	}
 
 	// Add built-in mod caps
@@ -3044,8 +3087,9 @@ static int init_cap_trie(void)
 	// here.
 	for (i = 0; builtin_mod_caps[i].cap != NULL; i++) {
 		rv = cap_trie_add(builtin_mod_caps[i].cap, builtin_mod_caps[i].key, builtin_mod_caps[i].mod);
-		if (rv != TB_OK && rv != TB_ERR_CAP_COLLISION)
+		if (rv != TB_OK && rv != TB_ERR_CAP_COLLISION) {
 			return rv;
+}
 	}
 
 	return TB_OK;
@@ -3053,11 +3097,14 @@ static int init_cap_trie(void)
 
 static int cap_trie_add(const char *cap, uint16_t key, uint8_t mod)
 {
-	struct cap_trie *next, *node = &global.cap_trie;
-	size_t i, j;
+	struct cap_trie *next;
+	struct cap_trie *node = &global.cap_trie;
+	size_t i;
+	size_t j;
 
-	if (!cap || strlen(cap) <= 0)
+	if (!cap || strlen(cap) <= 0) {
 		return TB_OK; // Nothing to do for empty caps
+}
 
 	for (i = 0; cap[i] != '\0'; i++) {
 		char c = cap[i];
@@ -3099,8 +3146,10 @@ static int cap_trie_add(const char *cap, uint16_t key, uint8_t mod)
 
 static int cap_trie_find(const char *buf, size_t nbuf, struct cap_trie **last, size_t *depth)
 {
-	struct cap_trie *next, *node = &global.cap_trie;
-	size_t i, j;
+	struct cap_trie *next;
+	struct cap_trie *node = &global.cap_trie;
+	size_t i;
+	size_t j;
 	*last = node;
 	*depth = 0;
 	for (i = 0; i < nbuf; i++) {
@@ -3134,8 +3183,9 @@ static int cap_trie_deinit(struct cap_trie *node)
 	for (j = 0; j < node->nchildren; j++) {
 		cap_trie_deinit(&node->children[j]);
 	}
-	if (node->children)
+	if (node->children) {
 		tb_free(node->children);
+}
 	memset(node, 0, sizeof(*node));
 	return TB_OK;
 }
@@ -3185,10 +3235,12 @@ static int send_clear(void)
 
 static int update_term_size(void)
 {
-	int rv, ioctl_errno;
+	int rv;
+	int ioctl_errno;
 
-	if (global.ttyfd < 0)
+	if (global.ttyfd < 0) {
 		return TB_OK;
+}
 
 	struct winsize sz;
 	memset(&sz, 0, sizeof(sz));
@@ -3243,7 +3295,8 @@ static int update_term_size_via_esc(void)
 	}
 	buf[read_rv] = '\0';
 
-	int rw, rh;
+	int rw;
+	int rh;
 	if (sscanf(buf, "\x1b[%d;%dR", &rh, &rw) != 2) {
 		return TB_ERR_RESIZE_SSCANF;
 	}
@@ -3286,18 +3339,21 @@ static int tb_deinit(void)
 	memset(&sa, 0, sizeof(sa));
 	sa.sa_handler = SIG_DFL;
 	sigaction(SIGWINCH, &sa, NULL);
-	if (global.resize_pipefd[0] >= 0)
+	if (global.resize_pipefd[0] >= 0) {
 		close(global.resize_pipefd[0]);
-	if (global.resize_pipefd[1] >= 0)
+}
+	if (global.resize_pipefd[1] >= 0) {
 		close(global.resize_pipefd[1]);
+}
 
 	cellbuf_free(&global.back);
 	cellbuf_free(&global.front);
 	bytebuf_free(&global.in);
 	bytebuf_free(&global.out);
 
-	if (global.terminfo)
+	if (global.terminfo) {
 		tb_free(global.terminfo);
+}
 
 	cap_trie_deinit(&global.cap_trie);
 
@@ -3314,18 +3370,26 @@ static int load_terminfo(void)
 	// this behavior. Some of these paths are compile-time ncurses options, so
 	// best guesses are used here.
 	const char *term = getenv("TERM");
-	if (!term)
+	if (!term) {
 		return TB_ERR;
+}
 
 	// If TERMINFO is set, try that directory first
 	const char *terminfo = getenv("TERMINFO");
-	if (terminfo)
+	if (terminfo) {
 		if_ok_return(rv, load_terminfo_from_path(terminfo, term));
+}
 
 	// Next try ~/.terminfo
 	const char *home = getenv("HOME");
 	if (home) {
-		snprintf_or_return(rv, tmp, sizeof(tmp), "%s/.terminfo", home);
+		const char suffix[] = "/.terminfo";
+		size_t home_len = strlen(home);
+		if (home_len > sizeof(tmp) - sizeof(suffix)) {
+			return TB_ERR;
+		}
+		memcpy(tmp, home, home_len);
+		memcpy(tmp + home_len, suffix, sizeof(suffix));
 		if_ok_return(rv, load_terminfo_from_path(tmp, term));
 	}
 
@@ -3337,7 +3401,11 @@ static int load_terminfo(void)
 	// precedence to a guess, and check common paths after this loop.
 	const char *dirs = getenv("TERMINFO_DIRS");
 	if (dirs) {
-		snprintf_or_return(rv, tmp, sizeof(tmp), "%s", dirs);
+		size_t dirs_len = strlen(dirs);
+		if (dirs_len >= sizeof(tmp)) {
+			return TB_ERR;
+		}
+		memcpy(tmp, dirs, dirs_len + 1);
 		char *dir = strtok(tmp, ":");
 		while (dir) {
 			const char *cdir = dir;
@@ -3365,16 +3433,41 @@ static int load_terminfo(void)
 
 static int load_terminfo_from_path(const char *path, const char *term)
 {
-	int rv;
 	char tmp[TB_PATH_MAX];
+	size_t path_len = strlen(path);
+	size_t term_len = strlen(term);
+	if (path_len > sizeof(tmp) - 4 || term_len > sizeof(tmp) - path_len - 4) {
+		return TB_ERR;
+	}
 
 	// Look for term at this terminfo location, e.g., <terminfo>/x/xterm
-	snprintf_or_return(rv, tmp, sizeof(tmp), "%s/%c/%s", path, term[0], term);
-	if_ok_return(rv, read_terminfo_path(tmp));
+	memcpy(tmp, path, path_len);
+	tmp[path_len] = '/';
+	tmp[path_len + 1] = term[0];
+	tmp[path_len + 2] = '/';
+	memcpy(tmp + path_len + 3, term, term_len + 1);
+	if (read_terminfo_path(tmp) == TB_OK) {
+		return TB_OK;
+	}
 
 #ifdef __APPLE__
 	// Try the Darwin equivalent path, e.g., <terminfo>/78/xterm
-	snprintf_or_return(rv, tmp, sizeof(tmp), "%s/%x/%s", path, term[0], term);
+	static const char hex[] = "0123456789abcdef";
+	unsigned char first = (unsigned char)term[0];
+	size_t dir_len = first >= 16 ? 2 : 1;
+	if (term_len > sizeof(tmp) - path_len - dir_len - 3) {
+		return TB_ERR;
+	}
+	memcpy(tmp, path, path_len);
+	tmp[path_len] = '/';
+	if (dir_len == 2) {
+		tmp[path_len + 1] = hex[first >> 4];
+		tmp[path_len + 2] = hex[first & 0x0f];
+	} else {
+		tmp[path_len + 1] = hex[first];
+	}
+	tmp[path_len + 1 + dir_len] = '/';
+	memcpy(tmp + path_len + 2 + dir_len, term, term_len + 1);
 	return read_terminfo_path(tmp);
 #endif
 
@@ -3384,8 +3477,9 @@ static int load_terminfo_from_path(const char *path, const char *term)
 static int read_terminfo_path(const char *path)
 {
 	FILE *fp = fopen(path, "rb");
-	if (!fp)
+	if (!fp) {
 		return TB_ERR;
+}
 
 	struct stat st;
 	if (fstat(fileno(fp), &st) != 0) {
@@ -3420,10 +3514,16 @@ static int parse_terminfo_caps(void)
 	// description of this behavior.
 
 	// Ensure there's at least a header's worth of data
-	if (global.nterminfo < 6 * (int)sizeof(int16_t))
+	if (global.nterminfo < 6 * (int)sizeof(int16_t)) {
 		return TB_ERR;
+}
 
-	int16_t magic_number, nbytes_names, nbytes_bools, num_ints, num_offsets, nbytes_strings;
+	int16_t magic_number;
+	int16_t nbytes_names;
+	int16_t nbytes_bools;
+	int16_t num_ints;
+	int16_t num_offsets;
+	int16_t nbytes_strings;
 	size_t nbytes_header = 6 * sizeof(int16_t);
 	// header[0] the magic number (octal 0432 or 01036)
 	// header[1] the size, in bytes, of the names section
@@ -3472,11 +3572,13 @@ static int parse_terminfo_caps(void)
 
 static int load_builtin_caps(void)
 {
-	int i, j;
+	int i;
+	int j;
 	const char *term = getenv("TERM");
 
-	if (!term)
+	if (!term) {
 		return TB_ERR_NO_TERM;
+}
 
 	// Check for exact TERM match
 	for (i = 0; builtin_terms[i].name != NULL; i++) {
@@ -3491,7 +3593,7 @@ static int load_builtin_caps(void)
 	// Check for partial TERM or alias match
 	for (i = 0; builtin_terms[i].name != NULL; i++) {
 		if (strstr(term, builtin_terms[i].name) != NULL ||
-			(*(builtin_terms[i].alias) != '\0' && strstr(term, builtin_terms[i].alias) != NULL)) {
+			(*builtin_terms[i].alias != '\0' && strstr(term, builtin_terms[i].alias) != NULL)) {
 			for (j = 0; j < TB_CAP__COUNT; j++) {
 				global.caps[j] = builtin_terms[i].caps[j];
 			}
@@ -3572,7 +3674,7 @@ static int wait_event(struct tb_event *event, int timeout)
 			// Let EINTR/EAGAIN bubble up
 			global.last_errno = errno;
 			return TB_ERR_POLL;
-		} else if (select_rv == 0) {
+		} if (select_rv == 0) {
 			return TB_ERR_NO_EVENT;
 		}
 
@@ -3584,7 +3686,7 @@ static int wait_event(struct tb_event *event, int timeout)
 			if (read_rv < 0) {
 				global.last_errno = errno;
 				return TB_ERR_READ;
-			} else if (read_rv > 0) {
+			} if (read_rv > 0) {
 				bytebuf_nputs(&global.in, buf, read_rv);
 			}
 		}
@@ -3613,8 +3715,9 @@ static int extract_event(struct tb_event *event)
 	int rv;
 	struct bytebuf *in = &global.in;
 
-	if (in->len == 0)
+	if (in->len == 0) {
 		return TB_ERR;
+}
 
 	if (in->buf[0] == '\x1b') {
 		// Escape sequence?
@@ -3682,12 +3785,14 @@ static int extract_esc_user(struct tb_event *event, int is_post)
 
 	fn = is_post ? global.fn_extract_esc_post : global.fn_extract_esc_pre;
 
-	if (!fn)
+	if (!fn) {
 		return TB_ERR;
+}
 
 	rv = fn(event, &consumed);
-	if (rv == TB_OK)
+	if (rv == TB_OK) {
 		bytebuf_shift(in, consumed);
+}
 
 	if_ok_or_need_more_return(rv, rv);
 	return TB_ERR;
@@ -3709,7 +3814,7 @@ static int extract_esc_cap(struct tb_event *event)
 		event->mod = node->mod;
 		bytebuf_shift(in, depth);
 		return TB_OK;
-	} else if (node->nchildren > 0 && in->len <= depth) {
+	} if (node->nchildren > 0 && in->len <= depth) {
 		// Found a branch node (not enough input)
 		return TB_ERR_NEED_MORE;
 	}
@@ -3725,9 +3830,9 @@ static int extract_esc_mouse(struct tb_event *event)
 	// Bail if not enough to determine type
 	if (in->len < 2) {
 		return TB_ERR_NEED_MORE;
-	} else if (in->buf[1] != '[') {
+	} if (in->buf[1] != '[') {
 		return TB_ERR;
-	} else if (in->len < 3) {
+	} if (in->len < 3) {
 		return TB_ERR_NEED_MORE;
 	}
 
@@ -3750,8 +3855,9 @@ static int extract_esc_mouse(struct tb_event *event)
 	switch (type) {
 	case TYPE_VT200: {
 		// In this mode, we need 6 bytes
-		if (in->len < 6)
+		if (in->len < 6) {
 			return TB_ERR_NEED_MORE;
+}
 
 		int b = in->buf[3] - 0x20;
 
@@ -3777,16 +3883,18 @@ static int extract_esc_mouse(struct tb_event *event)
 		char trail = ' ';
 
 		size_t i = 2;
-		if (type == TYPE_1006)
+		if (type == TYPE_1006) {
 			++i; // skip '<'
+}
 
 		// Parse %d;%d;%d[mM] into `num`
 		while (i < in->len && num_i < 3) {
 			char c = in->buf[i];
 			if (c >= '0' && c <= '9') {
 				// Digit
-				if (cur_num == -1)
+				if (cur_num == -1) {
 					cur_num = 0;
+}
 				cur_num *= 10;
 				cur_num += (c - '0');
 			} else if (cur_num != -1 && ((num_i < 2 && c == ';') || (num_i == 2 && (c == 'm' || c == 'M')))) {
@@ -3804,21 +3912,24 @@ static int extract_esc_mouse(struct tb_event *event)
 		}
 
 		// If we didn't get to the 3rd number, we need more
-		if (num[2] == -1)
+		if (num[2] == -1) {
 			return TB_ERR_NEED_MORE;
+}
 
 		// We have a valid mouse event, eat `i` bytes from the buffer
 		buf_shift = i;
 
-		if (type == TYPE_1015)
+		if (type == TYPE_1015) {
 			num[0] -= 0x20;
+}
 
 		// extract mouse keys and modifiers
 		extract_esc_mouse_key_mod(event, num[0]);
 
 		// on xterm mouse release is signaled by lowercase m
-		if (trail == 'm')
+		if (trail == 'm') {
 			event->key = TB_KEY_MOUSE_RELEASE;
+}
 
 		event->x = (num[1] - 1 < 0) ? 0 : num[1] - 1;
 		event->y = (num[2] - 1 < 0) ? 0 : num[2] - 1;
@@ -3827,8 +3938,9 @@ static int extract_esc_mouse(struct tb_event *event)
 	}
 	}
 
-	if (buf_shift > 0)
+	if (buf_shift > 0) {
 		bytebuf_shift(in, buf_shift);
+}
 
 	event->type = TB_EVENT_MOUSE;
 
@@ -3887,7 +3999,8 @@ static int send_attr(uintattr_t fg, uintattr_t bg)
 
 	if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_SGR0]));
 
-	uint32_t cfg, cbg;
+	uint32_t cfg;
+	uint32_t cbg;
 	switch (global.output_mode) {
 	default:
 	case TB_OUTPUT_NORMAL:
@@ -3902,19 +4015,23 @@ static int send_attr(uintattr_t fg, uintattr_t bg)
 	case TB_OUTPUT_256:
 		cfg = fg & 0xff;
 		cbg = bg & 0xff;
-		if (fg & TB_HI_BLACK)
+		if (fg & TB_HI_BLACK) {
 			cfg = 0;
-		if (bg & TB_HI_BLACK)
+}
+		if (bg & TB_HI_BLACK) {
 			cbg = 0;
+}
 		break;
 
 	case TB_OUTPUT_216:
 		cfg = fg & 0xff;
 		cbg = bg & 0xff;
-		if (cfg > 216)
+		if (cfg > 216) {
 			cfg = 216;
-		if (cbg > 216)
+}
+		if (cbg > 216) {
 			cbg = 216;
+}
 		cfg += 0x0f;
 		cbg += 0x0f;
 		break;
@@ -3922,10 +4039,12 @@ static int send_attr(uintattr_t fg, uintattr_t bg)
 	case TB_OUTPUT_GRAYSCALE:
 		cfg = fg & 0xff;
 		cbg = bg & 0xff;
-		if (cfg > 24)
+		if (cfg > 24) {
 			cfg = 24;
-		if (cbg > 24)
+}
+		if (cbg > 24) {
 			cbg = 24;
+}
 		cfg += 0xe7;
 		cbg += 0xe7;
 		break;
@@ -3934,28 +4053,35 @@ static int send_attr(uintattr_t fg, uintattr_t bg)
 	case TB_OUTPUT_TRUECOLOR:
 		cfg = fg & 0xffffff;
 		cbg = bg & 0xffffff;
-		if (fg & TB_HI_BLACK)
+		if (fg & TB_HI_BLACK) {
 			cfg = 0;
-		if (bg & TB_HI_BLACK)
+}
+		if (bg & TB_HI_BLACK) {
 			cbg = 0;
+}
 		break;
 #endif
 	}
 
-	if (fg & TB_BOLD)
+	if (fg & TB_BOLD) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_BOLD]));
+}
 
-	if (fg & TB_BLINK)
+	if (fg & TB_BLINK) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_BLINK]));
+}
 
-	if (fg & TB_UNDERLINE)
+	if (fg & TB_UNDERLINE) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_UNDERLINE]));
+}
 
-	if (fg & TB_ITALIC)
+	if (fg & TB_ITALIC) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_ITALIC]));
+}
 
-	if (fg & TB_DIM)
+	if (fg & TB_DIM) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_DIM]));
+}
 
 #if TB_OPT_ATTR_W == 64
 	if (fg & TB_STRIKEOUT)
@@ -3971,16 +4097,19 @@ static int send_attr(uintattr_t fg, uintattr_t bg)
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_INVISIBLE]));
 #endif
 
-	if ((fg & TB_REVERSE) || (bg & TB_REVERSE))
+	if ((fg & TB_REVERSE) || (bg & TB_REVERSE)) {
 		if_err_return(rv, bytebuf_puts(&global.out, global.caps[TB_CAP_REVERSE]));
+}
 
 	int fg_is_default = (fg & 0xff) == 0;
 	int bg_is_default = (bg & 0xff) == 0;
 	if (global.output_mode == TB_OUTPUT_256) {
-		if (fg & TB_HI_BLACK)
+		if (fg & TB_HI_BLACK) {
 			fg_is_default = 0;
-		if (bg & TB_HI_BLACK)
+}
+		if (bg & TB_HI_BLACK) {
 			bg_is_default = 0;
+}
 	}
 #if TB_OPT_ATTR_W >= 32
 	if (global.output_mode == TB_OUTPUT_TRUECOLOR) {
@@ -4086,7 +4215,7 @@ static int send_cursor_if(int x, int y)
 
 static int send_char(int x, int y, uint32_t ch) { return send_cluster(x, y, &ch, 1); }
 
-static int send_cluster(int x, int y, uint32_t *ch, size_t nch)
+static int send_cluster(int x, int y, const uint32_t *ch, size_t nch)
 {
 	int rv;
 	char chu8[8];
@@ -4112,7 +4241,8 @@ static int send_cluster(int x, int y, uint32_t *ch, size_t nch)
 
 static int convert_num(uint32_t num, char *buf)
 {
-	int i, l = 0;
+	int i;
+	int l = 0;
 	char ch;
 	do {
 		buf[l++] = (char)('0' + (num % 10));
@@ -4151,7 +4281,7 @@ static int cell_copy(struct tb_cell *dst, struct tb_cell *src)
 	return cell_set(dst, &src->ch, 1, src->fg, src->bg);
 }
 
-static int cell_set(struct tb_cell *cell, uint32_t *ch, size_t nch, uintattr_t fg, uintattr_t bg)
+static int cell_set(struct tb_cell *cell, const uint32_t *ch, size_t nch, uintattr_t fg, uintattr_t bg)
 {
 	// TODO: iswprint ch?
 	cell->ch = ch ? *ch : 0;
@@ -4204,8 +4334,9 @@ static int cell_free(struct tb_cell *cell)
 static int cellbuf_init(struct cellbuf *c, int w, int h)
 {
 	c->cells = (struct tb_cell *)tb_malloc(sizeof(struct tb_cell) * w * h);
-	if (!c->cells)
+	if (!c->cells) {
 		return TB_ERR_MEM;
+}
 	memset(c->cells, 0, sizeof(struct tb_cell) * w * h);
 	c->width = w;
 	c->height = h;
@@ -4227,7 +4358,8 @@ static int cellbuf_free(struct cellbuf *c)
 
 static int cellbuf_clear(struct cellbuf *c)
 {
-	int rv, i;
+	int rv;
+	int i;
 	uint32_t space = (uint32_t)' ';
 	for (i = 0; i < c->width * c->height; i++) {
 		if_err_return(rv, cell_set(&c->cells[i], &space, 1, global.fg, global.bg));
@@ -4275,10 +4407,12 @@ static int cellbuf_resize(struct cellbuf *c, int w, int h)
 	if_err_return(rv, cellbuf_init(c, w, h));
 	if_err_return(rv, cellbuf_clear(c));
 
-	int x, y;
+	int x;
+	int y;
 	for (x = 0; x < minw; x++) {
 		for (y = 0; y < minh; y++) {
-			struct tb_cell *src, *dst;
+			struct tb_cell *src;
+			struct tb_cell *dst;
 			src = &prev[(y * ow) + x];
 			if_err_return(rv, cellbuf_get(c, x, y, &dst));
 			if_err_return(rv, cell_copy(dst, src));
@@ -4296,16 +4430,29 @@ static int cellbuf_resize(struct cellbuf *c, int w, int h)
 
 static int bytebuf_puts(struct bytebuf *b, const char *str)
 {
-	if (!str || strlen(str) <= 0)
+	if (!str || strlen(str) <= 0) {
 		return TB_OK; // Nothing to do for empty caps
+}
 	return bytebuf_nputs(b, str, (size_t)strlen(str));
 }
 
 static int bytebuf_nputs(struct bytebuf *b, const char *str, size_t nstr)
 {
 	int rv;
-	if_err_return(rv, bytebuf_reserve(b, b->len + nstr + 1));
-	memcpy(b->buf + b->len, str, nstr);
+	if (!b || (!str && nstr)) {
+		return TB_ERR;
+	}
+	if (b->len == (size_t)-1 || nstr > (size_t)-1 - b->len - 1) {
+		return TB_ERR;
+	}
+	size_t needed = b->len + nstr + 1;
+	if_err_return(rv, bytebuf_reserve(b, needed));
+	if (!b->buf || b->len >= b->cap || nstr > b->cap - b->len - 1) {
+		return TB_ERR;
+	}
+	if (nstr) {
+		memcpy(b->buf + b->len, str, nstr);
+	}
 	b->len += nstr;
 	b->buf[b->len] = '\0';
 	return TB_OK;
@@ -4313,8 +4460,9 @@ static int bytebuf_nputs(struct bytebuf *b, const char *str, size_t nstr)
 
 static int bytebuf_shift(struct bytebuf *b, size_t n)
 {
-	if (n > b->len)
+	if (n > b->len) {
 		n = b->len;
+}
 	size_t nmove = b->len - n;
 	memmove(b->buf, b->buf + n, nmove);
 	b->len -= n;
@@ -4323,8 +4471,9 @@ static int bytebuf_shift(struct bytebuf *b, size_t n)
 
 static int bytebuf_flush(struct bytebuf *b, int fd)
 {
-	if (b->len <= 0)
+	if (b->len <= 0) {
 		return TB_OK;
+}
 	ssize_t write_rv = write(fd, b->buf, b->len);
 	if (write_rv < 0 || (size_t)write_rv != b->len) {
 		// Note, errno will be 0 on partial write
@@ -4337,11 +4486,16 @@ static int bytebuf_flush(struct bytebuf *b, int fd)
 
 static int bytebuf_reserve(struct bytebuf *b, size_t sz)
 {
-	if (b->cap >= sz)
+	if (b->cap >= sz) {
 		return TB_OK;
+}
 
 	size_t newcap = b->cap > 0 ? b->cap : 1;
 	while (newcap < sz) {
+		if (newcap > (size_t)-1 / 2) {
+			newcap = sz;
+			break;
+		}
 		newcap *= 2;
 	}
 
@@ -4351,8 +4505,9 @@ static int bytebuf_reserve(struct bytebuf *b, size_t sz)
 	} else {
 		newbuf = (char *)tb_malloc(newcap);
 	}
-	if (!newbuf)
+	if (!newbuf) {
 		return TB_ERR_MEM;
+}
 
 	b->buf = newbuf;
 	b->cap = newcap;
@@ -4361,8 +4516,9 @@ static int bytebuf_reserve(struct bytebuf *b, size_t sz)
 
 static int bytebuf_free(struct bytebuf *b)
 {
-	if (b->buf)
+	if (b->buf) {
 		tb_free(b->buf);
+}
 	memset(b, 0, sizeof(*b));
 	return TB_OK;
 }
@@ -4387,10 +4543,13 @@ int tb_wcwidth(uint32_t ch)
 	return w;
 }
 
-static int tb_cluster_width(uint32_t *ch, size_t nch)
+static int tb_cluster_width(const uint32_t *ch, size_t nch)
 {
 	int wmax = -1;
-	int vs15 = 0, vs16 = 0, ri = 0, zwj = 0;
+	int vs15 = 0;
+	int vs16 = 0;
+	int ri = 0;
+	int zwj = 0;
 	size_t i = 0;
 	// clang-format off
     for (i = 0; i < nch; i++) {
@@ -4399,14 +4558,17 @@ static int tb_cluster_width(uint32_t *ch, size_t nch)
             case 0xfe0e: ++vs15; break;
             case 0xfe0f: ++vs16; break;
             case 0x200d: ++zwj; break;
-            default: if (c >= 0x1f1e6 && c <= 0x1f1ff) ++ri;
+            default: if (c >= 0x1f1e6 && c <= 0x1f1ff) { ++ri;
+}
         }
         int w = tb_wcwidth(c);
-        if (w > wmax) wmax = w;
+        if (w > wmax) { wmax = w;
+}
     }
     if (wmax >= 1) {
-        if (vs15) return 1;
-        else if (vs16 || zwj || ri >= 2) return 2;
+        if (vs15) { return 1;
+        } if (vs16 || zwj || ri >= 2) { return 2;
+}
     }
 	// clang-format on
 	return wmax;
@@ -4421,16 +4583,19 @@ static int tb_iswprint_ex(uint32_t ch, int *w)
 #else
 	// Fast path for 1-byte codepoints
 	if ((ch >= 0x20 && ch <= 0x7e) || (ch >= 0xa0 && ch <= 0xff)) {
-		if (w)
+		if (w) {
 			*w = 1;
+}
 		return 1;
-	} else if (ch <= 0xff) {
-		if (w)
+	} if (ch <= 0xff) {
+		if (w) {
 			*w = ch == 0 ? 0 : -1;
+}
 		return 0;
 	}
 
-	int lo = 0, hi = WCWIDTH_TABLE_LENGTH - 1;
+	int lo = 0;
+	int hi = WCWIDTH_TABLE_LENGTH - 1;
 	while (lo <= hi) {
 		int i = (lo + hi) / 2;
 		if (ch < wcwidth_table[i].range_start) {
@@ -4438,15 +4603,19 @@ static int tb_iswprint_ex(uint32_t ch, int *w)
 		} else if (ch > wcwidth_table[i].range_end) {
 			lo = i + 1;
 		} else {
-			if (w)
+			if (w) {
 				*w = wcwidth_table[i].width;
+}
 			return wcwidth_table[i].width >= 0 ? 1 : 0;
 		}
 	}
-	if (w)
+	if (w) {
 		*w = -1; // Invalid codepoint
+}
 	return 0;
 #endif
 }
 
 #endif // TB_IMPL
+
+#endif

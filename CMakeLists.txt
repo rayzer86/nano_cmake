@@ -14,15 +14,13 @@ set(PROGRAM_PREFIX "" CACHE STRING "Prefix för installerade binärer")
 set(PROGRAM_SUFFIX "" CACHE STRING "Suffix för installerade binärer")
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-#set(CMAKE_C_CLANG_TIDY clang-tidy-22)
-#set(CMAKE_C_CLANG_TIDY_EXPORT_FIXES_DIR FIXES)
+set(CMAKE_C_CLANG_TIDY clang-tidy-24)
+set(CMAKE_C_CLANG_TIDY_EXPORT_FIXES_DIR FIXES)
 
-# --- string-settings ---
-set(RCFILE_NAME
-    ""
+# --- string-settings -
+set(RCFILE_NAME ""
     CACHE STRING "Specify an alternate rcfile name (default: .nanorc)")
 
-# --- Feature-flags ---
 option(ENABLE_BROWSER "Enable the built-in file browser" ON)
 option(ENABLE_COLOR "Enable color and syntax highlighting" ON)
 option(ENABLE_COMMENT "Enable the comment/uncomment function" ON)
@@ -49,7 +47,6 @@ option(ENABLE_DEBUG "Enable Debug" OFF)
 option(ENABLE_LUA "Aktivera Lua-skriptstöd (nanorc.lua)" ON)
 option(USE_TERMBOX2 "Ersätt ncurses med inbyggd termbox2" ON)
 
-
 # Maps ENABLE_DEBUG -> DEBUG (which nano uses in code)
 if(ENABLE_DEBUG)
   set(DEBUG 1)
@@ -66,7 +63,7 @@ endif()
 find_package(ZLIB REQUIRED)
 
 if(ENABLE_LUA)
-    find_package(Lua 5.4 REQUIRED)
+  find_package(Lua 5.4 REQUIRED)
 endif()
 
 if(ENABLE_LIBMAGIC)
@@ -75,7 +72,6 @@ if(ENABLE_LIBMAGIC)
   set(HAVE_LIBMAGIC 1)
   set(HAVE_MAGIC_H 1)
 endif()
-
 
 if(USE_TERMBOX2)
   set(USE_TERMBOX2 1)
@@ -90,25 +86,32 @@ configure_file(${CMAKE_SOURCE_DIR}/cmake_deps/config.h.in
 
 file(GLOB NANO_SOURCES "src/*.c")
 add_executable(nano ${NANO_SOURCES})
-set_target_properties(nano PROPERTIES
-    OUTPUT_NAME "${PROGRAM_PREFIX}nano${PROGRAM_SUFFIX}"
-)
+set_target_properties(
+  nano
+  PROPERTIES OUTPUT_NAME "${PROGRAM_PREFIX}nano${PROGRAM_SUFFIX}")
 
 target_include_directories(
-  nano PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/cmake_deps
-               ${CMAKE_SOURCE_DIR}/src ${CURSES_INCLUDE_DIRS} ${LUA_INCLUDE_DIR} ${MAGIC_INC})
+  nano
+  PRIVATE
+    ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/cmake_deps ${CMAKE_SOURCE_DIR}/src
+    ${CURSES_INCLUDE_DIRS} ${LUA_INCLUDE_DIR} ${MAGIC_INC})
 
 target_compile_definitions(
-  nano PRIVATE HAVE_CONFIG_H LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}"
-               SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}")
+  nano
+  PRIVATE
+    HAVE_CONFIG_H LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}"
+    SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}")
 
-target_link_libraries(nano PRIVATE ${CURSES_LIBRARIES} ZLIB::ZLIB ${LUA_LIBRARIES} ${MAGIC_LIB})
+target_link_libraries(
+  nano
+  PRIVATE ${CURSES_LIBRARIES} ZLIB::ZLIB ${LUA_LIBRARIES} ${MAGIC_LIB})
 
 if(NOT MSVC AND CMAKE_BUILD_TYPE STREQUAL "Release")
-  add_custom_command(TARGET nano POST_BUILD
+  add_custom_command(
+    TARGET nano
+    POST_BUILD
     COMMAND "${CMAKE_STRIP}" "$<TARGET_FILE:nano>"
-    COMMENT "Stripping debug symbols from nano"
-  )
+    COMMENT "Stripping debug symbols from nano")
 endif()
 
 # Im keeping shit as close as possible, so GNUInstallDirs it is
@@ -120,5 +123,4 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/syntax")
     FILES_MATCHING
     PATTERN "*.nanorc")
 endif()
-
 

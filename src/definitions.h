@@ -1,3 +1,6 @@
+#ifndef HOME_RAYZER_MIKE_NANO_SRC_DEFINITIONS_H
+#define HOME_RAYZER_MIKE_NANO_SRC_DEFINITIONS_H
+
 /**************************************************************************
  *   definitions.h  --  This file is part of GNU nano.                    *
  *                                                                        *
@@ -62,7 +65,6 @@
 
 #include <dirent.h>
 #include <regex.h>
-#include <signal.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 
@@ -126,7 +128,9 @@ enum { JUSTFIND = 0, REPLACING = 1, INREGION = 2 };
 
 #ifdef ENABLE_UTF8
 /* In UTF-8 a valid character is at most four bytes long. */
-#define MAXCHARLEN 4
+enum {
+MAXCHARLEN = 4,
+};
 #else
 #define MAXCHARLEN 1
 #endif
@@ -150,19 +154,23 @@ enum { MAX_SEARCH_HISTORY = 100 };
 #define HIGHEST_POSITIVE ((~(size_t)0) >> 1)
 
 #ifdef ENABLE_COLOR
-#define THE_DEFAULT -1
-#define BAD_COLOR -2
+enum {
+THE_DEFAULT = -1,
+BAD_COLOR = -2,
+};
 
 /* Flags for indicating how a multiline regex pair apply to a line. */
-#define NOTHING (1 << 1)
+enum {
+NOTHING = (1 << 1),
 /* The start/end regexes don't cover this line at all. */
-#define STARTSHERE (1 << 2)
+STARTSHERE = (1 << 2),
 /* The start regex matches on this line, the end regex on a later one. */
-#define WHOLELINE (1 << 3)
+WHOLELINE = (1 << 3),
 /* The start regex matches on an earlier line, the end regex on a later one. */
-#define ENDSHERE (1 << 4)
+ENDSHERE = (1 << 4),
 /* The start regex matches on an earlier line, the end regex on this one. */
-#define JUSTONTHIS (1 << 5)
+JUSTONTHIS = (1 << 5),
+};
 /* Both the start and end regexes match within this line. */
 #endif
 
@@ -206,7 +214,7 @@ enum {
 	SHIFT_PAGEUP = 0x457,
 	SHIFT_PAGEDOWN = 0x458,
 	SHIFT_DELETE = 0x45D,
-	SHIFT_TAB = 0x45F
+	SHIFT_TAB = 0x45F,
 };
 
 /* Custom keycodes for signaling the start and end of a bracketed paste. */
@@ -219,10 +227,14 @@ enum { MORE_PLANTS = 0x4EA, MISSING_BRACE = 0x4EB, PLANTED_A_COMMAND = 0x4EC, NO
 
 #ifndef NANO_TINY
 /* A special keycode for Ctrl + the central key on the numeric keypad. */
-#define KEY_CENTER 0x4F0
+enum {
+KEY_CENTER = 0x4F0,
+};
 
 /* A special keycode for when we get a SIGWINCH (a window resize). */
-#define THE_WINDOW_RESIZED 0x4F7
+enum {
+THE_WINDOW_RESIZED = 0x4F7,
+};
 #endif
 
 /* A special keycode for when a key produces an unknown escape sequence. */
@@ -233,12 +245,14 @@ enum { KEY_FRESH = 0x4FE };
 
 #ifndef NANO_TINY
 /* Some extra flags for the undo function. */
-#define WAS_BACKSPACE_AT_EOF (1 << 1)
-#define WAS_WHOLE_LINE (1 << 2)
-#define INCLUDED_LAST_LINE (1 << 3)
-#define MARK_WAS_SET (1 << 4)
-#define CURSOR_WAS_AT_HEAD (1 << 5)
-#define HAD_ANCHOR_AT_START (1 << 6)
+enum {
+WAS_BACKSPACE_AT_EOF = (1 << 1),
+WAS_WHOLE_LINE = (1 << 2),
+INCLUDED_LAST_LINE = (1 << 3),
+MARK_WAS_SET = (1 << 4),
+CURSOR_WAS_AT_HEAD = (1 << 5),
+HAD_ANCHOR_AT_START = (1 << 6),
+};
 #endif /* !NANO_TINY */
 
 /* Identifiers for the different menus. */
@@ -258,7 +272,7 @@ enum {
 	MGOTODIR = (1 << 12),
 	MYESNO = (1 << 13),
 	MLINTER = (1 << 14),
-	MFINDINHELP = (1 << 15)
+	MFINDINHELP = (1 << 15),
 };
 /* This is an abbreviation for all menus except Help and Browser and YesNo. */
 #define MMOST                                                                                                \
@@ -306,7 +320,7 @@ typedef enum {
 	INSERT,
 	COUPLE_BEGIN,
 	COUPLE_END,
-	OTHER
+	OTHER,
 } undo_type;
 
 /* The elements of the interface that can be colored differently. */
@@ -324,7 +338,7 @@ enum {
 	ERROR_MESSAGE,
 	KEY_COMBO,
 	FUNCTION_TAG,
-	NUMBER_OF_ELEMENTS
+	NUMBER_OF_ELEMENTS,
 };
 
 /* Enumeration used in the flags array.  See the definition of FLAGMASK. */
@@ -381,7 +395,7 @@ enum {
 	INDICATOR,
 	STATEFLAGS,
 	MINIBAR,
-	_FENCE_
+	_FENCE_,
 };
 
 /* Structure types. */
@@ -667,4 +681,6 @@ typedef struct completionstruct {
 	char *word;
 	struct completionstruct *next;
 } completionstruct;
+#endif
+
 #endif

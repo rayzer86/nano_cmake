@@ -217,9 +217,11 @@ void help_init(void)
 	/* Calculate the length of the descriptions of the shortcuts.
 	 * Each entry has one or two keystrokes, which fill 17 cells,
 	 * plus translated text, plus one or two \n's. */
-	for (f = allfuncs; f != NULL; f = f->next)
-		if (f->menus & currmenu)
+	for (f = allfuncs; f != NULL; f = f->next) {
+		if (f->menus & currmenu) {
 			textsize += strlen(_(f->phrase)) + 21;
+}
+}
 
 #ifndef NANO_TINY
 	/* If we're on the main list, we also count the toggle help text.
@@ -228,9 +230,11 @@ void help_init(void)
 	if (currmenu == MMAIN) {
 		size_t onoff_len = strlen(_("enable/disable"));
 
-		for (s = sclist; s != NULL; s = s->next)
-			if (s->func == do_toggle)
+		for (s = sclist; s != NULL; s = s->next) {
+			if (s->func == do_toggle) {
 				textsize += strlen(_(epithet_of_flag(s->toggle))) + onoff_len + 9;
+}
+}
 	}
 #endif
 
@@ -239,10 +243,12 @@ void help_init(void)
 
 	/* Now add the text we want. */
 	strcpy(help_text, htx[0]);
-	if (htx[1])
+	if (htx[1]) {
 		strcat(help_text, htx[1]);
-	if (htx[2])
+}
+	if (htx[2]) {
 		strcat(help_text, htx[2]);
+}
 
 	/* Remember this end-of-introduction, start-of-shortcuts. */
 	end_of_intro = help_text + strlen(help_text);
@@ -252,8 +258,9 @@ void help_init(void)
 	for (f = allfuncs; f != NULL; f = f->next) {
 		int tally = 0;
 
-		if ((f->menus & currmenu) == 0)
+		if ((f->menus & currmenu) == 0) {
 			continue;
+}
 
 		/* Show the first two shortcuts (if any) for each function. */
 		for (s = sclist; s != NULL; s = s->next) {
@@ -271,31 +278,35 @@ void help_init(void)
 			}
 		}
 
-		if (tally == 0)
+		if (tally == 0) {
 			ptr += sprintf(ptr, "\t\t ");
-		else if (tally == 1)
+		} else if (tally == 1) {
 			ptr += 10;
+}
 
 		/* The shortcut's description. */
 		ptr += sprintf(ptr, "%s\n", _(f->phrase));
 
-		if (f->blank_after)
+		if (f->blank_after) {
 			ptr += sprintf(ptr, "\n");
+}
 	}
 
 #ifndef NANO_TINY
 	/* In the main help text, show the toggles in their original order. */
 	if (currmenu == MMAIN) {
 		for (int flag = ZERO; flag <= USE_MOUSE; flag++) {
-			for (s = sclist; s != NULL; s = s->next)
+			for (s = sclist; s != NULL; s = s->next) {
 				if (s->toggle == flag) {
 					ptr += sprintf(ptr, "%s\t\t %s %s\n", (s->menus & MMAIN ? s->keystr : ""),
 								   _(epithet_of_flag(s->toggle)), _("enable/disable"));
 					/* Add blank line in three places to separate four grouplets. */
-					if (s->toggle == LINE_NUMBERS || s->toggle == SOFTWRAP || s->toggle == AUTOINDENT)
+					if (s->toggle == LINE_NUMBERS || s->toggle == SOFTWRAP || s->toggle == AUTOINDENT) {
 						ptr += sprintf(ptr, "\n");
+}
 					break;
 				}
+}
 		}
 	}
 #endif
@@ -320,29 +331,35 @@ void wrap_help_text_into_buffer(void)
 
 	/* Copy the help text into the just-created new buffer. */
 	while (*ptr) {
-		int length, shim;
+		int length;
+		int shim;
 		char *oneline;
 
-		if (ptr == end_of_intro)
+		if (ptr == end_of_intro) {
 			wrapping_point = ((COLS < 40) ? 40 : COLS) - sidebar;
+}
 
 		if (ptr < end_of_intro || *(ptr - 1) == '\n') {
 			length = break_line(ptr, wrapping_point, TRUE);
 			oneline = nmalloc(length + 1);
 			shim = (*(ptr + length - 1) == ' ') ? 0 : 1;
-			snprintf(oneline, length + shim, "%s", ptr);
+			memcpy(oneline, ptr, length - shim);
+			oneline[length - shim] = '\0';
 		} else {
 			length = break_line(ptr, ((COLS < 40) ? 22 : COLS - 18) - sidebar, TRUE);
 			oneline = nmalloc(length + 5);
-			snprintf(oneline, length + 5, "\t\t  %s", ptr);
+			memcpy(oneline, "\t\t  ", 4);
+			memcpy(oneline + 4, ptr, length);
+			oneline[length + 4] = '\0';
 		}
 
 		free(openfile->current->data);
 		openfile->current->data = oneline;
 
 		ptr += length;
-		if (*ptr != '\n')
+		if (*ptr != '\n') {
 			ptr--;
+}
 
 		/* Create a new line, and then one more for each extra \n. */
 		do {
@@ -364,8 +381,9 @@ void wrap_help_text_into_buffer(void)
 	/* Move to the position in the file where we were before. */
 	while (TRUE) {
 		sum += strlen(openfile->current->data);
-		if (sum > location)
+		if (sum > location) {
 			break;
+}
 		openfile->current = openfile->current->next;
 	}
 
@@ -390,7 +408,7 @@ void show_help(void)
 #ifdef ENABLE_COLOR
 	char *was_syntax = syntaxstr;
 #endif
-	char *saved_answer = (answer) ? copy_of(answer) : NULL;
+	char *saved_answer = answer ? copy_of(answer) : NULL;
 	/* The current answer when the user invokes help at the prompt. */
 	unsigned stash[sizeof(flags) / sizeof(flags[0])];
 	/* A storage place for the current flag settings. */
@@ -405,8 +423,10 @@ void show_help(void)
 		UNSET(NO_HELP);
 		UNSET(ZERO);
 		window_init();
-	} else
+	} else { {
 		blank_statusbar();
+}
+}
 
 	/* When searching, do it forward, case insensitive, and without regexes. */
 	UNSET(BACKWARDS_SEARCH);
@@ -445,8 +465,9 @@ void show_help(void)
 
 	/* Skip over the title to point at the start of the body text. */
 	start_of_body = help_text + length;
-	while (*start_of_body == '\n')
+	while (*start_of_body == '\n') {
 		start_of_body++;
+}
 
 	wrap_help_text_into_buffer();
 	edit_refresh();
@@ -456,7 +477,7 @@ void show_help(void)
 		focusing = TRUE;
 
 		/* Show the cursor when we searched and found something. */
-		kbinput = get_kbinput(midwin, didfind == 1 || ISSET(SHOW_CURSOR));
+		kbinput = get_kbinput(midwin, (didfind == 1 || ISSET(SHOW_CURSOR)) != 0);
 
 		didfind = 0;
 
@@ -471,8 +492,9 @@ void show_help(void)
 		} else if (function == do_up || function == do_scroll_up) {
 			do_scroll_up();
 		} else if (function == do_down || function == do_scroll_down) {
-			if (openfile->edittop->lineno + editwinrows - 1 < openfile->filebot->lineno)
+			if (openfile->edittop->lineno + editwinrows - 1 < openfile->filebot->lineno) {
 				do_scroll_down();
+}
 		} else if (function == do_page_up || function == do_page_down || function == to_first_line ||
 				   function == to_last_line) {
 			function();
@@ -486,13 +508,15 @@ void show_help(void)
 #endif
 #ifdef ENABLE_MOUSE
 		} else if (kbinput == KEY_MOUSE) {
-			int dummy_row, dummy_col;
+			int dummy_row;
+			int dummy_col;
 			get_mouseinput(&dummy_row, &dummy_col);
 #endif
 #ifndef NANO_TINY
 		} else if (kbinput == START_OF_PASTE) {
-			while (get_kbinput(midwin, BLIND) != END_OF_PASTE)
+			while (get_kbinput(midwin, BLIND) != END_OF_PASTE) {
 				;
+}
 			statusline(AHEM, _("Paste is ignored"));
 		} else if (kbinput == THE_WINDOW_RESIZED) {
 			; /* Nothing to do. */
@@ -501,8 +525,10 @@ void show_help(void)
 			full_refresh();
 		} else if (function == do_exit) {
 			break;
-		} else
+		} else { {
 			unbound_key(kbinput);
+}
+}
 
 		edit_refresh();
 
@@ -544,17 +570,18 @@ void show_help(void)
 
 	curs_set(0);
 
-	if (ISSET(NO_HELP) || ISSET(ZERO))
+	if (ISSET(NO_HELP) || ISSET(ZERO)) {
 		window_init();
-	else
+	} else {
 		blank_statusbar();
+}
 
 	bottombars(oldmenu);
 
 #ifdef ENABLE_BROWSER
-	if (oldmenu & (MBROWSER | MGOTODIR | MWHEREISFILE))
+	if (oldmenu & (MBROWSER | MGOTODIR | MWHEREISFILE)) { {
 		browser_refresh();
-	else
+	} } else
 #endif
 	{
 		titlebar(NULL);

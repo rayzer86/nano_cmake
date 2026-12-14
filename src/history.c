@@ -66,12 +66,13 @@ void history_init(void)
 /* Reset the pointer into the history list that contains item to the bottom. */
 void reset_history_pointer_for(const linestruct *item)
 {
-	if (item == search_history)
+	if (item == search_history) {
 		search_history = searchbot;
-	else if (item == replace_history)
+	} else if (item == replace_history) {
 		replace_history = replacebot;
-	else if (item == execute_history)
+	} else if (item == execute_history) {
 		execute_history = executebot;
+}
 }
 
 /* Return from the history list that starts at start and ends at end
@@ -81,9 +82,14 @@ linestruct *find_in_history(const linestruct *start, const linestruct *end, cons
 {
 	const linestruct *item;
 
+	if (end == NULL) {
+		return NULL;
+}
+
 	for (item = start; item != end->prev && item != NULL; item = item->prev) {
-		if (strncmp(item->data, text, len) == 0)
+		if (strncmp(item->data, text, len) == 0) {
 			return (linestruct *)item;
+}
 	}
 
 	return NULL;
@@ -93,7 +99,8 @@ linestruct *find_in_history(const linestruct *start, const linestruct *end, cons
  * with a fresh string text.  That is: add text, or move it to the end. */
 void update_history(linestruct **item, const char *text, bool avoid_duplicates)
 {
-	linestruct **htop = NULL, **hbot = NULL;
+	linestruct **htop = NULL;
+	linestruct **hbot = NULL;
 	linestruct *thesame = NULL;
 
 	if (*item == search_history) {
@@ -108,15 +115,17 @@ void update_history(linestruct **item, const char *text, bool avoid_duplicates)
 	}
 
 	/* When requested, check if the string is already in the history. */
-	if (avoid_duplicates)
+	if (avoid_duplicates) {
 		thesame = find_in_history(*hbot, *htop, text, HIGHEST_POSITIVE);
+}
 
 	/* If an identical string was found, delete that item. */
 	if (thesame) {
-		if (thesame == *htop)
+		if (thesame == *htop) {
 			*htop = thesame->next;
-		else
+		} else {
 			thesame->prev->next = thesame->next;
+}
 		thesame->next->prev = thesame->prev;
 
 		free(thesame->data);
@@ -154,7 +163,8 @@ void update_history(linestruct **item, const char *text, bool avoid_duplicates)
  * at the item and return its string; otherwise, just return the string. */
 char *get_history_completion(linestruct **here, char *string, size_t len)
 {
-	linestruct *htop = NULL, *hbot = NULL;
+	linestruct *htop = NULL;
+	linestruct *hbot = NULL;
 	linestruct *item;
 
 	if (*here == search_history) {
@@ -172,8 +182,9 @@ char *get_history_completion(linestruct **here, char *string, size_t len)
 	 * for a match of len characters.  Skip over an exact match. */
 	item = find_in_history((*here)->prev, htop, string, len);
 
-	while (item && strcmp(item->data, string) == 0)
+	while (item && strcmp(item->data, string) == 0) {
 		item = find_in_history(item->prev, htop, string, len);
+}
 
 	if (item) {
 		*here = item;
@@ -183,8 +194,9 @@ char *get_history_completion(linestruct **here, char *string, size_t len)
 	/* Now search from the bottom of the list to the original position. */
 	item = find_in_history(hbot, *here, string, len);
 
-	while (item && strcmp(item->data, string) == 0)
+	while (item && strcmp(item->data, string) == 0) {
 		item = find_in_history(item->prev, *here, string, len);
+}
 
 	if (item) {
 		*here = item;
@@ -192,7 +204,7 @@ char *get_history_completion(linestruct **here, char *string, size_t len)
 	}
 
 	/* When no useful match was found, simply return the given string. */
-	return (char *)string;
+	return string;
 }
 #endif /* ENABLE_TABCOMP */
 
@@ -216,13 +228,15 @@ bool have_statedir(void)
 	free(statedir);
 	xdgdatadir = getenv("XDG_DATA_HOME");
 
-	if (homedir == NULL && xdgdatadir == NULL)
+	if (homedir == NULL && xdgdatadir == NULL) {
 		return FALSE;
+}
 
-	if (xdgdatadir)
+	if (xdgdatadir) {
 		statedir = concatenate(xdgdatadir, "/nano/");
-	else
+	} else {
 		statedir = concatenate(homedir, "/.local/share/nano/");
+}
 
 	if (stat(statedir, &dirinfo) < 0) {
 		if (xdgdatadir == NULL) {
@@ -281,14 +295,17 @@ void load_history(void)
 		if (read > 0) {
 			recode_NUL_to_LF(stanza, read);
 			update_history(list, stanza, IGNORE_DUPLICATES);
-		} else if (list == &search_history)
+		} else if (list == &search_history) { {
 			list = &replace_history;
-		else
+		} } else { {
 			list = &execute_history;
+}
+}
 	}
 
-	if (fclose(histories) == EOF)
+	if (fclose(histories) == EOF) {
 		jot_error(N_("Error reading %s: %s"), historyname, strerror(errno));
+}
 
 	free(historyname);
 	free(stanza);
@@ -307,10 +324,12 @@ bool write_list(const linestruct *head, FILE *histories)
 		/* Decode 0x0A bytes as embedded NULs. */
 		size_t length = recode_LF_to_NUL(item->data);
 
-		if (fwrite(item->data, 1, length, histories) < length)
+		if (fwrite(item->data, 1, length, histories) < length) {
 			return FALSE;
-		if (putc('\n', histories) == EOF)
+}
+		if (putc('\n', histories) == EOF) {
 			return FALSE;
+}
 	}
 
 	return TRUE;
@@ -320,8 +339,9 @@ bool write_list(const linestruct *head, FILE *histories)
 void save_history(void)
 {
 	/* If the histories are unchanged, don't bother saving them. */
-	if (!history_changed)
+	if (!history_changed) {
 		return;
+}
 
 	char *historyname = concatenate(statedir, SEARCH_HISTORY);
 	FILE *histories = fopen(historyname, "wb");
@@ -333,15 +353,18 @@ void save_history(void)
 	}
 
 	/* Don't allow others to read or write the history file. */
-	if (chmod(historyname, S_IRUSR | S_IWUSR) < 0)
+	if (chmod(historyname, S_IRUSR | S_IWUSR) < 0) {
 		jot_error(N_("Cannot limit permissions on %s: %s"), historyname, strerror(errno));
+}
 
 	if (!write_list(searchtop, histories) || !write_list(replacetop, histories) ||
-		!write_list(executetop, histories))
+		!write_list(executetop, histories)) {
 		jot_error(N_("Error writing %s: %s"), historyname, strerror(errno));
+}
 
-	if (fclose(histories) == EOF)
+	if (fclose(histories) == EOF) {
 		jot_error(N_("Error writing %s: %s"), historyname, strerror(errno));
+}
 
 	free(historyname);
 }
@@ -353,12 +376,13 @@ char *stringify_anchors(void)
 #ifndef NANO_TINY
 	char number[24];
 
-	for (linestruct *line = openfile->filetop; line != NULL; line = line->next)
+	for (linestruct *line = openfile->filetop; line != NULL; line = line->next) {
 		if (line->has_anchor) {
 			sprintf(number, "%zi ", line->lineno);
 			string = nrealloc(string, strlen(string) + strlen(number) + 1);
 			strcat(string, number);
 		}
+}
 #endif
 	return string;
 }
@@ -372,16 +396,19 @@ void restore_anchors(char *string)
 	char *space;
 
 	while (*string) {
-		if ((space = strchr(string, ' ')) == NULL)
+		if ((space = strchr(string, ' ')) == NULL) {
 			return;
+}
 		*space = '\0';
 		number = atoi(string);
 		*space = ' ';
 		string = space + 1;
 
-		while (line->lineno < number)
-			if ((line = line->next) == NULL)
+		while (line->lineno < number) {
+			if ((line = line->next) == NULL) {
 				return;
+}
+}
 
 		line->has_anchor = TRUE;
 	}
@@ -399,12 +426,15 @@ void load_positions_register(void)
 		UNSET(POSITIONLOG);
 	}
 
-	if (registry == NULL)
+	if (registry == NULL) {
 		return;
+}
 
-	positionstruct *lastitem = NULL;
+	positionstruct **nextitem = &positions_register;
 	positionstruct *newitem;
-	char *stanza, *lineptr, *columnptr;
+	char *stanza;
+	char *lineptr;
+	char *columnptr;
 	char *phrase = NULL;
 	struct stat fileinfo;
 	size_t dummy = 0;
@@ -414,18 +444,24 @@ void load_positions_register(void)
 	/* Read and parse each line, and store the extracted data. */
 	while (count++ < 200 && (length = getline(&phrase, &dummy, registry)) > 1) {
 		stanza = strchr(phrase, '/');
-		length -= (stanza ? stanza - phrase : 0);
+		if (stanza == NULL) {
+			continue;
+}
+
+		length -= stanza - phrase;
 
 		/* Decode NULs as embedded newlines. */
 		recode_NUL_to_LF(stanza, length);
 
 		/* Find the spaces before column number and line number. */
 		columnptr = revstrstr(stanza, " ", stanza + length - 3);
-		if (columnptr == NULL)
+		if (columnptr == NULL) {
 			continue;
+}
 		lineptr = revstrstr(stanza, " ", columnptr - 2);
-		if (lineptr == NULL)
+		if (lineptr == NULL) {
 			continue;
+}
 
 		/* Now separate the three elements of the line. */
 		*(columnptr++) = '\0';
@@ -440,21 +476,19 @@ void load_positions_register(void)
 		newitem->next = NULL;
 
 		/* Add the record to the list. */
-		if (positions_register == NULL)
-			positions_register = newitem;
-		else
-			lastitem->next = newitem;
-
-		lastitem = newitem;
+		*nextitem = newitem;
+		nextitem = &newitem->next;
 	}
 
-	if (fclose(registry) == EOF)
+	if (fclose(registry) == EOF) {
 		jot_error(N_("Error reading %s: %s"), registername, strerror(errno));
+}
 
 	free(phrase);
 
-	if (stat(registername, &fileinfo) == 0)
+	if (stat(registername, &fileinfo) == 0) {
 		latest_timestamp = fileinfo.st_mtime;
+}
 }
 
 /* Save the recorded cursor positions for files that were opened. */
@@ -471,16 +505,18 @@ void save_positions_register(void)
 	}
 
 	/* Don't allow others to read or write the positions-register file. */
-	if (chmod(registername, S_IRUSR | S_IWUSR) < 0)
+	if (chmod(registername, S_IRUSR | S_IWUSR) < 0) {
 		jot_error(N_("Cannot limit permissions on %s: %s"), registername, strerror(errno));
+}
 
 	for (item = positions_register; item != NULL && count++ < 200; item = item->next) {
 		char *path_and_place;
 		size_t length = (item->anchors == NULL) ? 0 : strlen(item->anchors);
 
 		/* First write the string of line numbers with anchors, if any. */
-		if (length && fwrite(item->anchors, 1, length, registry) < length)
+		if (length && fwrite(item->anchors, 1, length, registry) < length) {
 			jot_error(N_("Error writing %s: %s"), registername, strerror(errno));
+}
 
 		/* Assume 20 decimal positions each for line and column number,
 		 * plus two spaces, plus the line feed, plus the null byte. */
@@ -492,27 +528,32 @@ void save_positions_register(void)
 		/* Restore the terminating newline. */
 		path_and_place[length - 1] = '\n';
 
-		if (fwrite(path_and_place, 1, length, registry) < length)
+		if (fwrite(path_and_place, 1, length, registry) < length) {
 			jot_error(N_("Error writing %s: %s"), registername, strerror(errno));
+}
 
 		free(path_and_place);
 	}
 
-	if (fclose(registry) == EOF)
+	if (fclose(registry) == EOF) {
 		jot_error(N_("Error writing %s: %s"), registername, strerror(errno));
+}
 
-	if (stat(registername, &fileinfo) == 0)
+	if (stat(registername, &fileinfo) == 0) {
 		latest_timestamp = fileinfo.st_mtime;
+}
 }
 
 /* Reload the positions-register file if it has been modified since last load. */
 void reload_positions_if_needed(void)
 {
-	positionstruct *item, *nextone;
+	positionstruct *item;
+	positionstruct *nextone;
 	struct stat fileinfo;
 
-	if (stat(registername, &fileinfo) < 0 || fileinfo.st_mtime == latest_timestamp)
+	if (stat(registername, &fileinfo) < 0 || fileinfo.st_mtime == latest_timestamp) {
 		return;
+}
 
 	for (item = positions_register; item != NULL; item = nextone) {
 		nextone = item->next;
@@ -533,15 +574,17 @@ void update_positions_register(void)
 	positionstruct *previous = NULL;
 	positionstruct *item;
 
-	if (openfile->fullname == NULL)
+	if (openfile->fullname == NULL) {
 		return;
+}
 
 	reload_positions_if_needed();
 
 	/* Look for a matching filename in the list. */
 	for (item = positions_register; item != NULL; item = item->next) {
-		if (!strcmp(item->filename, openfile->fullname))
+		if (!strcmp(item->filename, openfile->fullname)) {
 			break;
+}
 		previous = item;
 	}
 
@@ -550,8 +593,10 @@ void update_positions_register(void)
 		item = nmalloc(sizeof(positionstruct));
 		item->filename = copy_of(openfile->fullname);
 		item->anchors = NULL;
-	} else if (previous)
+	} else if (previous) { {
 		previous->next = item->next;
+}
+}
 
 	/* Place the found or new node at the beginning, if not already there. */
 	if (item != positions_register) {
@@ -574,18 +619,22 @@ void restore_cursor_position_if_any(void)
 {
 	positionstruct *item;
 
-	if (openfile->fullname == NULL)
+	if (openfile->fullname == NULL) {
 		return;
+}
 
 	reload_positions_if_needed();
 
 	item = positions_register;
-	while (item && strcmp(item->filename, openfile->fullname) != 0)
+	while (item && strcmp(item->filename, openfile->fullname) != 0) {
 		item = item->next;
+}
 
-	if (item && item->anchors)
+	if (item && item->anchors) {
 		restore_anchors(item->anchors);
-	if (item)
+}
+	if (item) {
 		goto_line_and_column(item->linenumber, item->columnnumber, TRUE);
+}
 }
 #endif /* ENABLE_HISTORIES */

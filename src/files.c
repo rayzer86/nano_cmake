@@ -28,8 +28,8 @@
 #include <pwd.h>
 #endif
 #include <string.h>
-#include <unistd.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #define RW_FOR_ALL (S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH)
 
@@ -58,7 +58,7 @@ void make_new_buffer(void)
 
 		/* There is more than one buffer: show "Close" in help lines. */
 		exitfunc->tag = close_tag;
-		more_than_one = !inhelp || more_than_one;
+		more_than_one = ((!inhelp || more_than_one) != 0);
 	}
 #endif
 	/* Make the new buffer the current one, and start initializing it. */
@@ -112,11 +112,13 @@ char *crop_to_fit(const char *name, int room)
 {
 	char *clipped;
 
-	if (breadth(name) <= room)
+	if (breadth(name) <= room) {
 		return display_string(name, 0, room, FALSE, FALSE);
+}
 
-	if (room < 4)
+	if (room < 4) {
 		return copy_of("_");
+}
 
 	clipped = display_string(name, breadth(name) - room + 3, room, FALSE, FALSE);
 
@@ -136,8 +138,10 @@ bool delete_lockfile(const char *lockfilename)
 	if (unlink(lockfilename) < 0 && errno != ENOENT) {
 		statusline(MILD, _("Error deleting lock file %s: %s"), lockfilename, strerror(errno));
 		return FALSE;
-	} else
+	}  { {
 		return TRUE;
+}
+}
 }
 
 #define LOCKSIZE 1024
@@ -240,12 +244,27 @@ char *do_lockfile(const char *filename, bool ask_the_user)
 {
 	char *namecopy = copy_of(filename);
 	char *secondcopy = copy_of(filename);
-	size_t locknamesize = strlen(filename) + strlen(locking_prefix) + strlen(locking_suffix) + 3;
+	char *directory = dirname(namecopy);
+	char *filebase = basename(secondcopy);
+	size_t directorylen = strlen(directory);
+	size_t prefixlen = strlen(locking_prefix);
+	size_t baselen = strlen(filebase);
+	size_t suffixlen = strlen(locking_suffix);
+	size_t locknamesize = directorylen + prefixlen + baselen + suffixlen + 2;
 	char *lockfilename = nmalloc(locknamesize);
+	char *cursor = lockfilename;
 	struct stat fileinfo;
 
-	snprintf(lockfilename, locknamesize, "%s/%s%s%s", dirname(namecopy), locking_prefix, basename(secondcopy),
-			 locking_suffix);
+	memcpy(cursor, directory, directorylen);
+	cursor += directorylen;
+	*cursor++ = '/';
+	memcpy(cursor, locking_prefix, prefixlen);
+	cursor += prefixlen;
+	memcpy(cursor, filebase, baselen);
+	cursor += baselen;
+	memcpy(cursor, locking_suffix, suffixlen);
+	cursor += suffixlen;
+	*cursor = '\0';
 	free(secondcopy);
 	free(namecopy);
 
@@ -254,9 +273,16 @@ char *do_lockfile(const char *filename, bool ask_the_user)
 		statusline(ALERT, _("Someone else is also editing this file"));
 		napms(1200);
 	} else if (stat(lockfilename, &fileinfo) == 0) {
-		char *lockbuf, *question, *pidstring, *postedname, *promptstr;
-		static char lockprog[11], lockuser[17];
-		int lockfd, lockpid, choice;
+		char *lockbuf;
+		char *question;
+		char *pidstring;
+		char *postedname;
+		char *promptstr;
+		static char lockprog[11];
+		static char lockuser[17];
+		int lockfd;
+		int lockpid;
+		int choice;
 		ssize_t readamt;
 
 		if ((lockfd = open(lockfilename, O_RDONLY)) < 0) {
@@ -282,16 +308,16 @@ char *do_lockfile(const char *filename, bool ask_the_user)
 
 		strncpy(lockprog, &lockbuf[2], 10);
 		lockprog[10] = '\0';
-		lockpid = (((unsigned char)lockbuf[27] * 256 + (unsigned char)lockbuf[26]) * 256 +
+		lockpid = ((((((unsigned char)lockbuf[27] * 256) + (unsigned char)lockbuf[26]) * 256) +
 				   (unsigned char)lockbuf[25]) *
-					  256 +
+					  256) +
 				  (unsigned char)lockbuf[24];
 		strncpy(lockuser, &lockbuf[28], 16);
 		lockuser[16] = '\0';
 		free(lockbuf);
 
 		pidstring = nmalloc(11);
-		sprintf(pidstring, "%u", (unsigned int)lockpid);
+		snprintf(pidstring, 11, "%u", (unsigned int)lockpid);
 
 		/* Display newlines in filenames as ^J. */
 		as_an_at = FALSE;
@@ -312,8 +338,9 @@ char *do_lockfile(const char *filename, bool ask_the_user)
 		free(promptstr);
 
 		/* When the user cancelled while we're still starting up, quit. */
-		if (choice == CANCEL && !we_are_running)
+		if (choice == CANCEL && !we_are_running) {
 			finish();
+}
 
 		if (choice != YES) {
 			free(lockfilename);
@@ -322,8 +349,9 @@ char *do_lockfile(const char *filename, bool ask_the_user)
 		}
 	}
 
-	if (write_lockfile(lockfilename, filename, FALSE))
+	if (write_lockfile(lockfilename, filename, FALSE)) {
 		return lockfilename;
+}
 
 	free(lockfilename);
 	return NULL;
@@ -335,8 +363,9 @@ char *do_lockfile(const char *filename, bool ask_the_user)
  * failure, *pstat is freed and made NULL. */
 void stat_with_alloc(const char *filename, struct stat **pstat)
 {
-	if (*pstat == NULL)
+	if (*pstat == NULL) {
 		*pstat = nmalloc(sizeof(struct stat));
+}
 
 	if (stat(filename, *pstat) < 0) {
 		free(*pstat);
@@ -356,28 +385,31 @@ bool has_valid_path(const char *filename)
 	if (strcmp(parentdir, ".") == 0) {
 		char *currentdir = realpath(".", NULL);
 
-		gone = (currentdir == NULL && errno == ENOENT);
+		gone = ((currentdir == NULL && errno == ENOENT) != 0);
 		free(currentdir);
 	}
 
-	if (gone)
+	if (gone) { {
 		statusline(ALERT, _("The working directory has disappeared"));
-	else if (stat(parentdir, &parentinfo) < 0) {
-		if (errno == ENOENT)
+	} } else if (stat(parentdir, &parentinfo) < 0) {
+		if (errno == ENOENT) {
 			/* TRANSLATORS: Keep the next ten messages at most 76 characters. */
 			statusline(ALERT, _("Directory '%s' does not exist"), parentdir);
-		else
+		} else {
 			statusline(ALERT, _("Path '%s': %s"), parentdir, strerror(errno));
-	} else if (!S_ISDIR(parentinfo.st_mode))
+}
+	} else if (!S_ISDIR(parentinfo.st_mode)) { {
 		statusline(ALERT, _("Path '%s' is not a directory"), parentdir);
-	else if (access(parentdir, X_OK) < 0)
+	} } else if (access(parentdir, X_OK) < 0) { {
 		statusline(ALERT, _("Path '%s' is not accessible"), parentdir);
 #ifndef NANO_TINY
-	else if (ISSET(LOCKING) && !ISSET(VIEW_MODE) && access(parentdir, W_OK) < 0)
+	} } else if (ISSET(LOCKING) && !ISSET(VIEW_MODE) && access(parentdir, W_OK) < 0) { {
 		statusline(MILD, _("Directory '%s' is not writable"), parentdir);
 #endif
-	else
+	} } else { {
 		validity = TRUE;
+}
+}
 
 	free(namecopy);
 
@@ -392,7 +424,7 @@ bool open_buffer(const char *filename, bool new_one)
 	struct stat fileinfo;
 	int descriptor = 0;
 	/* Code 0 means new file, -1 means failure, and else it's the fd. */
-	FILE *stream;
+	FILE *stream = NULL;
 
 	/* Display newlines in filenames as ^J. */
 	as_an_at = FALSE;
@@ -444,22 +476,25 @@ bool open_buffer(const char *filename, bool new_one)
 					close_buffer();
 #endif
 					return FALSE;
-				} else
+				}  { {
 					openfile->lockfilename = thelocksname;
+}
+}
 			}
 #endif /* NANO_TINY */
 		}
 	}
 
 	/* If we have a filename and are not in NOREAD mode, open the file. */
-	if (*filename && !ISSET(NOREAD_MODE))
+	if (*filename && !ISSET(NOREAD_MODE)) {
 		descriptor = open_file(filename, new_one, &stream);
+}
 
 	/* If we've successfully opened an existing file, read it in. */
-	if (descriptor > 0) {
+	if (stream != NULL) {
 		install_handler_for_Ctrl_C();
 
-		read_file(stream, descriptor, filename, !new_one);
+		read_file(stream, descriptor, filename, (!new_one) != 0);
 
 		restore_handler_for_Ctrl_C();
 	}
@@ -476,8 +511,9 @@ bool open_buffer(const char *filename, bool new_one)
 
 #ifdef ENABLE_COLOR
 	/* If a new buffer was opened, check whether a syntax can be applied. */
-	if (new_one)
+	if (new_one) {
 		find_and_prime_applicable_syntax();
+}
 #endif
 #ifdef ENABLE_LUA
 
@@ -492,15 +528,17 @@ bool open_buffer(const char *filename, bool new_one)
  * then update the title bar to display the buffer's new status. */
 void set_modified(void)
 {
-	if (openfile->modified)
+	if (openfile->modified) {
 		return;
+}
 
 	openfile->modified = TRUE;
 	titlebar(NULL);
 
 #ifndef NANO_TINY
-	if (openfile->lockfilename)
+	if (openfile->lockfilename) {
 		write_lockfile(openfile->lockfilename, openfile->filename, TRUE);
+}
 #endif
 }
 
@@ -508,13 +546,15 @@ void set_modified(void)
 void prepare_for_display(void)
 {
 	/* Update the title bar, since the filename may have changed. */
-	if (!inhelp)
+	if (!inhelp) {
 		titlebar(NULL);
+}
 
 #ifdef ENABLE_COLOR
 	/* Precalculate the data for any multiline coloring regexes. */
-	if (!openfile->filetop->multidata)
+	if (openfile && !openfile->filetop->multidata) {
 		precalc_multicolorinfo();
+}
 	have_palette = FALSE;
 #endif
 	refresh_needed = TRUE;
@@ -530,18 +570,21 @@ void mention_name_and_linecount(void)
 	if (ISSET(MINIBAR)) {
 		report_size = TRUE;
 		return;
-	} else if (ISSET(ZERO))
+	} if (ISSET(ZERO)) { {
 		return;
+}
+}
 
-	if (openfile->fmt > NIX_FILE)
+	if (openfile->fmt > NIX_FILE) {
 		/* TRANSLATORS: First %s is file name, second %s is file format. */
 		statusline(HUSH, P_("%s -- %zu line (%s)", "%s -- %zu lines (%s)", count),
 				   openfile->filename[0] == '\0' ? _("New Buffer") : tail(openfile->filename), count,
 				   _("DOS"));
-	else
+	} else {
 #endif
 		statusline(HUSH, P_("%s -- %zu line", "%s -- %zu lines", count),
 				   openfile->filename[0] == '\0' ? _("New Buffer") : tail(openfile->filename), count);
+}
 }
 
 /* Update title bar and such after switching to another buffer.*/
@@ -574,8 +617,10 @@ void redecorate_after_switch(void)
 		statusline(ALERT, "%s", openfile->errormessage);
 		free(openfile->errormessage);
 		openfile->errormessage = NULL;
-	} else
+	} else { {
 		mention_name_and_linecount();
+}
+}
 }
 
 /* Switch to the previous entry in the circular list of buffers. */
@@ -597,8 +642,9 @@ void close_buffer(void)
 {
 	openfilestruct *orphan = openfile;
 
-	if (orphan == startfile)
+	if (orphan == startfile) {
 		startfile = startfile->next;
+}
 
 	orphan->prev->next = orphan->next;
 	orphan->next->prev = orphan->prev;
@@ -615,14 +661,16 @@ void close_buffer(void)
 	free(orphan->errormessage);
 
 	openfile = orphan->prev;
-	if (openfile == orphan)
+	if (openfile == orphan) {
 		openfile = NULL;
+}
 
 	free(orphan);
 
 	/* When just one buffer remains open, show "Exit" in the help lines. */
-	if (openfile && openfile == openfile->next)
+	if (openfile && openfile == openfile->next) {
 		exitfunc->tag = exit_tag;
+}
 }
 #endif /* ENABLE_MULTIBUFFER */
 
@@ -670,11 +718,13 @@ void read_file(FILE *stream, int fd, const char *filename, bool undoable)
 	format_type format = NIX_FILE;
 	/* The type of line ending the file uses: Unix or DOS. */
 
-	if (undoable)
+	if (undoable) {
 		add_undo(INSERT, NULL);
+}
 
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		was_leftedge = leftedge_for(xplustabs(), openfile->current);
+}
 #endif
 
 	/* Create an empty buffer. */
@@ -699,16 +749,18 @@ void read_file(FILE *stream, int fd, const char *filename, bool undoable)
 	while ((onevalue = getc_unlocked(stream)) != EOF) {
 		char input = (char)onevalue;
 
-		if (control_C_was_pressed)
+		if (control_C_was_pressed) {
 			break;
+}
 
 		if (input == '\n') {
 #ifndef NANO_TINY
 			/* When automatic format conversion is not off, strip a CR before
 			 * a LF.  And set the format when this is the first line break. */
 			if (len > 0 && buf[len - 1] == '\r' && !ISSET(NO_CONVERT)) {
-				if (num_lines == 0)
+				if (num_lines == 0) {
 					format = DOS_FILE;
+}
 				len--;
 			}
 #endif
@@ -752,30 +804,34 @@ void read_file(FILE *stream, int fd, const char *filename, bool undoable)
 
 	/* When reading from stdin, restore the terminal and reenter curses mode. */
 	if (isendwin()) {
-		if (!isatty(STDIN_FILENO))
+		if (!isatty(STDIN_FILENO)) {
 			reconnect_and_store_state();
+}
 		terminal_init();
 		doupdate();
 	}
 #endif
 
 	/* If there was a real error during the reading, let the user know. */
-	if (ferror(stream) && errornumber != EINTR && errornumber != 0)
+	if (ferror(stream) && errornumber != EINTR && errornumber != 0) {
 		statusline(ALERT, "%s", strerror(errornumber));
+}
 
-	if (control_C_was_pressed)
+	if (control_C_was_pressed) {
 		statusline(ALERT, _("Interrupted"));
+}
 
 	fclose(stream);
 
-	if (fd > 0 && !undoable && !ISSET(VIEW_MODE))
+	if (fd > 0 && !undoable && !ISSET(VIEW_MODE)) {
 		writable = (access(filename, W_OK) == 0);
+}
 
 	/* If the file ended with a newline, or it was entirely empty, make the
 	 * last line blank.  Otherwise, put the last read data in. */
-	if (len == 0)
+	if (len == 0) { {
 		bottomline->data = copy_of("");
-	else {
+	} } else {
 		bottomline->data = encode_data(buf, len);
 		num_lines++;
 	}
@@ -788,20 +844,21 @@ void read_file(FILE *stream, int fd, const char *filename, bool undoable)
 	/* Set the desired x position at the end of what was inserted. */
 	openfile->placewewant = xplustabs();
 
-	if (!writable)
+	if (!writable) {
 		statusline(ALERT, _("File '%s' is unwritable"), filename);
-	else if ((ISSET(ZERO) || ISSET(MINIBAR)) && !(we_are_running && undoable))
+	} else if ((ISSET(ZERO) || ISSET(MINIBAR)) && !(we_are_running && undoable)) {
 		; /* No blurb for new buffers with --zero or --mini. */
 #ifndef NANO_TINY
-	else if (format == DOS_FILE)
+	} else if (format == DOS_FILE) {
 		/* TRANSLATORS: Keep the next two messages at most 78 characters. */
 		statusline(REMARK,
 				   P_("Read %zu line (converted from DOS format)",
 					  "Read %zu lines (converted from DOS format)", num_lines),
 				   num_lines);
 #endif
-	else
+	} else {
 		statusline(REMARK, P_("Read %zu line", "Read %zu lines", num_lines), num_lines);
+}
 
 	report_size = TRUE;
 
@@ -816,13 +873,15 @@ void read_file(FILE *stream, int fd, const char *filename, bool undoable)
 	}
 
 #ifndef NANO_TINY
-	if (undoable)
+	if (undoable) {
 		update_undo(INSERT);
+}
 
-	if (ISSET(MAKE_IT_UNIX))
+	if (ISSET(MAKE_IT_UNIX)) {
 		openfile->fmt = NIX_FILE;
-	else if (openfile->fmt == UNSPECIFIED)
+	} else if (openfile->fmt == UNSPECIFIED) {
 		openfile->fmt = format;
+}
 #endif
 }
 
@@ -839,15 +898,16 @@ int open_file(const char *filename, bool new_one, FILE **stream)
 		if (new_one) {
 			statusline(REMARK, _("New File"));
 			return 0;
-		} else {
+		} 
 			statusline(ALERT, _("File '%s' not found"), filename);
 			return -1;
-		}
+		
 	}
 
 #ifndef NANO_TINY
-	if (S_ISFIFO(fileinfo.st_mode))
+	if (S_ISFIFO(fileinfo.st_mode)) {
 		statusbar(_("Reading from FIFO..."));
+}
 
 	block_sigwinch(TRUE);
 	install_handler_for_Ctrl_C();
@@ -862,10 +922,11 @@ int open_file(const char *filename, bool new_one, FILE **stream)
 #endif
 
 	if (fd < 0) {
-		if (errno == EINTR || errno == 0)
+		if (errno == EINTR || errno == 0) {
 			statusline(ALERT, _("Interrupted"));
-		else
+		} else {
 			statusline(ALERT, _("Error reading %s: %s"), filename, strerror(errno));
+}
 	} else {
 		/* The file is A-OK.  Associate a stream with it. */
 		*stream = fdopen(fd, "rb");
@@ -874,8 +935,10 @@ int open_file(const char *filename, bool new_one, FILE **stream)
 			statusline(ALERT, _("Error reading %s: %s"), filename, strerror(errno));
 			close(fd);
 			fd = -1;
-		} else if (!ISSET(ZERO) || we_are_running)
+		} else if (!ISSET(ZERO) || we_are_running) { {
 			statusbar(_("Reading..."));
+}
+}
 	}
 
 	return fd;
@@ -894,19 +957,21 @@ char *get_next_filename(const char *name, const char *suffix)
 	/* Reserve space for: the name plus the suffix plus a dot plus
 	 * possibly five digits plus a null byte. */
 	buf = nmalloc(wholenamelen + 7);
-	sprintf(buf, "%s%s", name, suffix);
+	snprintf(buf, wholenamelen + 7, "%s%s", name, suffix);
 
 	while (TRUE) {
 		struct stat fs;
 
-		if (stat(buf, &fs) < 0)
+		if (stat(buf, &fs) < 0) {
 			return buf;
+}
 
 		/* Limit the number of backup files to a hundred thousand. */
-		if (++i == 100000)
+		if (++i == 100000) {
 			break;
+}
 
-		sprintf(buf + wholenamelen, ".%lu", i);
+		snprintf(buf + wholenamelen, 7, ".%lu", i);
 	}
 
 	/* There is no possible save file: blank out the filename. */
@@ -927,30 +992,39 @@ static bool should_pipe = FALSE;
 void cancel_the_command(int signal)
 {
 #ifdef SIGKILL
-	if (pid_of_command > 0)
+	if (pid_of_command > 0) {
 		kill(pid_of_command, SIGKILL);
-	if (should_pipe && pid_of_sender > 0)
+}
+	if (should_pipe && pid_of_sender > 0) {
 		kill(pid_of_sender, SIGKILL);
+}
 #endif
 }
 
 /* Send the text that starts at the given line to file descriptor fd. */
 void send_data(const linestruct *line, int fd)
 {
+	if (fd < 0) {
+		exit(4);
+}
+
 	FILE *tube = fdopen(fd, "w");
 
-	if (tube == NULL)
+	if (tube == NULL) {
 		exit(4);
+}
 
 	/* Send each line, except a final empty line. */
 	while (line && (line->next || line->data[0])) {
 		size_t length = recode_LF_to_NUL(line->data);
 
-		if (fwrite(line->data, 1, length, tube) < length)
+		if (fwrite(line->data, 1, length, tube) < length) {
 			exit(5);
+}
 
-		if (line->next && putc('\n', tube) == EOF)
+		if (line->next && putc('\n', tube) == EOF) {
 			exit(6);
+}
 
 		line = line->next;
 	}
@@ -962,20 +1036,24 @@ void send_data(const linestruct *line, int fd)
 void execute_command(const char *command)
 {
 #if defined(HAVE_FORK) && defined(HAVE_PIPE) && defined(HAVE_WAITPID)
-	int from_fd[2], to_fd[2];
+	int from_fd[2];
+	int to_fd[2] = {-1, -1};
 	/* The pipes through which text will be written and read. */
-	struct sigaction oldaction, newaction = {{0}};
+	struct sigaction oldaction;
+	struct sigaction newaction = {{0}};
 	/* Original and temporary handlers for SIGINT. */
 	ssize_t was_lineno = (openfile->mark ? 0 : openfile->current->lineno);
-	int command_status, sender_status;
+	int command_status;
+	int sender_status;
 	bool capture_output = TRUE;
 	FILE *stream;
 
 	should_pipe = (command[0] == '|');
 
 	/* Two leading pipe symbols mean: let the output go to the terminal. */
-	if (should_pipe && command[1] == '|')
+	if (should_pipe && command[1] == '|') {
 		capture_output = FALSE;
+}
 
 	/* Create a pipe to read the command's output from, and, if needed,
 	 * a pipe to feed the command's input through. */
@@ -986,32 +1064,37 @@ void execute_command(const char *command)
 
 	/* Fork a child process to run the command in. */
 	if ((pid_of_command = fork()) == 0) {
-		const char *theshell = getenv("SHELL");
-
-		if (theshell == NULL)
-			theshell = (char *)"/bin/sh";
-
 		/* Child: close the unused read end of the output pipe. */
 		close(from_fd[0]);
 
 		/* Connect the write end of the output pipe to the process' output streams. */
-		if (capture_output && dup2(from_fd[1], STDOUT_FILENO) < 0)
+		if (capture_output && dup2(from_fd[1], STDOUT_FILENO) < 0) {
 			exit(3);
-		if (dup2(from_fd[1], STDERR_FILENO) < 0)
+}
+		if (dup2(from_fd[1], STDERR_FILENO) < 0) {
 			exit(4);
+}
 
 		/* If the parent sends text, connect the read end of the
 		 * feeding pipe to the child's input stream. */
 		if (should_pipe) {
-			if (dup2(to_fd[0], STDIN_FILENO) < 0)
+			if (dup2(to_fd[0], STDIN_FILENO) < 0) {
 				exit(5);
+}
 			close(from_fd[1]);
 			close(to_fd[1]);
 		}
 
-		/* Run the given command inside the preferred shell. */
-		execl(theshell, tail(theshell), "-c",
-			  should_pipe ? capture_output ? &command[1] : &command[2] : command, NULL);
+		/* Run the given command with the system shell. */
+		const char *command_to_run = command;
+		if (should_pipe) {
+			if (capture_output) {
+				command_to_run = &command[1];
+			} else {
+				command_to_run = &command[2];
+			}
+		}
+		execl("/bin/sh", "sh", "-c", command_to_run, NULL);
 
 		/* If the exec call returns, there was an error. */
 		exit(6);
@@ -1038,10 +1121,11 @@ void execute_command(const char *command)
 #ifdef ENABLE_MULTIBUFFER
 		if (ISSET(NEW_BUFFER)) {
 			openfile = openfile->prev;
-			if (openfile->mark)
+			if (openfile->mark) {
 				copy_marked_region();
-			else
+			} else {
 				whole_buffer = TRUE;
+}
 		} else
 #endif
 		{
@@ -1053,8 +1137,9 @@ void execute_command(const char *command)
 			}
 			add_undo(CUT, NULL);
 			do_snip(openfile->mark != NULL, openfile->mark == NULL, FALSE);
-			if (openfile->filetop->next == NULL)
+			if (openfile->filetop->next == NULL) {
 				openfile->filetop->has_anchor = FALSE;
+}
 			update_undo(CUT);
 		}
 
@@ -1064,15 +1149,21 @@ void execute_command(const char *command)
 			exit(0);
 		}
 
-		if (pid_of_sender < 0)
+		if (pid_of_sender < 0) {
 			statusline(ALERT, _("Could not fork: %s"), strerror(errno));
+}
 
-		close(to_fd[0]);
-		close(to_fd[1]);
+		if (to_fd[0] >= 0) {
+			close(to_fd[0]);
+}
+		if (to_fd[1] >= 0) {
+			close(to_fd[1]);
+}
 
 #ifdef ENABLE_MULTIBUFFER
-		if (ISSET(NEW_BUFFER))
+		if (ISSET(NEW_BUFFER)) {
 			openfile = openfile->next;
+}
 #endif
 		free_lines(cutbuffer);
 		cutbuffer = was_cutbuffer;
@@ -1088,30 +1179,41 @@ void execute_command(const char *command)
 	sigaction(SIGINT, &newaction, &oldaction);
 
 	stream = fdopen(from_fd[0], "rb");
-	if (stream == NULL)
+	if (stream == NULL) {
 		statusline(ALERT, _("Failed to open pipe: %s"), strerror(errno));
-	else
+	} else {
 		read_file(stream, 0, "pipe", TRUE);
+}
 
 	if (should_pipe && !ISSET(NEW_BUFFER)) {
-		if (was_lineno)
+		if (was_lineno) {
 			goto_line_posx(was_lineno, 0);
+}
 		add_undo(COUPLE_END, N_("filtering"));
 	}
 
 	/* Wait for the external command (and possibly data sender) to terminate. */
 	waitpid(pid_of_command, &command_status, 0);
-	if (should_pipe && pid_of_sender > 0)
+	if (should_pipe && pid_of_sender > 0) {
 		waitpid(pid_of_sender, &sender_status, 0);
+}
 
 	/* If the command failed, show what the shell reported. */
-	if (!WIFEXITED(command_status) || WEXITSTATUS(command_status))
-		statusline(ALERT, WIFSIGNALED(command_status) ? _("Cancelled") : _("Error: %s"),
-				   openfile->current->prev && strstr(openfile->current->prev->data, ": ")
-					   ? strstr(openfile->current->prev->data, ": ") + 2
-					   : "---");
-	else if (should_pipe && pid_of_sender > 0 && (!WIFEXITED(sender_status) || WEXITSTATUS(sender_status)))
+	if (!WIFEXITED(command_status) || WEXITSTATUS(command_status)) {
+		const char *message = "---";
+
+		if (openfile->current->prev) {
+			const char *separator = strstr(openfile->current->prev->data, ": ");
+
+			if (separator) {
+				message = separator + 2;
+}
+		}
+		statusline(ALERT, WIFSIGNALED(command_status) ? _("Cancelled") : _("Error: %s"), message);
+	} else if (should_pipe && pid_of_sender > 0 && (!WIFEXITED(sender_status) || WEXITSTATUS(sender_status))) { {
 		statusline(ALERT, _("Piping failed"));
+}
+}
 
 	/* If there was an error, undo and discard what the command did. */
 	if (lastmessage == ALERT) {
@@ -1150,39 +1252,42 @@ void insert_a_file_or(bool execute)
 
 #ifndef NANO_TINY
 	/* If something was typed at the Execute prompt without being run, restore it. */
-	if (execute && *foretext)
+	if (execute && *foretext) {
 		given = reuse_with_copy(given, foretext);
+}
 #endif
 
 	while (TRUE) {
 #ifndef NANO_TINY
 		if (execute) {
 #ifdef ENABLE_MULTIBUFFER
-			if (ISSET(NEW_BUFFER))
+			if (ISSET(NEW_BUFFER)) {
 				/* TRANSLATORS: The next six messages are prompts. */
 				msg = _("Command to execute in new buffer");
-			else
+			} else {
 #endif
 				msg = _("Command to execute");
+}
 		} else
 #endif
 		{
 #ifdef ENABLE_MULTIBUFFER
-			if (ISSET(NEW_BUFFER))
+			if (ISSET(NEW_BUFFER)) {
 #ifndef NANO_TINY
 				if ISSET (NO_CONVERT)
 					msg = _("File to read unconverted into new buffer [from %s]");
 				else
 #endif
 					msg = _("File to read into new buffer [from %s]");
-			else
+			} else
 #endif
 #ifndef NANO_TINY
 				if ISSET (NO_CONVERT)
 				msg = _("File to insert unconverted [from %s]");
-			else
+			else {
 #endif
 				msg = _("File to insert [from %s]");
+}
 		}
 
 		present_path = reuse_with_copy(present_path, "./");
@@ -1199,7 +1304,7 @@ void insert_a_file_or(bool execute)
 		if (response == -1 || (response == -2 && !ISSET(NEW_BUFFER))) {
 			statusbar(_("Cancelled"));
 			break;
-		} else {
+		} 
 			ssize_t was_lineno = openfile->current->lineno;
 			size_t was_x = openfile->current_x;
 #if !defined(NANO_TINY) || defined(ENABLE_BROWSER) || defined(ENABLE_MULTIBUFFER)
@@ -1207,16 +1312,18 @@ void insert_a_file_or(bool execute)
 #endif
 			given = reuse_with_copy(given, answer);
 
-			if (ran_a_tool)
+			if (ran_a_tool) {
 				break;
+}
 
 #ifdef ENABLE_MULTIBUFFER
 			if (function == flip_newbuffer) {
 				/* Allow toggling only when not in view mode. */
-				if (!ISSET(VIEW_MODE))
+				if (!ISSET(VIEW_MODE)) {
 					TOGGLE(NEW_BUFFER);
-				else
+				} else {
 					beep();
+}
 				continue;
 			}
 #endif
@@ -1226,7 +1333,7 @@ void insert_a_file_or(bool execute)
 				continue;
 			}
 			if (function == flip_execute) {
-				execute = !execute;
+				execute = ((!execute) != 0);
 				continue;
 			}
 			if (function == flip_pipe) {
@@ -1240,8 +1347,9 @@ void insert_a_file_or(bool execute)
 				char *chosen = browse_in(answer);
 
 				/* If no file was chosen, go back to the prompt. */
-				if (chosen == NULL)
+				if (chosen == NULL) {
 					continue;
+}
 
 				free(answer);
 				answer = chosen;
@@ -1249,15 +1357,17 @@ void insert_a_file_or(bool execute)
 			}
 #endif
 			/* If we don't have a file yet, go back to the prompt. */
-			if (response != 0 && (!ISSET(NEW_BUFFER) || response != -2))
+			if (response != 0 && (!ISSET(NEW_BUFFER) || response != -2)) {
 				continue;
+}
 
 #ifndef NANO_TINY
 			if (execute) {
 #ifdef ENABLE_MULTIBUFFER
 				/* When in multibuffer mode, first open a blank buffer. */
-				if (ISSET(NEW_BUFFER))
+				if (ISSET(NEW_BUFFER)) {
 					open_buffer("", TRUE);
+}
 #endif
 				/* If the command is not empty, execute it and read its output
 				 * into the buffer, and add the command to the history list. */
@@ -1292,9 +1402,10 @@ void insert_a_file_or(bool execute)
 #ifdef ENABLE_HISTORIES
 				if (ISSET(POSITIONLOG)) {
 #ifndef NANO_TINY
-					if (!execute)
+					if (!execute) {
 #endif
 						restore_cursor_position_if_any();
+}
 				}
 #endif
 				/* Update title bar and color info for this new buffer. */
@@ -1303,39 +1414,44 @@ void insert_a_file_or(bool execute)
 #endif /* ENABLE_MULTIBUFFER */
 			{
 				/* If the buffer actually changed, mark it as modified. */
-				if (openfile->current->lineno != was_lineno || openfile->current_x != was_x)
+				if (openfile != NULL &&
+						(openfile->current->lineno != was_lineno || openfile->current_x != was_x)) {
 					set_modified();
+}
 
 				refresh_needed = TRUE;
 			}
 
 			break;
-		}
+		
 	}
 
 	free(given);
 
 #ifdef ENABLE_MULTIBUFFER
-	if (was_multibuffer)
+	if (was_multibuffer) {
 		SET(NEW_BUFFER);
-	else
+	} else {
 		UNSET(NEW_BUFFER);
+}
 #endif
 }
 
 /* If the current mode of operation allows it, go insert a file. */
 void do_insertfile(void)
 {
-	if (!in_restricted_mode())
+	if (!in_restricted_mode()) {
 		insert_a_file_or(FALSE);
+}
 }
 
 #ifndef NANO_TINY
 /* If the current mode of operation allows it, go prompt for a command. */
 void do_execute(void)
 {
-	if (!in_restricted_mode())
+	if (!in_restricted_mode()) {
 		insert_a_file_or(TRUE);
+}
 }
 #endif
 
@@ -1343,11 +1459,14 @@ void do_execute(void)
  * absolute path (plus filename) when the path exists, and NULL when not. */
 char *get_full_path(const char *origpath)
 {
-	char *untilded, *target, *slash;
+	char *untilded;
+	char *target;
+	char *slash;
 	struct stat fileinfo;
 
-	if (origpath == NULL)
+	if (origpath == NULL) {
 		return NULL;
+}
 
 	untilded = expand_leading_tilde(origpath);
 	target = realpath(untilded, NULL);
@@ -1393,8 +1512,9 @@ char *check_writable_directory(const char *path)
 {
 	char *full_path = get_full_path(path);
 
-	if (full_path == NULL)
+	if (full_path == NULL) {
 		return NULL;
+}
 
 	if (full_path[strlen(full_path) - 1] != '/' || access(full_path, W_OK) < 0) {
 		free(full_path);
@@ -1417,19 +1537,23 @@ char *safe_tempfile(FILE **stream)
 
 	/* Get the absolute path for the first directory among $TMPDIR
 	 * and P_tmpdir that is writable, otherwise use /tmp/. */
-	if (env_dir)
+	if (env_dir) {
 		tempdir = check_writable_directory(env_dir);
+}
 
-	if (tempdir == NULL)
+	if (tempdir == NULL) {
 		tempdir = check_writable_directory(P_tmpdir);
+}
 
-	if (tempdir == NULL)
+	if (tempdir == NULL) {
 		tempdir = copy_of("/tmp/");
+}
 
 	extension = strrchr(openfile->filename, '.');
 
-	if (!extension || strchr(extension, '/'))
+	if (!extension || strchr(extension, '/')) {
 		extension = openfile->filename + strlen(openfile->filename);
+}
 
 	tempfile_name = nrealloc(tempdir, strlen(tempdir) + 12 + strlen(extension));
 	strcat(tempfile_name, "nano.XXXXXX");
@@ -1440,8 +1564,9 @@ char *safe_tempfile(FILE **stream)
 	*stream = (descriptor > 0) ? fdopen(descriptor, "r+b") : NULL;
 
 	if (*stream == NULL) {
-		if (descriptor > 0)
+		if (descriptor > 0) {
 			close(descriptor);
+}
 		free(tempfile_name);
 		return NULL;
 	}
@@ -1456,8 +1581,14 @@ void init_operating_dir(void)
 	char *target = get_full_path(operating_dir);
 
 	/* If the operating directory is inaccessible, fail. */
-	if (target == NULL || chdir(target) < 0)
+	if (target == NULL) {
 		die(_("Invalid operating directory: %s\n"), operating_dir);
+		return;
+	}
+
+	if (chdir(target) < 0) {
+		die(_("Invalid operating directory: %s\n"), operating_dir);
+}
 
 	free(operating_dir);
 	operating_dir = nrealloc(target, strlen(target) + 1);
@@ -1478,15 +1609,16 @@ bool outside_of_confinement(const char *somepath, bool tabbing)
 	 * directory as being outside the operating directory, so we return FALSE.
 	 * When the user is doing tab completion, then somepath exists but is not
 	 * executable.  So we say it is outside the operating directory. */
-	if (fullpath == NULL)
+	if (fullpath == NULL) {
 		return tabbing;
+}
 
 	is_inside = (strstr(fullpath, operating_dir) == fullpath);
-	begins_to_be = (tabbing && strstr(operating_dir, fullpath) == operating_dir);
+	begins_to_be = ((tabbing && strstr(operating_dir, fullpath) == operating_dir) != 0);
 
 	free(fullpath);
 
-	return (!is_inside && !begins_to_be);
+	return (!is_inside && !begins_to_be) != 0;
 }
 #endif
 
@@ -1496,11 +1628,18 @@ bool outside_of_confinement(const char *somepath, bool tabbing)
 void init_backup_dir(void)
 {
 	char *target = get_full_path(backup_dir);
+	size_t target_len;
 
 	/* If we can't get an absolute path (which means it doesn't exist or
 	 * isn't accessible), or it's not a directory, fail. */
-	if (target == NULL || target[strlen(target) - 1] != '/')
+	if (target == NULL) {
 		die(_("Invalid backup directory: %s\n"), backup_dir);
+		return;
+	}
+	target_len = strlen(target);
+	if (target_len == 0 || target[target_len - 1] != '/') {
+		die(_("Invalid backup directory: %s\n"), backup_dir);
+}
 
 	free(backup_dir);
 	backup_dir = nrealloc(target, strlen(target) + 1);
@@ -1513,27 +1652,32 @@ void init_backup_dir(void)
  * closed by this function, `out` is closed only if `close_out` is true. */
 int copy_file(FILE *inn, FILE *out, bool close_out)
 {
-	int (*conclude)(FILE *) = (close_out) ? fclose : fflush;
+	int (*conclude)(FILE *) = close_out ? fclose : fflush;
 	char buf[BUFSIZ];
 	size_t charsread;
 	int retval = 0;
 
-	do {
+	while (TRUE) {
 		charsread = fread(buf, 1, BUFSIZ, inn);
-		if (charsread == 0 && ferror(inn)) {
-			retval = -1;
-			break;
-		}
 		if (fwrite(buf, 1, charsread, out) < charsread) {
 			retval = 2;
 			break;
 		}
-	} while (charsread > 0);
+		if (ferror(inn)) {
+			retval = -1;
+			break;
+		}
+		if (charsread < BUFSIZ) {
+			break;
+}
+	}
 
-	if (fclose(inn) == EOF)
+	if (fclose(inn) == EOF) {
 		retval = -3;
-	if (conclude(out) == EOF)
+}
+	if (conclude(out) == EOF) {
 		retval = 4;
+}
 
 	return retval;
 }
@@ -1544,9 +1688,11 @@ int copy_file(FILE *inn, FILE *out, bool close_out)
  * then in the user's home directory).  Return TRUE if the save can proceed. */
 bool make_backup_of(const char *filename, struct stat fileinfo)
 {
-	FILE *original = NULL, *backup_file = NULL;
+	FILE *original = NULL;
+	FILE *backup_file = NULL;
 	struct timespec filetimes[2];
-	int creation_flags, descriptor;
+	int creation_flags;
+	int descriptor;
 	bool second_attempt = FALSE;
 	char *backupname = NULL;
 	int verdict = 0;
@@ -1566,11 +1712,15 @@ bool make_backup_of(const char *filename, struct stat fileinfo)
 		 * in this full path with an exclamation mark.  Otherwise,
 		 * just use the file-name portion of the given path. */
 		if (thename) {
-			for (int i = 0; thename[i] != '\0'; i++)
-				if (thename[i] == '/')
+			for (int i = 0; thename[i] != '\0'; i++) {
+				if (thename[i] == '/') {
 					thename[i] = '!';
-		} else
+}
+}
+		} else { {
 			thename = copy_of(tail(filename));
+}
+}
 
 		backupname = nmalloc(strlen(backup_dir) + strlen(thename) + 1);
 		sprintf(backupname, "%s%s", backup_dir, thename);
@@ -1590,8 +1740,9 @@ bool make_backup_of(const char *filename, struct stat fileinfo)
 	}
 
 	/* Now first try to delete an existing backup file. */
-	if (unlink(backupname) < 0 && errno != ENOENT && !ISSET(INSECURE_BACKUP))
+	if (unlink(backupname) < 0 && errno != ENOENT && !ISSET(INSECURE_BACKUP)) {
 		goto problem;
+}
 
 	creation_flags = O_WRONLY | O_CREAT | (ISSET(INSECURE_BACKUP) ? O_TRUNC : O_EXCL);
 
@@ -1599,11 +1750,13 @@ bool make_backup_of(const char *filename, struct stat fileinfo)
 	descriptor = open(backupname, creation_flags, S_IRUSR | S_IWUSR);
 
 retry:
-	if (descriptor >= 0)
+	if (descriptor >= 0) {
 		backup_file = fdopen(descriptor, "wb");
+}
 
-	if (backup_file == NULL)
+	if (backup_file == NULL) {
 		goto problem;
+}
 
 #ifdef HAVE_FCHOWN
 	/* Try to change owner and group to those of the original file;
@@ -1626,8 +1779,9 @@ retry:
 	original = fopen(filename, "rb");
 
 	/* If opening succeeded, copy the existing file to the backup. */
-	if (original)
+	if (original) {
 		verdict = copy_file(original, backup_file, FALSE);
+}
 
 	if (original == NULL || verdict < 0) {
 		warn_and_briefly_pause(_("Cannot read original file"));
@@ -1676,8 +1830,10 @@ problem:
 
 		second_attempt = TRUE;
 		goto retry;
-	} else
+	} else { {
 		warn_and_briefly_pause(_("Cannot make backup"));
+}
+}
 
 failure:
 	warn_and_briefly_pause(strerror(errno));
@@ -1689,8 +1845,9 @@ failure:
 	 * save of the file itself, its contents may be lost. */
 	/* TRANSLATORS: Try to keep this message at most 76 characters. */
 	if (errno != ENOSPC && ask_user(YESORNO, _("Cannot make backup; "
-											   "continue and save actual file? ")) == YES)
+											   "continue and save actual file? ")) == YES) {
 		return TRUE;
+}
 
 	/* TRANSLATORS: The %s is the reason of failure. */
 	statusline(HUSH, _("Cannot make backup: %s"), strerror(errno));
@@ -1706,8 +1863,9 @@ failure:
 bool write_file(const char *filename, FILE *thefile, writing_type method, bool annotate)
 {
 #ifdef ENABLE_LUA
-	if (method == OVERWRITE && !lua_trigger_event("before_save"))
+	if (method == OVERWRITE && !lua_trigger_event("before_save")) {
 		return FALSE;
+}
 #endif
 
 #ifndef NANO_TINY
@@ -1718,6 +1876,8 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 #endif
 	int descriptor = 0;
 	/* The descriptor that gets assigned when opening the file. */
+	int write_error = 0;
+	/* The errno value from a failed write operation, if any. */
 	char *tempname = NULL;
 	/* The name of the temporary file we use when prepending. */
 	linestruct *line = openfile->filetop;
@@ -1726,6 +1886,7 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 	/* The number of lines written, for feedback on the status bar. */
 	bool normal = (method != SPECIAL);
 	/* TRUE when it's not a temporary file nor an emergency file. */
+	errno = 0;
 
 #ifdef ENABLE_OPERATINGDIR
 	/* If we're writing a temporary file, we're probably going outside
@@ -1737,16 +1898,19 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 #endif
 #ifndef NANO_TINY
 	/* Check whether the file (at the end of the symlink) exists. */
-	is_existing_file = normal && stat(filename, &fileinfo) == 0;
+	is_existing_file = ((normal && stat(filename, &fileinfo) == 0) != 0);
 
 	/* Make a backup only for a file that exists and is a regular file. */
-	if (ISSET(MAKE_BACKUP) && is_existing_file && !S_ISFIFO(fileinfo.st_mode))
-		if (!make_backup_of(filename, fileinfo))
+	if (ISSET(MAKE_BACKUP) && is_existing_file && !S_ISFIFO(fileinfo.st_mode)) {
+		if (!make_backup_of(filename, fileinfo)) {
 			goto cleanup_and_exit;
+}
+}
 
 	/* When prepending, first copy the existing file to a temporary file. */
 	if (method == PREPEND) {
-		FILE *source, *target;
+		FILE *source;
+		FILE *target;
 		int verdict = 5;
 
 		if (is_existing_file && S_ISFIFO(fileinfo.st_mode)) {
@@ -1763,10 +1927,13 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 
 		tempname = safe_tempfile(&target);
 
-		if (tempname)
-			verdict = copy_file(source, target, TRUE);
-		else
+		if (tempname == NULL) {
 			fclose(source);
+			statusline(ALERT, _("Error writing temp file: %s"), strerror(errno));
+			goto cleanup_and_exit;
+		}
+
+		verdict = copy_file(source, target, TRUE);
 
 		if (verdict < 0) {
 			statusline(ALERT, _("Error reading %s: %s"), filename, strerror(errno));
@@ -1779,8 +1946,9 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 		}
 	}
 
-	if (is_existing_file && S_ISFIFO(fileinfo.st_mode))
+	if (is_existing_file && S_ISFIFO(fileinfo.st_mode)) {
 		statusbar(_("Writing to FIFO..."));
+}
 #endif /* !NANO_TINY */
 
 	/* When it's not a temporary file, this is where we open or create it.
@@ -1790,8 +1958,9 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 
 #ifndef NANO_TINY
 		block_sigwinch(TRUE);
-		if (normal)
+		if (normal) {
 			install_handler_for_Ctrl_C();
+}
 #endif
 
 		/* Now open the file.  Use O_EXCL for an emergency file. */
@@ -1800,20 +1969,23 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 				 permissions);
 
 #ifndef NANO_TINY
-		if (normal)
+		if (normal) {
 			restore_handler_for_Ctrl_C();
+}
 		block_sigwinch(FALSE);
 #endif
 
 		/* If we couldn't open the file, give up. */
 		if (descriptor < 0) {
-			if (errno == EINTR || errno == 0)
+			if (errno == EINTR || errno == 0) {
 				statusline(ALERT, _("Interrupted"));
-			else
+			} else {
 				statusline(ALERT, _("Error writing %s: %s"), filename, strerror(errno));
+}
 #ifndef NANO_TINY
-			if (tempname)
+			if (tempname) {
 				unlink(tempname);
+}
 #endif
 			goto cleanup_and_exit;
 		}
@@ -1827,11 +1999,13 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 		}
 	}
 
-	if (normal)
+	if (normal) {
 		statusbar(_("Writing..."));
+}
 
 	while (TRUE) {
-		size_t data_len, wrote;
+		size_t data_len;
+		size_t wrote;
 
 		/* Decode LFs as the NULs that they are, before writing to disk. */
 		data_len = recode_LF_to_NUL(line->data);
@@ -1842,6 +2016,7 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 		recode_NUL_to_LF(line->data, data_len);
 
 		if (wrote < data_len) {
+			write_error = errno;
 			statusline(ALERT, _("Error writing %s: %s"), filename, strerror(errno));
 			fclose(thefile);
 			goto cleanup_and_exit;
@@ -1851,8 +2026,9 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 		 * character after it.  If this last line is empty, it means zero bytes
 		 * are written for it, and we don't count it in the number of lines. */
 		if (line->next == NULL) {
-			if (line->data[0])
+			if (line->data[0]) {
 				lineswritten++;
+}
 			break;
 		}
 
@@ -1862,6 +2038,7 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 			(openfile->fmt == DOS_FILE && putc('\r', thefile) == EOF) ||
 #endif
 			putc('\n', thefile) == EOF) {
+			write_error = errno;
 			statusline(ALERT, _("Error writing %s: %s"), filename, strerror(errno));
 			fclose(thefile);
 			goto cleanup_and_exit;
@@ -1877,14 +2054,17 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 		FILE *source = fopen(tempname, "rb");
 		int verdict = -5;
 
-		if (source)
+		if (source) {
 			verdict = copy_file(source, thefile, FALSE);
+}
 
 		if (verdict < 0) {
+			write_error = errno;
 			statusline(ALERT, _("Error reading temp file: %s"), strerror(errno));
 			fclose(thefile);
 			goto cleanup_and_exit;
 		} else if (verdict > 0) {
+			write_error = errno;
 			statusline(ALERT, _("Error writing %s: %s"), filename, strerror(errno));
 			fclose(thefile);
 			goto cleanup_and_exit;
@@ -1893,21 +2073,24 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 		unlink(tempname);
 	}
 
-	if (!is_existing_file || !S_ISFIFO(fileinfo.st_mode))
+	if (!is_existing_file || !S_ISFIFO(fileinfo.st_mode)) {
 		/* Ensure the data has reached the disk before reporting it as written. */
 		if (fflush(thefile) == EOF || fsync(fileno(thefile)) < 0) {
+			write_error = errno;
 			statusline(ALERT, _("Error writing %s: %s"), filename, strerror(errno));
 			fclose(thefile);
 			goto cleanup_and_exit;
 		}
+}
 #endif
 
 	if (fclose(thefile) == EOF) {
+		write_error = errno;
 		statusline(ALERT, _("Error writing %s: %s"), filename, strerror(errno));
 
 	cleanup_and_exit:
 #ifndef NANO_TINY
-		if (errno == ENOSPC && normal) {
+		if (write_error == ENOSPC && normal) {
 			napms(3200);
 			lastmessage = VACUUM;
 			/* TRANSLATORS: This warns for data loss when the disk is full. */
@@ -1937,8 +2120,9 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 				delete_lockfile(openfile->lockfilename);
 				free(openfile->lockfilename);
 			}
-			if (ISSET(LOCKING))
+			if (ISSET(LOCKING)) {
 				openfile->lockfilename = do_lockfile(filename, FALSE);
+}
 #endif
 #ifdef ENABLE_COLOR
 			syntaxtype *was_syntax = openfile->syntax;
@@ -1972,17 +2156,19 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
 	}
 
 #ifndef NANO_TINY
-	if (ISSET(MINIBAR) && !ISSET(ZERO) && LINES > 1 && annotate)
+	if (ISSET(MINIBAR) && !ISSET(ZERO) && LINES > 1 && annotate) {
 		report_size = TRUE;
-	else
+	} else
 #endif
-		if (normal)
+		if (normal) {
 		statusline(REMARK, P_("Wrote %zu line", "Wrote %zu lines", lineswritten), lineswritten);
+}
 
 	free(tempname);
 #ifdef ENABLE_LUA
-	if (method == OVERWRITE)
+	if (method == OVERWRITE) {
 		lua_trigger_event("after_save");
+}
 #endif
 
 	return TRUE;
@@ -1993,9 +2179,15 @@ bool write_file(const char *filename, FILE *thefile, writing_type method, bool a
  * Return TRUE on success and FALSE on error. */
 bool write_region_to_file(const char *name, FILE *stream, writing_type method)
 {
-	linestruct *birthline, *topline, *botline, *stopper, *afterline;
-	char *was_datastart, saved_byte;
-	size_t top_x, bot_x;
+	linestruct *birthline;
+	linestruct *topline;
+	linestruct *botline;
+	linestruct *stopper;
+	linestruct *afterline;
+	char *was_datastart;
+	char saved_byte;
+	size_t top_x;
+	size_t bot_x;
 	bool retval;
 
 	get_region(&topline, &top_x, &botline, &bot_x);
@@ -2004,8 +2196,10 @@ bool write_region_to_file(const char *name, FILE *stream, writing_type method)
 	if (method != SPECIAL && bot_x > 0 && !ISSET(NO_NEWLINES)) {
 		stopper = make_new_node(botline);
 		stopper->data = copy_of("");
-	} else
+	} else { {
 		stopper = NULL;
+}
+}
 
 	/* Make the marked area look like a separate buffer. */
 	afterline = botline->next;
@@ -2025,8 +2219,9 @@ bool write_region_to_file(const char *name, FILE *stream, writing_type method)
 	botline->data[bot_x] = saved_byte;
 	botline->next = afterline;
 
-	if (stopper)
+	if (stopper) {
 		delete_node(stopper);
+}
 
 	return retval;
 }
@@ -2068,25 +2263,26 @@ int write_it_out(bool exiting, bool withprompt)
 		/* When the mark is on, offer to write the selection to disk, but
 		 * not when in restricted mode, because it would allow writing to
 		 * a file not specified on the command line. */
-		if (openfile->mark && !exiting && !ISSET(RESTRICTED))
+		if (openfile->mark && !exiting && !ISSET(RESTRICTED)) {
 			/* TRANSLATORS: The next six strings are prompts. */
 			msg = (method == PREPEND)  ? _("Prepend Selection to File")
 				  : (method == APPEND) ? _("Append Selection to File")
 									   : _("Write Selection to File");
-		else if (method != OVERWRITE)
+		} else if (method != OVERWRITE) {
 			/* TRANSLATORS: Next three prompts are analogous to the above three. */
 			msg = (method == PREPEND) ? _("Prepend to File") : _("Append to File");
-		else
+		} else {
 #endif
 			msg = _("Write to File");
+}
 
 		present_path = reuse_with_copy(present_path, "./");
 
 		/* When we shouldn't prompt and have a filename, use that name.
 		 * Otherwise, ask for the filename (or for confirmation of it). */
-		if ((!withprompt || (ISSET(SAVE_ON_EXIT) && exiting)) && openfile->filename[0])
+		if ((!withprompt || (ISSET(SAVE_ON_EXIT) && exiting)) && openfile->filename[0]) {
 			answer = reuse_with_copy(answer, openfile->filename);
-		else
+		} else {
 			response = do_prompt(MWRITEFILE, given, NULL, edit_refresh, "%s%s%s", msg,
 #ifndef NANO_TINY
 								 formatstr, backupstr
@@ -2094,6 +2290,7 @@ int write_it_out(bool exiting, bool withprompt)
 								 "", ""
 #endif
 			);
+}
 
 		if (response < 0) {
 			statusbar(_("Cancelled"));
@@ -2116,8 +2313,9 @@ int write_it_out(bool exiting, bool withprompt)
 		if (function == to_files && !ISSET(RESTRICTED)) {
 			char *chosen = browse_in(answer);
 
-			if (chosen == NULL)
+			if (chosen == NULL) {
 				continue;
+}
 
 			free(answer);
 			answer = chosen;
@@ -2131,17 +2329,21 @@ int write_it_out(bool exiting, bool withprompt)
 			TOGGLE(MAKE_BACKUP);
 			continue;
 		} else if ((function == prepend_it || function == append_it) && !ISSET(RESTRICTED)) {
-			if (function == prepend_it)
+			if (function == prepend_it) {
 				method = (method == PREPEND) ? OVERWRITE : PREPEND;
-			else
+			} else {
 				method = (method == APPEND) ? OVERWRITE : APPEND;
-			if (strcmp(answer, openfile->filename) == 0)
+}
+			if (strcmp(answer, openfile->filename) == 0) {
 				*given = '\0';
+}
 			continue;
 		} else
 #endif
-			if (function == do_help)
+			if (function == do_help) { {
 			continue;
+}
+}
 
 #ifdef ENABLE_EXTRA
 		/* If the user pressed Ctrl-X in the edit window, and answered "Y" at
@@ -2152,9 +2354,11 @@ int write_it_out(bool exiting, bool withprompt)
 			if (LINES > 5 && COLS > 31) {
 				do_credits();
 				did_credits = TRUE;
-			} else
+			} else { {
 				/* TRANSLATORS: Concisely say the screen is too small. */
 				statusline(AHEM, _("Too tiny"));
+}
+}
 
 			free(given);
 			return 0;
@@ -2168,12 +2372,13 @@ int write_it_out(bool exiting, bool withprompt)
 
 			name_exists = (stat((full_answer == NULL) ? answer : full_answer, &fileinfo) == 0);
 
-			if (openfile->filename[0] == '\0')
+			if (openfile->filename[0] == '\0') {
 				do_warning = name_exists;
-			else if (full_answer && openfile->fullname)
+			} else if (full_answer && openfile->fullname) {
 				do_warning = (strcmp(full_answer, openfile->fullname) != 0);
-			else
+			} else {
 				do_warning = (strcmp(answer, openfile->filename) != 0);
+}
 
 			free(full_answer);
 
@@ -2192,8 +2397,9 @@ int write_it_out(bool exiting, bool withprompt)
 					if (exiting || !openfile->mark)
 #endif
 					{
-						if (ask_user(YESORNO, _("Save file under DIFFERENT NAME? ")) != YES)
+						if (ask_user(YESORNO, _("Save file under DIFFERENT NAME? ")) != YES) {
 							continue;
+}
 						confirm_namechange = FALSE;
 					}
 				}
@@ -2210,8 +2416,9 @@ int write_it_out(bool exiting, bool withprompt)
 					free(message);
 					free(name);
 
-					if (choice != YES)
+					if (choice != YES) {
 						continue;
+}
 				}
 			}
 			/* Complain if the file exists, the name hasn't changed,
@@ -2232,15 +2439,16 @@ int write_it_out(bool exiting, bool withprompt)
 				 * overwrite the file right here when requested. */
 				if (ISSET(SAVE_ON_EXIT) && withprompt) {
 					free(given);
-					if (choice == YES)
-						return write_file(openfile->filename, NULL, OVERWRITE, NONOTES);
-					else if (choice == NO) /* Discard buffer */
+					if (choice == YES) {
+						return (int)write_file(openfile->filename, NULL, OVERWRITE, NONOTES);
+					} if (choice == NO) { /* Discard buffer */
 						return 2;
-					else
+					} 
 						return 0;
-				} else if (choice == CANCEL && exiting) {
+
+				} if (choice == CANCEL && exiting) {
 					continue;
-				} else if (choice != YES) {
+				} if (choice != YES) {
 					free(given);
 					return 1;
 				}
@@ -2257,41 +2465,47 @@ int write_it_out(bool exiting, bool withprompt)
 	/* When the mark is on (and we've prompted for a name and we're
 	 * not exiting and we're not in restricted mode), then write out
 	 * the marked region instead of writing out the whole buffer. */
-	if (openfile->mark && withprompt && !exiting && !ISSET(RESTRICTED))
-		return write_region_to_file(answer, NULL, method);
+	if (openfile->mark && withprompt && !exiting && !ISSET(RESTRICTED)) {
+		return (int)write_region_to_file(answer, NULL, method);
+}
 #endif
 
-	return write_file(answer, NULL, method, !exiting);
+	return (int)write_file(answer, NULL, method, (!exiting) != 0);
 }
 
 /* Write the current buffer to disk, or discard it. */
 void do_writeout(void)
 {
 	/* If the user chose to discard the buffer, close it. */
-	if (write_it_out(FALSE, TRUE) == 2)
+	if (write_it_out(FALSE, TRUE) == 2) {
 		close_and_go();
+}
 }
 
 /* Write the current buffer to disk without prompting (if it has a name). */
 void do_savefile(void)
 {
-	if (write_it_out(FALSE, FALSE) == 2)
+	if (write_it_out(FALSE, FALSE) == 2) {
 		close_and_go();
+}
 }
 
 /* Convert the tilde notation when the given path begins with ~/ or ~user/.
  * Return an allocated string containing the expanded path. */
 char *expand_leading_tilde(const char *path)
 {
-	char *home, *detilded;
+	char *home;
+	char *detilded;
 	size_t i = 1;
 
-	if (*path != '~' || path[1] == '\0')
+	if (*path != '~' || path[1] == '\0') {
 		return copy_of(path);
+}
 
 	/* Figure out how much of the string we need to compare. */
-	while (path[i] && path[i] != '/')
+	while (path[i] && path[i] != '/') {
 		i++;
+}
 
 	if (i == 1) {
 		get_homedir();
@@ -2307,8 +2521,9 @@ char *expand_leading_tilde(const char *path)
 		} while (userdata && strcmp(userdata->pw_name, home + 1) != 0);
 		endpwent();
 
-		if (userdata)
+		if (userdata) {
 			home = reuse_with_copy(home, userdata->pw_dir);
+}
 #else
 		home = copy_of("");
 #endif
@@ -2330,21 +2545,24 @@ int diralphasort(const void *va, const void *vb)
 	struct stat fileinfo;
 	const char *a = *(const char *const *)va;
 	const char *b = *(const char *const *)vb;
-	bool aisdir = stat(a, &fileinfo) == 0 && S_ISDIR(fileinfo.st_mode);
-	bool bisdir = stat(b, &fileinfo) == 0 && S_ISDIR(fileinfo.st_mode);
+	bool aisdir = (stat(a, &fileinfo) == 0 && S_ISDIR(fileinfo.st_mode)) != 0;
+	bool bisdir = (stat(b, &fileinfo) == 0 && S_ISDIR(fileinfo.st_mode)) != 0;
 
-	if (aisdir && !bisdir)
+	if (aisdir && !bisdir) {
 		return -1;
-	if (!aisdir && bisdir)
+}
+	if (!aisdir && bisdir) {
 		return 1;
+}
 
 	int difference = mbstrcasecmp(a, b);
 
 	/* If two names are equivalent when ignoring case, compare them bytewise. */
-	if (difference == 0)
+	if (difference == 0) {
 		return strcmp(a, b);
-	else
+	}  {
 		return difference;
+}
 }
 #endif
 
@@ -2356,7 +2574,7 @@ bool is_dir(const char *path)
 	struct stat fileinfo;
 	bool retval;
 
-	retval = (stat(thepath, &fileinfo) == 0 && S_ISDIR(fileinfo.st_mode));
+	retval = ((stat(thepath, &fileinfo) == 0 && S_ISDIR(fileinfo.st_mode)) != 0);
 
 	free(thepath);
 
@@ -2376,8 +2594,9 @@ char **username_completion(const char *morsel, size_t length, size_t *num_matche
 		if (strncmp(userdata->pw_name, morsel + 1, length - 1) == 0) {
 #ifdef ENABLE_OPERATINGDIR
 			/* Skip directories that are outside of the allowed area. */
-			if (operating_dir && outside_of_confinement(userdata->pw_dir, TRUE))
+			if (operating_dir && outside_of_confinement(userdata->pw_dir, TRUE)) {
 				continue;
+}
 #endif
 			matches = nrealloc(matches, (*num_matches + 1) * sizeof(char *));
 			matches[*num_matches] = nmalloc(strlen(userdata->pw_name) + 2);
@@ -2410,7 +2629,8 @@ char **username_completion(const char *morsel, size_t length, size_t *num_matche
 char **filename_completion(const char *morsel, size_t *num_matches)
 {
 	char *dirname = copy_of(morsel);
-	char *slash, *filename;
+	char *slash;
+	char *filename;
 	size_t filenamelen;
 	char *fullname = NULL;
 	char **matches = NULL;
@@ -2457,11 +2677,13 @@ char **filename_completion(const char *morsel, size_t *num_matches)
 			sprintf(fullname, "%s%s", dirname, entry->d_name);
 
 #ifdef ENABLE_OPERATINGDIR
-			if (operating_dir && outside_of_confinement(fullname, TRUE))
+			if (operating_dir && outside_of_confinement(fullname, TRUE)) {
 				continue;
+}
 #endif
-			if (currmenu == MGOTODIR && !is_dir(fullname))
+			if (currmenu == MGOTODIR && !is_dir(fullname)) {
 				continue;
+}
 
 			matches = nrealloc(matches, (*num_matches + 1) * sizeof(char *));
 			matches[*num_matches] = copy_of(entry->d_name);
@@ -2492,12 +2714,14 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 
 	/* If the fragment starts with a tilde and contains no slash,
 	 * then try completing it as a username. */
-	if (morsel[0] == '~' && strchr(morsel, '/') == NULL)
+	if (morsel[0] == '~' && strchr(morsel, '/') == NULL) {
 		matches = username_completion(morsel, *place, &num_matches);
+}
 
 	/* If there are no matches yet, try matching against filenames. */
-	if (matches == NULL)
+	if (matches == NULL) {
 		matches = filename_completion(morsel, &num_matches);
+}
 
 	/* If possible completions were listed before but none will be listed now... */
 	if (*listed && num_matches < 2) {
@@ -2512,10 +2736,14 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 
 	const char *lastslash = revstrstr(morsel, "/", morsel + *place);
 	size_t length_of_path = (lastslash == NULL) ? 0 : lastslash - morsel + 1;
-	size_t match, common_len = 0;
-	char *shared, *glued;
-	char char1[MAXCHARLEN], char2[MAXCHARLEN];
-	int len1, len2;
+	size_t match;
+	size_t common_len = 0;
+	char *shared;
+	char *glued;
+	char char1[MAXCHARLEN];
+	char char2[MAXCHARLEN];
+	int len1;
+	int len2;
 
 	/* Determine the number of characters that all matches have in common. */
 	while (TRUE) {
@@ -2524,12 +2752,14 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 		for (match = 1; match < num_matches; match++) {
 			len2 = collect_char(matches[match] + common_len, char2);
 
-			if (len1 != len2 || strncmp(char1, char2, len2) != 0)
+			if (len1 != len2 || strncmp(char1, char2, len2) != 0) {
 				break;
+}
 		}
 
-		if (match < num_matches || matches[0][common_len] == '\0')
+		if (match < num_matches || matches[0][common_len] == '\0') {
 			break;
+}
 
 		common_len += len1;
 	}
@@ -2546,8 +2776,9 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 	glued = nmalloc(strlen(present_path) + common_len + 1);
 	sprintf(glued, "%s%s", present_path, shared);
 
-	if (num_matches == 1 && (is_dir(shared) || is_dir(glued)))
+	if (num_matches == 1 && (is_dir(shared) || is_dir(glued))) {
 		shared[common_len++] = '/';
+}
 
 	/* If the matches have something in common, copy that part. */
 	if (common_len != *place) {
@@ -2555,18 +2786,22 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 		strncpy(morsel, shared, common_len);
 		morsel[common_len] = '\0';
 		*place = common_len;
-	} else if (num_matches == 1)
+	} else if (num_matches == 1) { {
 		beep();
+}
+}
 
 	/* If there is more than one possible completion, show a sorted list. */
 	if (num_matches > 1) {
 		int lastrow = editwinrows - ((ISSET(ZERO) && LINES > 1) ? 2 : 1);
 		size_t longest_name = 0;
-		size_t nrows, ncols;
+		size_t nrows;
+		size_t ncols;
 		int row;
 
-		if (!*listed)
+		if (!*listed) {
 			beep();
+}
 
 		qsort(matches, num_matches, sizeof(char *), diralphasort);
 
@@ -2574,12 +2809,14 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 		for (match = 0; match < num_matches; match++) {
 			size_t namelen = breadth(matches[match]);
 
-			if (namelen > longest_name)
+			if (namelen > longest_name) {
 				longest_name = namelen;
+}
 		}
 
-		if (longest_name > COLS - 1)
+		if (longest_name > COLS - 1) {
 			longest_name = COLS - 1;
+}
 
 		/* The columns of names will be separated by two spaces,
 		 * but the last column will have just one space after it. */
@@ -2607,8 +2844,9 @@ char *input_tab(char *morsel, size_t *place, void (*refresh_func)(void), bool *l
 			waddstr(midwin, disp);
 			free(disp);
 
-			if ((match + 1) % ncols == 0)
+			if ((match + 1) % ncols == 0) {
 				row++;
+}
 		}
 
 		wnoutrefresh(midwin);

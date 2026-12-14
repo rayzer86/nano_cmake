@@ -353,10 +353,11 @@ void add_to_funcs(void (*function)(void), int menus, const char *tag, const char
 {
 	funcstruct *f = nmalloc(sizeof(funcstruct));
 
-	if (allfuncs == NULL)
+	if (allfuncs == NULL) {
 		allfuncs = f;
-	else
+	} else {
 		tailfunc->next = f;
+}
 	tailfunc = f;
 
 	f->next = NULL;
@@ -369,64 +370,112 @@ void add_to_funcs(void (*function)(void), int menus, const char *tag, const char
 #endif
 }
 
+static int keycode_from_control_string(const char *keystring)
+{
+	if (keystring[2] == '\0') {
+		if (keystring[1] == '/' || keystring[1] == '-') {
+			return 31;
+}
+		if (keystring[1] <= '_') {
+			return keystring[1] - 64;
+}
+		if (keystring[1] == '`') {
+			return 0;
+}
+		return -1;
+	}
+	return (strcasecmp(keystring, "^Space") == 0) ? 0 : -1;
+}
+
+static int keycode_from_meta_string(const char *keystring)
+{
+	if (keystring[1] == '-' && keystring[3] == '\0') {
+		if ('A' <= keystring[2] && keystring[2] <= 'Z') {
+			return keystring[2] | 0x20;
+}
+		return keystring[2];
+	}
+	if (strcasecmp(keystring, "M-Space") == 0) {
+		return ' ';
+}
+	if (strcasecmp(keystring, "M-Left") == 0) {
+		return ALT_LEFT;
+}
+	if (strcasecmp(keystring, "M-Right") == 0) {
+		return ALT_RIGHT;
+}
+	if (strcasecmp(keystring, "M-Up") == 0) {
+		return ALT_UP;
+}
+	if (strcasecmp(keystring, "M-Down") == 0) {
+		return ALT_DOWN;
+}
+	if (strcasecmp(keystring, "M-Ins") == 0) {
+		return ALT_INSERT;
+}
+	if (strcasecmp(keystring, "M-Del") == 0) {
+		return ALT_DELETE;
+}
+	return -1;
+}
+
+#ifdef ENABLE_NANORC
+static int keycode_from_shifted_meta_string(const char *keystring)
+{
+	int keychar;
+
+	if (strlen(keystring) != 6 || strncasecmp(keystring, "Sh-M-", 5) != 0) {
+		return -1;
+}
+
+	keychar = (unsigned char)keystring[5];
+	if (keychar >= 'a' && keychar <= 'z') {
+		keychar -= 'a' - 'A';
+}
+	if (keychar < 'A' || keychar > 'Z') {
+		return -1;
+}
+
+	shifted_metas = TRUE;
+	return keychar;
+}
+#endif
+
+static int keycode_from_function_string(const char *keystring)
+{
+	int fn = atoi(&keystring[1]);
+
+	return (fn < 1 || fn > 24) ? -1 : KEY_F0 + fn;
+}
+
 /* Parse the given keystring and return the corresponding keycode,
  * or return -1 when the string is invalid. */
+#ifdef ENABLE_NANORC
+
+#endif
 int keycode_from_string(const char *keystring)
 {
 	if (keystring[0] == '^') {
-		if (keystring[2] == '\0') {
-			if (keystring[1] == '/' || keystring[1] == '-')
-				return 31;
-			if (keystring[1] <= '_')
-				return keystring[1] - 64;
-			if (keystring[1] == '`')
-				return 0;
-			else
-				return -1;
-		} else if (strcasecmp(keystring, "^Space") == 0)
-			return 0;
-		else
-			return -1;
-	} else if (keystring[0] == 'M') {
-		if (keystring[1] == '-' && keystring[3] == '\0') {
-			if ('A' <= keystring[2] && keystring[2] <= 'Z')
-				return (keystring[2] | 0x20);
-			else
-				return keystring[2];
-		}
-		if (strcasecmp(keystring, "M-Space") == 0)
-			return ' ';
-		else if (strcasecmp(keystring, "M-Left") == 0)
-			return ALT_LEFT;
-		else if (strcasecmp(keystring, "M-Right") == 0)
-			return ALT_RIGHT;
-		else if (strcasecmp(keystring, "M-Up") == 0)
-			return ALT_UP;
-		else if (strcasecmp(keystring, "M-Down") == 0)
-			return ALT_DOWN;
-		else if (strcasecmp(keystring, "M-Ins") == 0)
-			return ALT_INSERT;
-		else if (strcasecmp(keystring, "M-Del") == 0)
-			return ALT_DELETE;
-		else
-			return -1;
+		return keycode_from_control_string(keystring);
+}
+	if (keystring[0] == 'M') {
+		return keycode_from_meta_string(keystring);
+}
 #ifdef ENABLE_NANORC
-	} else if (strncasecmp(keystring, "Sh-M-", 5) == 0 && 'a' <= (keystring[5] | 0x20) &&
-			   (keystring[5] | 0x20) <= 'z' && keystring[6] == '\0') {
-		shifted_metas = TRUE;
-		return (keystring[5] & 0x5F);
+	if (strncasecmp(keystring, "Sh-M-", 5) == 0) {
+		return keycode_from_shifted_meta_string(keystring);
+}
 #endif
-	} else if (keystring[0] == 'F') {
-		int fn = atoi(&keystring[1]);
-		if (fn < 1 || fn > 24)
-			return -1;
-		return KEY_F0 + fn;
-	} else if (strcasecmp(keystring, "Ins") == 0)
+	if (keystring[0] == 'F') {
+		return keycode_from_function_string(keystring);
+}
+	if (strcasecmp(keystring, "Ins") == 0) {
 		return KEY_IC;
-	else if (strcasecmp(keystring, "Del") == 0)
+}
+	if (strcasecmp(keystring, "Del") == 0) {
 		return KEY_DC;
-	else
-		return -1;
+}
+	return -1;
 }
 
 #if defined(ENABLE_EXTRA) && defined(NCURSES_VERSION_PATCH)
@@ -444,10 +493,11 @@ void add_to_sclist(int menus, const char *scstring, const int keycode, void (*fu
 	keystruct *sc = nmalloc(sizeof(keystruct));
 
 	/* Start the list, or tack on the next item. */
-	if (sclist == NULL)
+	if (sclist == NULL) {
 		sclist = sc;
-	else
+	} else {
 		tailsc->next = sc;
+}
 
 	/* Fill in the data. */
 	sc->menus = menus;
@@ -477,9 +527,11 @@ void add_toggle(const char *scstring, int flag)
  * matches the given function in the given menu. */
 const keystruct *first_sc_for(int menu, void (*function)(void))
 {
-	for (keystruct *sc = sclist; sc != NULL; sc = sc->next)
-		if ((sc->menus & menu) && sc->func == function && sc->keystr[0])
+	for (keystruct *sc = sclist; sc != NULL; sc = sc->next) {
+		if ((sc->menus & menu) && sc->func == function && sc->keystr[0]) {
 			return sc;
+}
+}
 
 	return NULL;
 }
@@ -492,14 +544,16 @@ size_t shown_entries_for(int menu)
 	size_t count = 0;
 
 	while (count < maximum && item) {
-		if (item->menus & menu)
+		if (item->menus & menu) {
 			count++;
+}
 		item = item->next;
 	}
 
 	/* When --saveonexit is not used, widen the grid of the WriteOut menu. */
-	if (menu == MWRITEFILE && item == NULL && first_sc_for(menu, discard_buffer) == NULL)
+	if (menu == MWRITEFILE && item == NULL && first_sc_for(menu, discard_buffer) == NULL) {
 		count--;
+}
 
 	return count;
 }
@@ -509,21 +563,25 @@ size_t shown_entries_for(int menu)
 const keystruct *get_shortcut(const int keycode)
 {
 	/* Plain characters and upper control codes cannot be shortcuts. */
-	if (!meta_key && 0x20 <= keycode && keycode <= 0xFF)
+	if (!meta_key && 0x20 <= keycode && keycode <= 0xFF) {
 		return NULL;
+}
 
 	/* Lower control codes with Meta cannot be shortcuts either. */
-	if (meta_key && keycode < 0x20)
+	if (meta_key && keycode < 0x20) {
 		return NULL;
+}
 
 #ifdef ENABLE_NANORC
-	if (keycode == PLANTED_A_COMMAND)
+	if (keycode == PLANTED_A_COMMAND) {
 		return planted_shortcut;
+}
 #endif
 
 	for (keystruct *sc = sclist; sc != NULL; sc = sc->next) {
-		if ((sc->menus & currmenu) && keycode == sc->keycode)
+		if ((sc->menus & currmenu) && keycode == sc->keycode) {
 			return sc;
+}
 	}
 
 	return NULL;
@@ -534,7 +592,7 @@ functionptrtype func_from_key(const int keycode)
 {
 	const keystruct *sc = get_shortcut(keycode);
 
-	return (sc) ? sc->func : NULL;
+	return sc ? sc->func : NULL;
 }
 
 #if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
@@ -544,10 +602,12 @@ functionptrtype func_from_key(const int keycode)
 functionptrtype interpret(const int keycode)
 {
 	if (!meta_key && keycode < 0x7F) {
-		if (keycode == 'N')
+		if (keycode == 'N') {
 			return do_findprevious;
-		if (keycode == 'n')
+}
+		if (keycode == 'n') {
 			return do_findnext;
+}
 
 		switch (tolower(keycode)) {
 		case 'b':
@@ -590,14 +650,16 @@ void make_classic_bindings(void)
 	add_to_sclist((MMOST | MBROWSER) & ~MFINDINHELP, "^G", 0, do_help);
 	first_old_binding = tailsc;
 	add_to_sclist(MMAIN | MBROWSER | MHELP, "^X", 0, do_exit);
-	if (!ISSET(PRESERVE))
+	if (!ISSET(PRESERVE)) {
 		add_to_sclist(MMAIN, "^S", 0, do_savefile);
+}
 	add_to_sclist(MMAIN, "^O", 0, do_writeout);
 	add_to_sclist(MMAIN, "^R", 0, do_insertfile);
 	add_to_sclist(MMAIN | MBROWSER | MHELP, "^B", 0, do_search_backward);
 	add_to_sclist(MMAIN | MBROWSER | MHELP, "^F", 0, do_search_forward);
-	if (!ISSET(PRESERVE))
+	if (!ISSET(PRESERVE)) {
 		add_to_sclist(MMAIN | MBROWSER | MHELP, "^Q", 0, do_search_backward);
+}
 	add_to_sclist(MMAIN | MBROWSER | MHELP, "^W", 0, do_search_forward);
 	add_to_sclist(MMOST, "^A", 0, do_home);
 	add_to_sclist(MMOST, "^E", 0, do_end);
@@ -627,7 +689,7 @@ void make_modern_bindings(bool putathead)
 #ifdef HAVE_TERM_H
 	/* If Backspace is not ^H, then ^H can be used for Help. */
 	const char *bsp_string = tgetstr("kb", NULL);
-	bool hokay = bsp_string && *bsp_string != 0x08;
+	bool hokay = (bsp_string && *bsp_string != 0x08) != 0;
 #else
 	bool hokay = FALSE;
 #endif
@@ -867,19 +929,20 @@ void shortcut_init(void)
 #ifdef ENABLE_JUSTIFY
 	/* In restricted mode, replace Insert with Justify, when possible;
 	 * otherwise, show Insert anyway, to keep the help items paired. */
-	if (!ISSET(RESTRICTED))
+	if (!ISSET(RESTRICTED)) {
 #endif
 		add_to_funcs(do_insertfile, MMAIN, N_("Read File"), WHENHELP(readfile_gist), BLANKAFTER);
 #ifdef ENABLE_JUSTIFY
-	else
+	} else {
 		add_to_funcs(do_justify, MMAIN, N_("Justify"), WHENHELP(justify_gist), BLANKAFTER);
+}
 #endif
 
 #ifdef ENABLE_HELP
 	/* The description ("x") and blank_after (0) are irrelevant,
 	 * because the help viewer does not have a help text. */
-	add_to_funcs(full_refresh, MHELP, N_("Refresh"), "x", 0);
-	add_to_funcs(do_exit, MHELP, close_tag, "x", 0);
+	add_to_funcs(full_refresh, MHELP, N_("Refresh"), "x", false);
+	add_to_funcs(do_exit, MHELP, close_tag, "x", false);
 #endif
 
 	add_to_funcs(do_search_forward, MMAIN | MHELP, N_("Where Is"), WHENHELP(whereis_gist), TOGETHER);
@@ -1122,8 +1185,9 @@ void shortcut_init(void)
 #endif
 #ifndef NANO_TINY
 	/* Although not allowed in restricted mode, keep execution rebindable. */
-	if (ISSET(RESTRICTED))
+	if (ISSET(RESTRICTED)) {
 		add_to_funcs(do_execute, MMAIN, N_("Execute"), WHENHELP(execute_gist), TOGETHER);
+}
 
 	add_to_funcs(do_suspend, MMAIN, N_("Suspend"), WHENHELP(suspend_gist), TOGETHER);
 #endif
@@ -1140,9 +1204,10 @@ void shortcut_init(void)
 
 #ifdef ENABLE_MULTIBUFFER
 	/* Include the new-buffer toggle only when it can actually be used. */
-	if (!ISSET(RESTRICTED) && !ISSET(VIEW_MODE))
+	if (!ISSET(RESTRICTED) && !ISSET(VIEW_MODE)) {
 		add_to_funcs(flip_newbuffer, MINSERTFILE | MEXECUTE, N_("New Buffer"), WHENHELP(newbuffer_gist),
 					 TOGETHER);
+}
 #endif
 #ifndef NANO_TINY
 	add_to_funcs(flip_pipe, MEXECUTE, N_("Pipe Text"), WHENHELP(pipe_gist), BLANKAFTER);
@@ -1180,8 +1245,9 @@ void shortcut_init(void)
 	add_to_funcs(flip_convert, MINSERTFILE, N_("No Conversion"), WHENHELP(convert_gist), BLANKAFTER);
 
 	/* Command execution is only available when not in restricted mode. */
-	if (!ISSET(RESTRICTED) && !ISSET(VIEW_MODE))
+	if (!ISSET(RESTRICTED) && !ISSET(VIEW_MODE)) {
 		add_to_funcs(flip_execute, MINSERTFILE, N_("Execute Command"), WHENHELP(execute_gist), BLANKAFTER);
+}
 
 	add_to_funcs(cut_till_eof, MEXECUTE, N_("Cut Till End"), WHENHELP(cuttilleof_gist), BLANKAFTER);
 
@@ -1192,10 +1258,11 @@ void shortcut_init(void)
 
 #ifdef ENABLE_BROWSER
 	/* The file browser is only available when not in restricted mode. */
-	if (!ISSET(RESTRICTED))
+	if (!ISSET(RESTRICTED)) {
 		add_to_funcs(to_files, MWRITEFILE | MINSERTFILE,
 					 /* TRANSLATORS: This invokes the file browser. */
 					 N_("Browse"), WHENHELP(tofiles_gist), BLANKAFTER);
+}
 
 	add_to_funcs(do_page_up, MBROWSER, N_("Prev Page"), WHENHELP(prevpage_gist), TOGETHER);
 	add_to_funcs(do_page_down, MBROWSER, N_("Next Page"), WHENHELP(nextpage_gist), TOGETHER);
@@ -1226,10 +1293,11 @@ void shortcut_init(void)
 #endif
 
 	/* Link key combos to functions in certain menus. */
-	if (ISSET(MODERN_BINDINGS))
+	if (ISSET(MODERN_BINDINGS)) {
 		make_modern_bindings(FALSE);
-	else
+	} else {
 		make_classic_bindings();
+}
 	add_to_sclist(MMOST | MBROWSER, "^M", '\r', do_enter);
 	add_to_sclist(MMOST, "^I", '\t', do_tab);
 	add_to_sclist(MMOST, "Bsp", KEY_BACKSPACE, do_backspace);
@@ -1461,8 +1529,9 @@ void shortcut_init(void)
 	add_to_sclist(MBROWSER | MHELP, "Sh-Del", SHIFT_DELETE, do_page_up);
 	add_to_sclist(MBROWSER | MHELP, "Space", 0x20, do_page_down);
 #endif
-	if (!ISSET(PRESERVE))
+	if (!ISSET(PRESERVE)) {
 		add_to_sclist(MWRITEFILE, "^Q", 0, discard_buffer);
+}
 #ifndef NANO_TINY
 	add_to_sclist(MWRITEFILE, "M-D", 0, dos_format);
 	/* Only when not in restricted mode, allow making backups,
@@ -1484,8 +1553,9 @@ void shortcut_init(void)
 	}
 #endif
 #if defined(ENABLE_SPELLER) && !defined(NANO_TINY)
-	if (!ISSET(PRESERVE))
+	if (!ISSET(PRESERVE)) {
 		add_to_sclist(MEXECUTE, "^S", 0, do_spell);
+}
 	add_to_sclist(MEXECUTE, "^T", 0, do_spell);
 #endif
 #ifdef ENABLE_LINTER
@@ -1500,8 +1570,9 @@ void shortcut_init(void)
 #endif
 #ifdef ENABLE_BROWSER
 	/* Only when not in restricted mode, allow entering the file browser. */
-	if (!ISSET(RESTRICTED))
+	if (!ISSET(RESTRICTED)) {
 		add_to_sclist(MWRITEFILE | MINSERTFILE, "^T", 0, to_files);
+}
 	/* Allow exiting the file browser with the same key as used for entry. */
 	add_to_sclist(MBROWSER, "^T", 0, do_exit);
 #endif

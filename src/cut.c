@@ -40,25 +40,28 @@ void expunge(undo_type action)
 		/* If the type of action changed or the cursor moved to a different
 		 * line, create a new undo item, otherwise update the existing item. */
 		if (action != openfile->last_action ||
-			openfile->current->lineno != openfile->current_undo->head_lineno)
+			openfile->current->lineno != openfile->current_undo->head_lineno) {
 			add_undo(action, NULL);
-		else
+		} else {
 			update_undo(action);
+}
 #endif
 		/* Move the remainder of the line "in", over the current character. */
 		memmove(&openfile->current->data[openfile->current_x],
 				&openfile->current->data[openfile->current_x + charlen], line_len - charlen + 1);
 #ifndef NANO_TINY
 		/* When softwrapping, a changed number of chunks requires a refresh. */
-		if (ISSET(SOFTWRAP) && extra_chunks_in(openfile->current) != old_amount)
+		if (ISSET(SOFTWRAP) && extra_chunks_in(openfile->current) != old_amount) {
 			refresh_needed = TRUE;
 		/* When panning, and we have come near edge of the viewport... */
-		else if (united_sidescroll && openfile->placewewant < openfile->brink + CUSHION)
+		} else if (united_sidescroll && openfile->placewewant < openfile->brink + CUSHION) {
 			refresh_needed = TRUE;
+}
 
 		/* Adjust the mark if it is after the cursor on the current line. */
-		if (openfile->mark == openfile->current && openfile->mark_x > openfile->current_x)
+		if (openfile->mark == openfile->current && openfile->mark_x > openfile->current_x) {
 			openfile->mark_x -= charlen;
+}
 #endif
 		/* Otherwise, when not at end of buffer, join this line with the next. */
 	} else if (openfile->current != openfile->filebot) {
@@ -67,8 +70,9 @@ void expunge(undo_type action)
 		/* If there is a magic line, and we're before it: don't eat it. */
 		if (joining == openfile->filebot && openfile->current_x != 0 && !ISSET(NO_NEWLINES)) {
 #ifndef NANO_TINY
-			if (action == BACK)
+			if (action == BACK) {
 				add_undo(BACK, NULL);
+}
 #endif
 			return;
 		}
@@ -94,16 +98,20 @@ void expunge(undo_type action)
 		/* Two lines were joined, so do a renumbering and refresh the screen. */
 		renumber_from(openfile->current);
 		refresh_needed = TRUE;
-	} else
+	} else { {
 		/* We're at the end-of-file: nothing to do. */
 		return;
+}
+}
 
 #ifdef ENABLE_COLOR
-	if (!refresh_needed)
+	if (!refresh_needed) {
 		check_the_multis(openfile->current);
+}
 #endif
-	if (!refresh_needed)
+	if (!refresh_needed) {
 		update_line(openfile->current, openfile->current_x);
+}
 
 	/* Adjust the file size, and remember it for a possible redo. */
 	openfile->totsize--;
@@ -118,16 +126,17 @@ void expunge(undo_type action)
 void do_delete(void)
 {
 #ifndef NANO_TINY
-	if (openfile->mark && ISSET(LET_THEM_ZAP))
+	if (openfile->mark && ISSET(LET_THEM_ZAP)) { {
 		zap_text();
-	else
+	} } else
 #endif
 	{
 		expunge(DEL);
 #ifdef ENABLE_UTF8
 		while (openfile->current->data[openfile->current_x] &&
-			   is_zerowidth(openfile->current->data + openfile->current_x))
+			   is_zerowidth(openfile->current->data + openfile->current_x)) {
 			expunge(DEL);
+}
 #endif
 	}
 }
@@ -140,9 +149,9 @@ void do_backspace(void)
 	static bool give_a_hint = TRUE;
 
 #ifndef NANO_TINY
-	if (openfile->mark && ISSET(LET_THEM_ZAP))
+	if (openfile->mark && ISSET(LET_THEM_ZAP)) { {
 		zap_text();
-	else
+	} } else
 #endif
 		if (openfile->current_x > 0) {
 		openfile->current_x = step_left(openfile->current->data, openfile->current_x);
@@ -150,8 +159,10 @@ void do_backspace(void)
 	} else if (openfile->current != openfile->filetop) {
 		do_left();
 		expunge(BACK);
-	} else if (give_a_hint && !ISSET(NO_HELP))
+	} else if (give_a_hint && !ISSET(NO_HELP)) { {
 		statusbar(_("^F = Ctrl+F    M-F = Alt+F"));
+}
+}
 
 	give_a_hint = FALSE;
 }
@@ -161,7 +172,7 @@ void do_backspace(void)
  * (when test_cliff is TRUE) when the magic line would be cut. */
 bool is_cuttable(bool test_cliff)
 {
-	size_t from = (test_cliff) ? openfile->current_x : 0;
+	size_t from = test_cliff ? openfile->current_x : 0;
 
 	if ((openfile->current->next == NULL && openfile->current->data[from] == '\0'
 #ifndef NANO_TINY
@@ -176,8 +187,10 @@ bool is_cuttable(bool test_cliff)
 		openfile->mark = NULL;
 #endif
 		return FALSE;
-	} else
+	}  { {
 		return TRUE;
+}
+}
 }
 
 #ifndef NANO_TINY
@@ -203,8 +216,10 @@ void chop_word(bool forward)
 			if (was_x > 0) {
 				openfile->current = was_current;
 				openfile->current_x = 0;
-			} else
+			} else { {
 				openfile->current_x = strlen(openfile->current->data);
+}
+}
 		}
 	} else {
 		do_next_word(ISSET(AFTER_ENDS));
@@ -235,10 +250,11 @@ void chop_word(bool forward)
 /* Delete a word leftward. */
 void chop_previous_word(void)
 {
-	if (openfile->current->prev == NULL && openfile->current_x == 0)
+	if (openfile->current->prev == NULL && openfile->current_x == 0) {
 		statusbar(_("Nothing was cut"));
-	else
+	} else {
 		chop_word(BACKWARD);
+}
 }
 
 /* Delete a word rightward. */
@@ -246,30 +262,35 @@ void chop_next_word(void)
 {
 	openfile->mark = NULL;
 
-	if (is_cuttable(TRUE))
+	if (is_cuttable(TRUE)) {
 		chop_word(FORWARD);
+}
 }
 #endif /* !NANO_TINY */
 
 /* Excise the text between the given two points and add it to the cutbuffer. */
 void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_x)
 {
-	linestruct *taken, *last;
+	linestruct *taken;
+	linestruct *last;
 	bool edittop_inside =
-		(openfile->edittop->lineno >= top->lineno && openfile->edittop->lineno <= bot->lineno);
+		(openfile->edittop->lineno >= top->lineno && openfile->edittop->lineno <= bot->lineno) != 0;
 #ifndef NANO_TINY
 	bool same_line = (openfile->mark == top);
 	bool post_marked =
-		(openfile->mark && (openfile->mark->lineno > top->lineno || (same_line && openfile->mark_x > top_x)));
+		(openfile->mark && (openfile->mark->lineno > top->lineno || (same_line && openfile->mark_x > top_x))) != 0;
 	static bool inherited_anchor = FALSE;
 	bool had_anchor = top->has_anchor;
 
-	if (top == bot && top_x == bot_x)
+	if (top == bot && top_x == bot_x) {
 		return;
+}
 
-	if (top != bot)
-		for (linestruct *line = top->next; line != bot->next; line = line->next)
+	if (top != bot) {
+		for (linestruct *line = top->next; line != bot->next; line = line->next) {
 			had_anchor |= line->has_anchor;
+}
+}
 #endif
 
 	if (top == bot) {
@@ -289,10 +310,11 @@ void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_
 		last->next = NULL;
 
 		bot->prev = top->prev;
-		if (top->prev)
+		if (top->prev) {
 			top->prev->next = bot;
-		else
+		} else {
 			openfile->filetop = bot;
+}
 
 		openfile->current = bot;
 	} else {
@@ -302,8 +324,9 @@ void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_
 		top->next->prev = taken;
 
 		top->next = bot->next;
-		if (bot->next)
+		if (bot->next) {
 			bot->next->prev = top;
+}
 
 		top->data = nrealloc(top->data, top_x + strlen(bot->data + bot_x) + 1);
 		strcpy(top->data + top_x, bot->data + bot_x);
@@ -330,7 +353,7 @@ void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_
 		cutbottom->data = nrealloc(cutbottom->data, strlen(cutbottom->data) + strlen(taken->data) + 1);
 		strcat(cutbottom->data, taken->data);
 #ifndef NANO_TINY
-		cutbottom->has_anchor = taken->has_anchor && !inherited_anchor;
+		cutbottom->has_anchor = ((taken->has_anchor && !inherited_anchor) != 0);
 		inherited_anchor |= taken->has_anchor;
 #endif
 		cutbottom->next = taken->next;
@@ -347,23 +370,28 @@ void extract_segment(linestruct *top, size_t top_x, linestruct *bot, size_t bot_
 #ifndef NANO_TINY
 	openfile->current->has_anchor = had_anchor;
 
-	if (post_marked || same_line)
+	if (post_marked || same_line) {
 		openfile->mark = openfile->current;
-	if (post_marked)
+}
+	if (post_marked) {
 		openfile->mark_x = openfile->current_x;
+}
 #endif
-	if (openfile->filebot == bot)
+	if (openfile->filebot == bot) {
 		openfile->filebot = openfile->current;
+}
 
 	renumber_from(openfile->current);
 
 	/* When the beginning of the viewport was inside the excision, adjust. */
-	if (edittop_inside)
+	if (edittop_inside) {
 		adjust_viewport(STATIONARY);
+}
 
 	/* If the text doesn't end with a newline, and it should, add one. */
-	if (!ISSET(NO_NEWLINES) && openfile->filebot->data[0])
+	if (!ISSET(NO_NEWLINES) && openfile->filebot->data[0]) {
 		new_magicline();
+}
 }
 
 /* Meld the buffer that starts at topline into the current file buffer
@@ -376,18 +404,20 @@ void ingraft_buffer(linestruct *topline)
 	size_t xpos = openfile->current_x;
 	char *tailtext = copy_of(line->data + xpos);
 #ifndef NANO_TINY
-	bool mark_follows = (openfile->mark == line && !mark_is_before_cursor());
+	bool mark_follows = (openfile->mark == line && !mark_is_before_cursor()) != 0;
 #endif
 	linestruct *botline = topline;
 
-	while (botline->next)
+	while (botline->next) {
 		botline = botline->next;
+}
 
 	/* Add the size of the text to be grafted to the buffer size. */
 	openfile->totsize += number_of_characters_in(topline, botline);
 
-	if (topline != botline)
+	if (topline != botline) {
 		length = xpos;
+}
 
 	if (extralen > 0) {
 		/* Insert the text of topline at the current cursor position. */
@@ -401,10 +431,11 @@ void ingraft_buffer(linestruct *topline)
 
 		/* Hook the rest of the grafted lines in after the current one. */
 		botline->next = line->next;
-		if (line->next)
+		if (line->next) {
 			line->next->prev = botline;
-		else
+		} else {
 			openfile->filebot = botline;
+}
 		line->next = topline->next;
 		line->next->prev = line;
 
@@ -417,16 +448,20 @@ void ingraft_buffer(linestruct *topline)
 		/* Put the cursor at the end of the grafted text. */
 		openfile->current = botline;
 		openfile->current_x = length;
-	} else
+	} else { {
 		openfile->current_x += extralen;
+}
+}
 
 #ifndef NANO_TINY
 	/* When needed, update the mark's pointer and position. */
 	if (mark_follows && topline != botline) {
 		openfile->mark = botline;
 		openfile->mark_x += length - xpos;
-	} else if (mark_follows)
+	} else if (mark_follows) { {
 		openfile->mark_x += extralen;
+}
+}
 #endif
 
 	delete_node(topline);
@@ -435,8 +470,9 @@ void ingraft_buffer(linestruct *topline)
 	renumber_from(line);
 
 	/* If the text doesn't end with a newline, and it should, add one. */
-	if (!ISSET(NO_NEWLINES) && openfile->filebot->data[0])
+	if (!ISSET(NO_NEWLINES) && openfile->filebot->data[0]) {
 		new_magicline();
+}
 }
 
 /* Meld a copy of the given buffer into the current file buffer. */
@@ -450,10 +486,11 @@ void copy_from_buffer(linestruct *somebuffer)
 	ingraft_buffer(the_copy);
 
 #ifdef ENABLE_COLOR
-	if (openfile->current->lineno > threshold || ISSET(SOFTWRAP))
+	if (openfile->current->lineno > threshold || ISSET(SOFTWRAP)) {
 		recook = TRUE;
-	else
+	} else {
 		perturbed = TRUE;
+}
 #endif
 }
 
@@ -461,8 +498,10 @@ void copy_from_buffer(linestruct *somebuffer)
 /* Move all marked text from the current buffer into the cutbuffer. */
 void cut_marked_region(void)
 {
-	linestruct *top, *bot;
-	size_t top_x, bot_x;
+	linestruct *top;
+	linestruct *bot;
+	size_t top_x;
+	size_t bot_x;
 
 	get_region(&top, &top_x, &bot, &bot_x);
 
@@ -492,19 +531,19 @@ void do_snip(bool marked, bool until_eof, bool append)
 
 #ifndef NANO_TINY
 	/* Now move the relevant piece of text into the cutbuffer. */
-	if (until_eof)
+	if (until_eof) { {
 		extract_segment(openfile->current, openfile->current_x, openfile->filebot,
 						strlen(openfile->filebot->data));
-	else if (openfile->mark) {
+	} } else if (openfile->mark) {
 		cut_marked_region();
 		openfile->mark = NULL;
 	} else if (ISSET(CUT_FROM_CURSOR)) {
 		/* When not at the end of a line, move the rest of this line into
 		 * the cutbuffer.  Otherwise, when not at the end of the buffer,
 		 * move just the "line separator" into the cutbuffer. */
-		if (line->data[openfile->current_x])
+		if (line->data[openfile->current_x]) { {
 			extract_segment(line, openfile->current_x, line, strlen(line->data));
-		else if (openfile->current != openfile->filebot) {
+		} } else if (openfile->current != openfile->filebot) {
 			extract_segment(line, openfile->current_x, line->next, 0);
 			openfile->placewewant = xplustabs();
 		}
@@ -513,16 +552,17 @@ void do_snip(bool marked, bool until_eof, bool append)
 	{
 		/* When not at end-of-buffer, move one full line into the cutbuffer;
 		 * otherwise, move all text until end-of-line into the cutbuffer. */
-		if (openfile->current != openfile->filebot)
+		if (openfile->current != openfile->filebot) {
 			extract_segment(line, 0, line->next, 0);
-		else
+		} else {
 			extract_segment(line, 0, line, strlen(line->data));
+}
 
 		openfile->placewewant = 0;
 	}
 
 	/* After a line operation, future ones should add to the cutbuffer. */
-	keep_cutbuffer = !marked && !until_eof;
+	keep_cutbuffer = ((!marked && !until_eof) != 0);
 
 	set_modified();
 	refresh_needed = TRUE;
@@ -535,8 +575,9 @@ void do_snip(bool marked, bool until_eof, bool append)
 void cut_text(void)
 {
 #ifndef NANO_TINY
-	if (!is_cuttable(ISSET(CUT_FROM_CURSOR) && openfile->mark == NULL))
+	if (!is_cuttable(ISSET(CUT_FROM_CURSOR) && openfile->mark == NULL)) {
 		return;
+}
 
 	/* Only add a new undo item when the current item is not a CUT or when
 	 * the current cut is not contiguous with the previous cutting. */
@@ -580,13 +621,15 @@ void zap_text(void)
 	/* Remember the current cutbuffer so it can be restored after the zap. */
 	linestruct *was_cutbuffer = cutbuffer;
 
-	if (!is_cuttable(ISSET(CUT_FROM_CURSOR) && openfile->mark == NULL))
+	if (!is_cuttable(ISSET(CUT_FROM_CURSOR) && openfile->mark == NULL)) {
 		return;
+}
 
 	/* Add a new undo item only when the current item is not a ZAP or when
 	 * the current zap is not contiguous with the previous zapping. */
-	if (openfile->last_action != ZAP || !keep_cutbuffer)
+	if (openfile->last_action != ZAP || !keep_cutbuffer) {
 		add_undo(ZAP, NULL);
+}
 
 	/* Use the cutbuffer from the ZAP undo item, so the cut can be undone. */
 	cutbuffer = openfile->current_undo->cutbuffer;
@@ -602,9 +645,13 @@ void zap_text(void)
 /* Make a copy of the marked region, putting it in the cutbuffer. */
 void copy_marked_region(void)
 {
-	linestruct *topline, *botline, *afterline;
-	char *was_datastart, saved_byte;
-	size_t top_x, bot_x;
+	linestruct *topline;
+	linestruct *botline;
+	linestruct *afterline;
+	char *was_datastart;
+	char saved_byte;
+	size_t top_x;
+	size_t bot_x;
 
 	get_region(&topline, &top_x, &botline, &bot_x);
 
@@ -641,14 +688,15 @@ void copy_marked_region(void)
 void copy_text(void)
 {
 	bool at_eol = (openfile->current->data[openfile->current_x] == '\0');
-	bool sans_newline = (ISSET(NO_NEWLINES) && openfile->current->next == NULL);
+	bool sans_newline = (ISSET(NO_NEWLINES) && openfile->current->next == NULL) != 0;
 	size_t from_x = (ISSET(CUT_FROM_CURSOR)) ? openfile->current_x : 0;
 	linestruct *was_current = openfile->current;
 	linestruct *addition;
 
 #ifndef NANO_TINY
-	if (openfile->mark || openfile->last_action != COPY)
+	if (openfile->mark || openfile->last_action != COPY) {
 		keep_cutbuffer = FALSE;
+}
 #endif
 
 	if (!keep_cutbuffer) {
@@ -675,8 +723,9 @@ void copy_text(void)
 	addition = make_new_node(NULL);
 	addition->data = copy_of(openfile->current->data + from_x);
 
-	if (ISSET(CUT_FROM_CURSOR))
-		sans_newline = !at_eol;
+	if (ISSET(CUT_FROM_CURSOR)) {
+		sans_newline = ((!at_eol) != 0);
+}
 
 	/* Create the cutbuffer OR add to it, depending on the mode, the position
 	 * of the cursor, and whether or not the cutbuffer is currently empty. */
@@ -708,8 +757,10 @@ void copy_text(void)
 	if ((!ISSET(CUT_FROM_CURSOR) || at_eol) && openfile->current->next) {
 		openfile->current = openfile->current->next;
 		openfile->current_x = 0;
-	} else
+	} else { {
 		openfile->current_x = strlen(openfile->current->data);
+}
+}
 
 	edit_redraw(was_current, FLOWING);
 
@@ -740,8 +791,9 @@ void paste_text(void)
 #ifndef NANO_TINY
 	add_undo(PASTE, NULL);
 
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		was_leftedge = leftedge_for(xplustabs(), openfile->current);
+}
 #endif
 
 	/* Add a copy of the text in the cutbuffer to the current buffer
@@ -750,8 +802,9 @@ void paste_text(void)
 
 #ifndef NANO_TINY
 	/* Wipe any anchors in the pasted text, so that they don't proliferate. */
-	for (linestruct *line = was_current; line != openfile->current->next; line = line->next)
+	for (linestruct *line = was_current; line != openfile->current->next; line = line->next) {
 		line->has_anchor = FALSE;
+}
 
 	was_current->has_anchor = had_anchor;
 
@@ -765,11 +818,12 @@ void paste_text(void)
 #endif
 
 	/* If we pasted less than a screenful, don't center the cursor. */
-	if (less_than_a_screenful(was_lineno, was_leftedge))
+	if (less_than_a_screenful(was_lineno, was_leftedge)) {
 		focusing = FALSE;
 #ifdef ENABLE_COLOR
-	else
+	} else {
 		precalc_multicolorinfo();
+}
 #endif
 
 	/* Set the desired x position to where the pasted text ends. */

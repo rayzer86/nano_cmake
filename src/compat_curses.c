@@ -1,13 +1,14 @@
 #include "lua_bridge.h"
+#include <asm-generic/errno-base.h>
 #define TB_IMPL
 #include "prototypes.h"
-#include <sys/ioctl.h>
-#include <unistd.h>
+#include <signal.h>
 #include <stdio.h>
-#include <time.h>
 #include <stdlib.h>
 #include <string.h>
-#include <signal.h>
+#include <sys/ioctl.h>
+#include <time.h>
+#include <unistd.h>
 
 static void (*tb_orig_sigwinch)(int) = NULL;
 static int input_timeout_ms = -1;
@@ -39,21 +40,23 @@ static const uint32_t base16[16] = {
 		0x0C0C0C, 0xC50F1F, 0x13A10E, 0xC19C00,
 		0x3B78FF, 0x881798, 0x3A96DD, 0xCCCCCC,
 		0x767676, 0xE74856, 0x16C60C, 0xF9F1A5,
-		0x619CFF, 0xB4009E, 0x61D6D6, 0xF2F2F2
+		0x619CFF, 0xB4009E, 0x61D6D6, 0xF2F2F2,
 	};
 	
-	if (idx < 0)
+	if (idx < 0) {
 		return 0;
-	if (idx < 16)
+}
+	if (idx < 16) {
 		return base16[idx];
+}
 	if (idx < 232) {
 		int c = idx - 16;
-		int r = (c / 36) ? ((c / 36) * 40 + 55) : 0;
-		int g = ((c / 6) % 6) ? (((c / 6) % 6) * 40 + 55) : 0;
-		int b = (c % 6) ? ((c % 6) * 40 + 55) : 0;
+		int r = (c / 36) ? (((c / 36) * 40) + 55) : 0;
+		int g = ((c / 6) % 6) ? ((((c / 6) % 6) * 40) + 55) : 0;
+		int b = (c % 6) ? (((c % 6) * 40) + 55) : 0;
 		return (uint32_t)((r << 16) | (g << 8) | b);
 	}
-	int gray = (idx - 232) * 10 + 8;
+	int gray = ((idx - 232) * 10) + 8;
 	return (uint32_t)((gray << 16) | (gray << 8) | gray);
 }
 
@@ -64,10 +67,12 @@ static int unget_count = 0;
 
 static uintattr_t map_color(uint32_t c)
 {
-	if (c == 0xFFFFFFFFU)
+	if (c == 0xFFFFFFFFU) {
 		return TB_DEFAULT;
-	if (c & RGB_FLAG)
+}
+	if (c & RGB_FLAG) {
 		return (uintattr_t)(c & 0x00FFFFFFU);
+}
 	return (uintattr_t)xterm256_to_rgb((int)c);
 }
 
@@ -78,8 +83,9 @@ static void apply_win_attrs(WINDOW *win, uintattr_t *out_fg, uintattr_t *out_bg)
 	uint32_t raw_bg = (pair > 0 && pair < 512) ? color_pairs[pair].bg : 0xFFFFFFFFU;
 
 	/* Klassiskt curses-beteende: A_BOLD gör basfärgerna 0..7 ljusare (8..15) */
-	if ((win->attrs & A_BOLD) && raw_fg < 8)
+	if ((win->attrs & A_BOLD) && raw_fg < 8) {
 		raw_fg += 8;
+}
 
 	uintattr_t fg = map_color(raw_fg);
 	uintattr_t bg = map_color(raw_bg);
@@ -89,12 +95,15 @@ static void apply_win_attrs(WINDOW *win, uintattr_t *out_fg, uintattr_t *out_bg)
 		fg = (bg == TB_DEFAULT) ? 0x0C0C0C : bg;
 		bg = (tmp == TB_DEFAULT) ? 0xCCCCCC : tmp;
 	}
-	if (win->attrs & A_BOLD)
+	if (win->attrs & A_BOLD) {
 		fg |= TB_BOLD;
-	if (win->attrs & A_UNDERLINE)
+}
+	if (win->attrs & A_UNDERLINE) {
 		fg |= TB_UNDERLINE;
-	if (win->attrs & A_ITALIC)
+}
+	if (win->attrs & A_ITALIC) {
 		fg |= TB_ITALIC;
+}
 
 	*out_fg = fg;
 	*out_bg = bg;
@@ -102,8 +111,9 @@ static void apply_win_attrs(WINDOW *win, uintattr_t *out_fg, uintattr_t *out_bg)
 
 WINDOW *initscr(void)
 {
-	if (tb_init() != TB_OK)
+	if (tb_init() != TB_OK) {
 		return NULL;
+}
 	struct sigaction sa_tb;
 	if (sigaction(SIGWINCH, NULL, &sa_tb) == 0 && sa_tb.sa_handler != SIG_DFL &&
 		sa_tb.sa_handler != SIG_IGN) {
@@ -136,8 +146,9 @@ bool isendwin(void) { return (stdscr == NULL); }
 WINDOW *newwin(int nlines, int ncols, int begin_y, int begin_x)
 {
 	WINDOW *w = calloc(1, sizeof(WINDOW));
-	if (!w)
+	if (!w) {
 		return NULL;
+}
 	w->beg_y = begin_y;
 	w->beg_x = begin_x;
 	w->max_y = nlines;
@@ -154,8 +165,9 @@ WINDOW *newwin(int nlines, int ncols, int begin_y, int begin_x)
 
 int delwin(WINDOW *win)
 {
-	if (win && win != stdscr)
+	if (win && win != stdscr) {
 		free(win);
+}
 	return OK;
 }
 static bool in_render_hook = false;
@@ -176,8 +188,9 @@ int wrefresh(WINDOW *win)
 	if (win) {
 		last_cur_x = win->beg_x + win->cur_x;
 		last_cur_y = win->beg_y + win->cur_y;
-		if (cursor_visible)
+		if (cursor_visible) {
 			tb_set_cursor(last_cur_x, last_cur_y);
+}
 	}
 	run_lua_render_hook();
 	tb_present();
@@ -189,8 +202,9 @@ int wnoutrefresh(WINDOW *win)
 	if (win) {
 		last_cur_x = win->beg_x + win->cur_x;
 		last_cur_y = win->beg_y + win->cur_y;
-		if (cursor_visible)
+		if (cursor_visible) {
 			tb_set_cursor(last_cur_x, last_cur_y);
+}
 	}
 	return OK;
 }
@@ -198,8 +212,9 @@ int wnoutrefresh(WINDOW *win)
 void compat_handle_resize(void)
 {
 	/* Kör termbox2:s interna SIGWINCH-handler så att global.back/front allokeras om till ny storlek */
-	if (tb_orig_sigwinch)
+	if (tb_orig_sigwinch) {
 		tb_orig_sigwinch(SIGWINCH);
+}
 
 	struct tb_event ev;
 	while (tb_peek_event(&ev, 0) == TB_OK) {
@@ -243,8 +258,9 @@ int wredrawln(WINDOW *win, int beg_line, int num_lines)
 int clearok(WINDOW *win, bool bf)
 {
 	(void)win;
-	if (bf)
+	if (bf) {
 		tb_clear();
+}
 	return OK;
 }
 
@@ -262,22 +278,26 @@ int curs_set(int visibility)
 
 int wmove(WINDOW *win, int y, int x)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	win->cur_y = y;
 	win->cur_x = x;
 	last_cur_x = win->beg_x + x;
 	last_cur_y = win->beg_y + y;
-	if (cursor_visible)
+	if (cursor_visible) {
 		tb_set_cursor(last_cur_x, last_cur_y);
+}
 	return OK;
 }
 
 int werase(WINDOW *win)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
-	uintattr_t fg, bg;
+}
+	uintattr_t fg;
+	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
 
 	for (int r = 0; r < win->max_y; r++) {
@@ -294,9 +314,11 @@ int wclear(WINDOW *win) { return werase(win); }
 
 int wclrtoeol(WINDOW *win)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
-	uintattr_t fg, bg;
+}
+	uintattr_t fg;
+	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
 
 	for (int c = win->cur_x; c < win->max_x; c++) {
@@ -307,10 +329,12 @@ int wclrtoeol(WINDOW *win)
 
 int wclrtobot(WINDOW *win)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	wclrtoeol(win);
-	uintattr_t fg, bg;
+	uintattr_t fg;
+	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
 
 	for (int r = win->cur_y + 1; r < win->max_y; r++) {
@@ -335,10 +359,12 @@ void getmaxyx_impl(WINDOW *win, int *y, int *x)
 
 int waddch(WINDOW *win, const chtype ch)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	uint32_t uc = (uint32_t)(ch & A_CHARTEXT);
-	uintattr_t fg, bg;
+	uintattr_t fg;
+	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
 
 	if (win->cur_y >= 0 && win->cur_y < win->max_y && win->cur_x >= 0 && win->cur_x < win->max_x) {
@@ -350,25 +376,29 @@ int waddch(WINDOW *win, const chtype ch)
 
 int mvwaddch(WINDOW *win, int y, int x, const chtype ch)
 {
-	if (wmove(win, y, x) == ERR)
+	if (wmove(win, y, x) == ERR) {
 		return ERR;
+}
 	return waddch(win, ch);
 }
 
 int waddnstr(WINDOW *win, const char *str, int n)
 {
-	if (!win || !str)
+	if (!win || !str) {
 		return ERR;
+}
 
-	uintattr_t fg, bg;
+	uintattr_t fg;
+	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
 
 	size_t max_bytes = (n < 0) ? strlen(str) : (size_t)n;
 	size_t offset = 0;
 
 	while (offset < max_bytes && str[offset] != '\0') {
-		if (win->cur_x >= win->max_x || win->cur_y >= win->max_y)
+		if (win->cur_x >= win->max_x || win->cur_y >= win->max_y) {
 			break;
+}
 
 		uint32_t uc = 0;
 		int len = tb_utf8_char_to_unicode(&uc, str + offset);
@@ -377,11 +407,13 @@ int waddnstr(WINDOW *win, const char *str, int n)
 			offset++;
 			continue;
 		}
-		if (offset + (size_t)len > max_bytes)
+		if (offset + (size_t)len > max_bytes) {
 			break;
+}
 
 		int cw = tb_wcwidth(uc);
-		if (cw < 1) cw = 1;
+		if (cw < 1) { cw = 1;
+}
 		if (win->cur_x + cw > win->max_x) {
 			/* Fyll sista kolumnen med blanksteg så termbox2 aldrig skriver '' */
 			tb_set_cell(win->beg_x + win->cur_x, win->beg_y + win->cur_y, ' ', fg, bg);
@@ -400,31 +432,52 @@ int waddstr(WINDOW *win, const char *str) { return waddnstr(win, str, -1); }
 
 int mvwaddnstr(WINDOW *win, int y, int x, const char *str, int n)
 {
-	if (wmove(win, y, x) == ERR)
+	if (wmove(win, y, x) == ERR) {
 		return ERR;
+}
 	return waddnstr(win, str, n);
 }
 
 int mvwaddstr(WINDOW *win, int y, int x, const char *str) { return mvwaddnstr(win, y, x, str, -1); }
+
+static void format_bounded(char *buf, size_t size, const char *fmt, va_list ap)
+{
+	if (size == 0) {
+		return;
+	}
+	char *formatted = NULL;
+	int length = vasprintf(&formatted, fmt, ap);
+	if (length < 0) {
+		buf[0] = '\0';
+		return;
+	}
+	size_t copy_length = (size_t)length < size - 1 ? (size_t)length : size - 1;
+	for (size_t i = 0; i < copy_length; i++) {
+		buf[i] = formatted[i];
+	}
+	buf[copy_length] = '\0';
+	free(formatted);
+}
 
 int wprintw(WINDOW *win, const char *fmt, ...)
 {
 	char buf[2048];
 	va_list ap;
 	va_start(ap, fmt);
-	vsnprintf(buf, sizeof(buf), fmt, ap);
+	format_bounded(buf, sizeof(buf), fmt, ap);
 	va_end(ap);
 	return waddstr(win, buf);
 }
 
 int mvwprintw(WINDOW *win, int y, int x, const char *fmt, ...)
 {
-	if (wmove(win, y, x) == ERR)
+	if (wmove(win, y, x) == ERR) {
 		return ERR;
+}
 	char buf[2048];
 	va_list ap;
 	va_start(ap, fmt);
-	vsnprintf(buf, sizeof(buf), fmt, ap);
+	format_bounded(buf, sizeof(buf), fmt, ap);
 	va_end(ap);
 	return waddstr(win, buf);
 }
@@ -435,8 +488,9 @@ int use_default_colors(void) { return OK; }
 
 int init_pair(short pair, short f, short b)
 {
-	if (pair < 0 || pair >= 512)
+	if (pair < 0 || pair >= 512) {
 		return ERR;
+}
 	color_pairs[pair].fg = (f < 0) ? 0xFFFFFFFFU : (uint32_t)f;
 	color_pairs[pair].bg = (b < 0) ? 0xFFFFFFFFU : (uint32_t)b;
 	return OK;
@@ -444,51 +498,59 @@ int init_pair(short pair, short f, short b)
 
 void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, uint32_t bg_rgb, bool bg_default)
 {
-	if (pair < 0 || pair >= 512)
+	if (pair < 0 || pair >= 512) {
 		return;
+}
 	color_pairs[pair].fg = fg_default ? 0xFFFFFFFFU : (RGB_FLAG | (fg_rgb & 0x00FFFFFFU));
 	color_pairs[pair].bg = bg_default ? 0xFFFFFFFFU : (RGB_FLAG | (bg_rgb & 0x00FFFFFFU));
 }
 
 int pair_content(short pair, short *f, short *b)
 {
-	if (pair < 0 || pair >= 512)
+	if (pair < 0 || pair >= 512) {
 		return ERR;
-	if (f)
+}
+	if (f) {
 		*f = color_pairs[pair].fg;
-	if (b)
+}
+	if (b) {
 		*b = color_pairs[pair].bg;
+}
 	return OK;
 }
 
 int wattron(WINDOW *win, attr_t attrs)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	win->attrs |= attrs;
 	return OK;
 }
 
 int wattroff(WINDOW *win, attr_t attrs)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	win->attrs &= ~attrs;
 	return OK;
 }
 
 int wattrset(WINDOW *win, attr_t attrs)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	win->attrs = attrs;
 	return OK;
 }
 
 int wbkgdset(WINDOW *win, chtype ch)
 {
-	if (!win)
+	if (!win) {
 		return ERR;
+}
 	win->attrs = (ch & A_ATTRIBUTES);
 	return OK;
 }
@@ -519,61 +581,74 @@ int scrollok(WINDOW *win, bool bf)
 	return OK;
 }
 
+static void wscrl_copy_row(WINDOW *win, struct tb_cell *buf, int total_w,
+			  int total_h, int dst_row, int src_row)
+{
+	int dst_y = win->beg_y + dst_row;
+	int src_y = win->beg_y + src_row;
+	if (dst_y < 0 || dst_y >= total_h || src_y < 0 || src_y >= total_h) {
+		return;
+	}
+	for (int c = 0; c < win->max_x; c++) {
+		int x = win->beg_x + c;
+		if (x >= 0 && x < total_w) {
+			buf[(dst_y * total_w) + x] = buf[(src_y * total_w) + x];
+		}
+	}
+}
+
+static void wscrl_clear_row(WINDOW *win, int row, uintattr_t fg, uintattr_t bg)
+{
+	for (int c = 0; c < win->max_x; c++) {
+		tb_set_cell(win->beg_x + c, win->beg_y + row, ' ', fg, bg);
+	}
+}
+
+static void wscrl_up(WINDOW *win, int n, struct tb_cell *buf, int total_w,
+		     int total_h, uintattr_t fg, uintattr_t bg)
+{
+	for (int r = 0; r < win->max_y - n; r++) {
+		wscrl_copy_row(win, buf, total_w, total_h, r, r + n);
+	}
+	for (int r = win->max_y - n; r < win->max_y; r++) {
+		if (r >= 0) {
+			wscrl_clear_row(win, r, fg, bg);
+		}
+	}
+}
+
+static void wscrl_down(WINDOW *win, int shift, struct tb_cell *buf, int total_w,
+		       int total_h, uintattr_t fg, uintattr_t bg)
+{
+	for (int r = win->max_y - 1; r >= shift; r--) {
+		wscrl_copy_row(win, buf, total_w, total_h, r, r - shift);
+	}
+	for (int r = 0; r < shift && r < win->max_y; r++) {
+		wscrl_clear_row(win, r, fg, bg);
+	}
+}
+
 int wscrl(WINDOW *win, int n)
 {
-	if (!win || n == 0)
+	if (!win || n == 0) {
 		return OK;
+}
 
 	struct tb_cell *buf = global.back.cells;
 	int total_w = tb_width();
 	int total_h = tb_height();
-	if (!buf || total_w <= 0 || total_h <= 0)
+	if (!buf || total_w <= 0 || total_h <= 0) {
 		return ERR;
+}
 
-	uintattr_t fg, bg;
+	uintattr_t fg;
+	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
 
 	if (n > 0) {
-		/* Flytta rader uppåt (rad r + n -> rad r) */
-		for (int r = 0; r < win->max_y - n; r++) {
-			int dst_y = win->beg_y + r;
-			int src_y = win->beg_y + r + n;
-			if (dst_y < 0 || dst_y >= total_h || src_y < 0 || src_y >= total_h)
-				continue;
-			for (int c = 0; c < win->max_x; c++) {
-				int x = win->beg_x + c;
-				if (x >= 0 && x < total_w)
-					buf[dst_y * total_w + x] = buf[src_y * total_w + x];
-			}
-		}
-		/* Fyll tomma rader längst ner */
-		for (int r = win->max_y - n; r < win->max_y; r++) {
-			if (r < 0)
-				continue;
-			for (int c = 0; c < win->max_x; c++) {
-				tb_set_cell(win->beg_x + c, win->beg_y + r, ' ', fg, bg);
-			}
-		}
+		wscrl_up(win, n, buf, total_w, total_h, fg, bg);
 	} else {
-		int shift = -n;
-		/* Flytta rader nedåt (rad r - shift -> rad r) */
-		for (int r = win->max_y - 1; r >= shift; r--) {
-			int dst_y = win->beg_y + r;
-			int src_y = win->beg_y + r - shift;
-			if (dst_y < 0 || dst_y >= total_h || src_y < 0 || src_y >= total_h)
-				continue;
-			for (int c = 0; c < win->max_x; c++) {
-				int x = win->beg_x + c;
-				if (x >= 0 && x < total_w)
-					buf[dst_y * total_w + x] = buf[src_y * total_w + x];
-			}
-		}
-		/* Fyll tomma rader längst upp */
-		for (int r = 0; r < shift && r < win->max_y; r++) {
-			for (int c = 0; c < win->max_x; c++) {
-				tb_set_cell(win->beg_x + c, win->beg_y + r, ' ', fg, bg);
-			}
-		}
+		wscrl_down(win, -n, buf, total_w, total_h, fg, bg);
 	}
 	return OK;
 }
@@ -582,14 +657,16 @@ int nonl(void) { return OK; }
 int noecho(void) { return OK; }
 int keypad(WINDOW *win, bool bf)
 {
-	if (win)
+	if (win) {
 		win->keypad_enabled = bf;
+}
 	return OK;
 }
 int nodelay(WINDOW *win, bool bf)
 {
-	if (win)
+	if (win) {
 		win->nodelay_enabled = bf;
+}
 	return OK;
 }
 int typeahead(int fd)
@@ -633,107 +710,124 @@ static void unget_bytes(const char *buf, int len)
 }
 
 /* Mappar termbox2-händelser till curses/nano-nyckelkoder */
-int wgetch(WINDOW *win)
+static void prepare_input_render(WINDOW *win)
 {
-	if (win && !win->nodelay_enabled) {
-		last_cur_x = win->beg_x + win->cur_x;
-		last_cur_y = win->beg_y + win->cur_y;
-		if (cursor_visible)
+	if (!win || win->nodelay_enabled) {
+		return;
+}
+	last_cur_x = win->beg_x + win->cur_x;
+	last_cur_y = win->beg_y + win->cur_y;
+	if (cursor_visible) {
 		tb_set_cursor(last_cur_x, last_cur_y);
-run_lua_render_hook();
-		tb_present();
-	}
+}
+	run_lua_render_hook();
+	tb_present();
+}
 
-	if (unget_count > 0)
-		return unget_buf[--unget_count];
-
-	struct tb_event ev;
+static int poll_input_event(WINDOW *win, struct tb_event *ev)
+{
 	int res;
-
 	/* När nano anropar waiting_keycodes() sätter den nodelay(win, TRUE).
 	 * Då måste vi polla icke-blockerande (0 ms) så att editorn inte fryser. */
 	if (win && win->nodelay_enabled) {
-		res = tb_peek_event(&ev, 0);
+		res = tb_peek_event(ev, 0);
 	} else if (input_timeout_ms > 0) {
-		res = tb_peek_event(&ev, input_timeout_ms);
+		res = tb_peek_event(ev, input_timeout_ms);
 		input_timeout_ms = -1;
 	} else {
-		res = tb_poll_event(&ev);
-		if (res != TB_OK) {
-			if (res == TB_ERR_POLL && tb_last_errno() == EINTR)
-				return KEY_RESIZE;
-			return ERR;
-		}
+		res = tb_poll_event(ev);
 	}
-	if (ev.type == TB_EVENT_RESIZE) {
-		LINES = ev.h;
-		COLS = ev.w;
-		return KEY_RESIZE;
+	if (res != TB_OK) {
+		if (res == TB_ERR_POLL && tb_last_errno() == EINTR) {
+			return KEY_RESIZE;
+}
+		return ERR;
 	}
-	if (ev.type == TB_EVENT_MOUSE) {
+	return OK;
+}
+
+static int handle_mouse_event(const struct tb_event *ev)
+{
 		last_mouse_event.id = 0;
-		last_mouse_event.x = ev.x;
-		last_mouse_event.y = ev.y;
+		last_mouse_event.x = ev->x;
+		last_mouse_event.y = ev->y;
 		last_mouse_event.z = 0;
 
-		if (ev.key == TB_KEY_MOUSE_LEFT) {
+		if (ev->key == TB_KEY_MOUSE_LEFT) {
 			last_mouse_btn = TB_KEY_MOUSE_LEFT;
 			last_mouse_event.bstate = BUTTON1_PRESSED;
-		} else if (ev.key == TB_KEY_MOUSE_RELEASE) {
-			if (last_mouse_btn != TB_KEY_MOUSE_LEFT)
+		} else if (ev->key == TB_KEY_MOUSE_RELEASE) {
+			if (last_mouse_btn != TB_KEY_MOUSE_LEFT) {
 				return ERR;
+}
 			last_mouse_btn = 0;
 			last_mouse_event.bstate = BUTTON1_RELEASED;
-		} else if (ev.key == TB_KEY_MOUSE_WHEEL_UP) {
+		} else if (ev->key == TB_KEY_MOUSE_WHEEL_UP) {
 			last_mouse_event.bstate = BUTTON4_PRESSED;
-		} else if (ev.key == TB_KEY_MOUSE_WHEEL_DOWN) {
+		} else if (ev->key == TB_KEY_MOUSE_WHEEL_DOWN) {
 			last_mouse_event.bstate = BUTTON5_PRESSED;
 		} else {
-			last_mouse_btn = ev.key;
+			last_mouse_btn = ev->key;
 			return ERR;
 		}
 		return KEY_MOUSE;
+}
+
+static int consume_paste_marker(const char *prefix, int len)
+{
+	if (global.in.len < len || memcmp(global.in.buf, prefix, (size_t)len) != 0) {
+		return ERR;
+}
+	for (size_t i = 0; i < global.in.len - (size_t)len; ++i) {
+		global.in.buf[i] = global.in.buf[i + (size_t)len];
 	}
+	global.in.len -= (size_t)len;
+	return prefix[1] == '2' && prefix[2] == '0' && prefix[3] == '0'
+		? START_OF_PASTE : END_OF_PASTE;
+}
 
-	if (ev.type == TB_EVENT_KEY) {
-		/* 1. Vanlig karaktär (ASCII eller flersiffrig UTF-8 som åäö) */
-		/* 1. Fånga bracketed paste innan Alt+[ hanteras! */
-		if (ev.ch == '[' && (ev.mod & TB_MOD_ALT)) {
-			if (global.in.len >= 4 && memcmp(global.in.buf, "200~", 4) == 0) {
-				memmove(global.in.buf, global.in.buf + 4, global.in.len - 4);
-				global.in.len -= 4;
-				return START_OF_PASTE;
-			}
-			if (global.in.len >= 4 && memcmp(global.in.buf, "201~", 4) == 0) {
-				memmove(global.in.buf, global.in.buf + 4, global.in.len - 4);
-				global.in.len -= 4;
-				return END_OF_PASTE;
-			}
+static bool key_character(const struct tb_event *ev, int *result)
+{
+	if (ev->ch == '[' && (ev->mod & TB_MOD_ALT)) {
+		int marker = consume_paste_marker("200~", 4);
+		if (marker != ERR) {
+			*result = marker;
+			return true;
 		}
-
-		if (ev.ch != 0) {
-			char utf8[8];
-			int len = tb_utf8_unicode_to_char(utf8, ev.ch);
-			if (len > 0) {
-				if (ev.mod & TB_MOD_ALT) {
-					unget_bytes(utf8, len);
-					return 27; /* ESC + tecken = Meta i nano */
-				}
-				if (len > 1) {
-					/* Returnera första byten direkt och lägg resten i kön */
-					unget_bytes(utf8 + 1, len - 1);
-				}
-				return (unsigned char)utf8[0];
-			}
+		marker = consume_paste_marker("201~", 4);
+		if (marker != ERR) {
+			*result = marker;
+			return true;
 		}
+	}
+	if (ev->ch == 0) {
+		return false;
+}
+	char utf8[8];
+	int len = tb_utf8_unicode_to_char(utf8, ev->ch);
+	if (len <= 0) {
+		return false;
+}
+	if (ev->mod & TB_MOD_ALT) {
+		unget_bytes(utf8, len);
+		*result = 27;
+	} else {
+		if (len > 1) {
+			unget_bytes(utf8 + 1, len - 1);
+}
+		*result = (unsigned char)utf8[0];
+	}
+	return true;
+}
 
-		/* 2. Modifierade navigeringstangenter (Ctrl / Alt / Shift) */
-		bool ctrl = (ev.mod & TB_MOD_CTRL) != 0;
-		bool alt = (ev.mod & TB_MOD_ALT) != 0;
-		bool shift = (ev.mod & TB_MOD_SHIFT) != 0;
+static int map_modified_key(const struct tb_event *ev)
+{
+	bool ctrl = (ev->mod & TB_MOD_CTRL) != 0;
+	bool alt = (ev->mod & TB_MOD_ALT) != 0;
+	bool shift = (ev->mod & TB_MOD_SHIFT) != 0;
 
-		if (ctrl && shift) {
-			switch (ev.key) {
+	if (ctrl && shift) {
+		switch (ev->key) {
 			case TB_KEY_ARROW_LEFT:
 				return SHIFT_CONTROL_LEFT;
 			case TB_KEY_ARROW_RIGHT:
@@ -749,9 +843,9 @@ run_lua_render_hook();
 			case TB_KEY_DELETE:
 				return CONTROL_SHIFT_DELETE;
 			}
-		}
-		if (alt && shift) {
-			switch (ev.key) {
+	}
+	if (alt && shift) {
+		switch (ev->key) {
 			case TB_KEY_ARROW_LEFT:
 				return SHIFT_ALT_LEFT;
 			case TB_KEY_ARROW_RIGHT:
@@ -761,9 +855,9 @@ run_lua_render_hook();
 			case TB_KEY_ARROW_DOWN:
 				return SHIFT_ALT_DOWN;
 			}
-		}
-		if (ctrl) {
-			switch (ev.key) {
+	}
+	if (ctrl) {
+		switch (ev->key) {
 			case TB_KEY_ARROW_LEFT:
 				return CONTROL_LEFT;
 			case TB_KEY_ARROW_RIGHT:
@@ -779,9 +873,9 @@ run_lua_render_hook();
 			case TB_KEY_DELETE:
 				return CONTROL_DELETE;
 			}
-		}
-		if (alt) {
-			switch (ev.key) {
+	}
+	if (alt) {
+		switch (ev->key) {
 			case TB_KEY_ARROW_LEFT:
 				return ALT_LEFT;
 			case TB_KEY_ARROW_RIGHT:
@@ -803,9 +897,9 @@ run_lua_render_hook();
 			case TB_KEY_DELETE:
 				return ALT_DELETE;
 			}
-		}
-		if (shift) {
-			switch (ev.key) {
+	}
+	if (shift) {
+		switch (ev->key) {
 			case TB_KEY_ARROW_UP:
 				return SHIFT_UP;
 			case TB_KEY_ARROW_DOWN:
@@ -823,8 +917,13 @@ run_lua_render_hook();
 			case TB_KEY_TAB:
 				return KEY_BTAB;
 			}
-		}
-		switch (ev.key) {
+	}
+	return ERR;
+}
+
+static int map_basic_key(const struct tb_event *ev)
+{
+	switch (ev->key) {
 		case TB_KEY_ARROW_UP:
 			return KEY_UP;
 		case TB_KEY_ARROW_DOWN:
@@ -853,18 +952,12 @@ run_lua_render_hook();
 		case TB_KEY_ENTER:
 			return '\r';
 		case TB_KEY_ESC: {
-			/* Kontrollera om "[200~" (start paste) eller "[201~" (end paste) ligger först i bufferten */
-			if (global.in.len >= 5 && memcmp(global.in.buf, "[200~", 5) == 0) {
-				memmove(global.in.buf, global.in.buf + 5, global.in.len - 5);
-				global.in.len -= 5;
-				return START_OF_PASTE;
-			}
-			if (global.in.len >= 5 && memcmp(global.in.buf, "[201~", 5) == 0) {
-				memmove(global.in.buf, global.in.buf + 5, global.in.len - 5);
-				global.in.len -= 5;
-				return END_OF_PASTE;
-			}
-			return 27;
+			int marker = consume_paste_marker("[200~", 5);
+			if (marker != ERR) {
+				return marker;
+}
+			marker = consume_paste_marker("[201~", 5);
+			return marker != ERR ? marker : 27;
 		}
 		case TB_KEY_F1:
 			return KEY_F(1);
@@ -891,25 +984,63 @@ run_lua_render_hook();
 		case TB_KEY_F12:
 			return KEY_F(12);
 		default:
-			if (ev.key == START_OF_PASTE || ev.key == END_OF_PASTE)
-				return (int)ev.key;
+			if (ev->key == START_OF_PASTE || ev->key == END_OF_PASTE) {
+				return (int)ev->key;
+}
 			/* Ctrl+A .. Ctrl+Z ligger på 1..26 i termbox2 precis som i nano */
-			if (ev.key <= 0x1F)
-				return (int)ev.key;
-			break;
+			if (ev->key <= 0x1F) {
+				return (int)ev->key;
+}
+			return ERR;
 		}
+}
+
+static int map_key_event(const struct tb_event *ev)
+{
+	int result;
+	if (key_character(ev, &result)) {
+		return result;
+}
+	result = map_modified_key(ev);
+	return result != ERR ? result : map_basic_key(ev);
+}
+
+int wgetch(WINDOW *win)
+{
+	prepare_input_render(win);
+	if (unget_count > 0) {
+		return unget_buf[--unget_count];
+}
+
+	struct tb_event ev;
+	int result = poll_input_event(win, &ev);
+	if (result != OK) {
+		return result;
+}
+	if (ev.type == TB_EVENT_RESIZE) {
+		LINES = ev.h;
+		COLS = ev.w;
+		return KEY_RESIZE;
 	}
+	if (ev.type == TB_EVENT_MOUSE) {
+		return handle_mouse_event(&ev);
+}
+	if (ev.type == TB_EVENT_KEY) {
+		return map_key_event(&ev);
+}
 	return ERR;
 }
 
 mmask_t mousemask(mmask_t newmask, mmask_t *oldmask)
 {
-	if (oldmask)
+	if (oldmask) {
 		*oldmask = ALL_MOUSE_EVENTS;
-	if (newmask == 0)
+}
+	if (newmask == 0) {
 		tb_set_input_mode(TB_INPUT_ESC);
-	else
+	} else {
 		tb_set_input_mode(TB_INPUT_ESC | TB_INPUT_MOUSE);
+}
 	return newmask;
 }
 
@@ -920,15 +1051,17 @@ int mouseinterval(int erval)
 }
 int getmouse(MEVENT *event)
 {
-	if (!event)
+	if (!event) {
 		return ERR;
+}
 	*event = last_mouse_event;
 	return OK;
 }
 bool wmouse_trafo(const WINDOW *win, int *pY, int *pX, bool to_screen)
 {
-	if (!win || !pY || !pX)
+	if (!win || !pY || !pX) {
 		return false;
+}
 	if (to_screen) {
 		*pY += win->beg_y;
 		*pX += win->beg_x;
@@ -944,7 +1077,8 @@ bool wmouse_trafo(const WINDOW *win, int *pY, int *pX, bool to_screen)
 }
 bool wenclose(const WINDOW *win, int y, int x)
 {
-	if (!win)
+	if (!win) {
 		return false;
-	return (y >= win->beg_y && y < win->beg_y + win->max_y && x >= win->beg_x && x < win->beg_x + win->max_x);
+}
+	return (y >= win->beg_y && y < win->beg_y + win->max_y && x >= win->beg_x && x < win->beg_x + win->max_x) != 0;
 }

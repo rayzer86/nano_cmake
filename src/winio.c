@@ -20,8 +20,8 @@
  **************************************************************************/
 
 #include "prototypes.h"
-#include "revision.h"
 #include "lua_bridge.h"
+#include "revision.h"
 
 #include <ctype.h>
 #ifdef __linux__
@@ -84,7 +84,7 @@ void record_macro(void)
 	static int *previous_macro = NULL;
 	static size_t previous_length;
 
-	recording = !recording;
+	recording = ((!recording) != 0);
 
 	if (recording) {
 		previous_macro = macro_buffer;
@@ -104,8 +104,9 @@ void record_macro(void)
 		statusline(REMARK, _("Stopped recording"));
 	}
 
-	if (ISSET(STATEFLAGS))
+	if (ISSET(STATEFLAGS)) {
 		titlebar(NULL);
+}
 }
 
 /* Add the given code to the macro buffer. */
@@ -131,8 +132,9 @@ void run_macro(void)
 		return;
 	}
 
-	for (size_t index = macro_length; index > 0;)
+	for (size_t index = macro_length; index > 0;) {
 		put_back(macro_buffer[--index]);
+}
 
 	mute_modifiers = TRUE;
 }
@@ -141,8 +143,9 @@ void run_macro(void)
 /* Allocate the requested space for the keystroke buffer. */
 void reserve_space_for(size_t newsize)
 {
-	if (newsize < capacity)
+	if (newsize < capacity) {
 		die(_("Too much input at once\n"));
+}
 
 	key_buffer = nrealloc(key_buffer, newsize * sizeof(int));
 	nextcodes = key_buffer;
@@ -200,8 +203,9 @@ void read_keys_from(WINDOW *frame)
 	doupdate();
 
 	if (reveal_cursor && (!spotlighted || ISSET(SHOW_CURSOR) || currmenu == MSPELL) &&
-		(LINES > 1 || lastmessage <= HUSH))
+		(LINES > 1 || lastmessage <= HUSH)) {
 		curs_set(1);
+}
 
 #ifndef NANO_TINY
 	if (currmenu == MMAIN && (((ISSET(MINIBAR) || ISSET(ZERO) || LINES == 1) && lastmessage > HUSH &&
@@ -219,8 +223,9 @@ void read_keys_from(WINDOW *frame)
 #ifdef NANO_TINY
 		input = wgetch(frame);
 #else
-		if (!the_window_resized)
+		if (!the_window_resized) {
 			input = wgetch(frame);
+}
 		if (the_window_resized) {
 			regenerate_screen();
 			input = THE_WINDOW_RESIZED;
@@ -233,16 +238,18 @@ void read_keys_from(WINDOW *frame)
 
 			if (input == ERR) {
 				if (spotlighted || ISSET(ZERO) || LINES == 1) {
-					if (ISSET(ZERO) && lastmessage > VACUUM)
+					if (ISSET(ZERO) && lastmessage > VACUUM) {
 						wredrawln(midwin, editwinrows - 1, 1);
+}
 					lastmessage = VACUUM;
 					spotlighted = FALSE;
 					update_line(openfile->current, openfile->current_x);
 					wnoutrefresh(midwin);
 					curs_set(1);
 				}
-				if (ISSET(MINIBAR) && !ISSET(ZERO) && LINES > 1)
+				if (ISSET(MINIBAR) && !ISSET(ZERO) && LINES > 1) {
 					minibar();
+}
 				as_an_at = TRUE;
 				place_the_cursor();
 				doupdate();
@@ -254,15 +261,17 @@ void read_keys_from(WINDOW *frame)
 		 * assume our input source is gone and die gracefully.  We could
 		 * check if errno is set to EIO ("Input/output error") and die in
 		 * that case, but it's not always set properly.  Argh. */
-		if (input == ERR && ++errcount == 12345678)
+		if (input == ERR && ++errcount == 12345678) {
 			die(_("Too many errors from stdin\n"));
+}
 	}
 
 	curs_set(0);
 
 	/* When there is no keystroke buffer yet, allocate one. */
-	if (!key_buffer)
+	if (!key_buffer) {
 		reserve_space_for(capacity);
+}
 
 	key_buffer[0] = input;
 
@@ -277,8 +286,9 @@ void read_keys_from(WINDOW *frame)
 	}
 
 	/* If we got a SIGWINCH, get out as the frame argument is no longer valid. */
-	if (input == THE_WINDOW_RESIZED)
+	if (input == THE_WINDOW_RESIZED) {
 		return;
+}
 
 	/* Remember where the recording of this keystroke (or burst of them) started. */
 	milestone = macro_length;
@@ -289,23 +299,27 @@ void read_keys_from(WINDOW *frame)
 
 	/* After an ESC, when ncurses does not translate escape sequences,
 	 * give the keyboard some time to bring the next code to ncurses. */
-	if (input == ESC_CODE && (linger_after_escape || ISSET(RAW_SEQUENCES)))
+	if (input == ESC_CODE && (linger_after_escape || ISSET(RAW_SEQUENCES))) {
 		napms(20);
+}
 
 	while (TRUE) {
 #ifndef NANO_TINY
-		if (recording)
+		if (recording) {
 			add_to_macrobuffer(input);
+}
 #endif
 		input = wgetch(frame);
 
 		/* If there aren't any more characters, stop reading. */
-		if (input == ERR)
+		if (input == ERR) {
 			break;
+}
 
 		/* When the keystroke buffer is full, extend it. */
-		if (waiting_codes == capacity)
+		if (waiting_codes == capacity) {
 			reserve_space_for(2 * capacity);
+}
 
 		key_buffer[waiting_codes++] = input;
 	}
@@ -329,11 +343,14 @@ void put_back(int keycode)
 {
 	/* If there is no room at the head of the keystroke buffer, make room. */
 	if (nextcodes == key_buffer) {
-		if (waiting_codes == capacity)
+		if (waiting_codes == capacity) {
 			reserve_space_for(2 * capacity);
+}
 		memmove(key_buffer + 1, key_buffer, waiting_codes * sizeof(int));
-	} else
+	} else { {
 		nextcodes--;
+}
+}
 
 	*nextcodes = keycode;
 	waiting_codes++;
@@ -356,16 +373,19 @@ int get_code_from_plantation(void)
 	if (*plants_pointer == '{') {
 		const char *closing = strchr(plants_pointer + 1, '}');
 
-		if (!closing)
+		if (!closing) {
 			return MISSING_BRACE;
+}
 
 		/* Handle the {{} sequence, and for symmetry accept {}} too. */
 		if (plants_pointer[1] == '{' || plants_pointer[1] == '}') {
-			if (plants_pointer[2] != '}')
+			if (plants_pointer[2] != '}') {
 				return MISSING_BRACE;
+}
 			plants_pointer += 3;
-			if (*plants_pointer)
+			if (*plants_pointer) {
 				put_back(MORE_PLANTS);
+}
 			return *(plants_pointer - 2);
 		}
 
@@ -375,16 +395,18 @@ int get_code_from_plantation(void)
 		commandname = measured_copy(plants_pointer + 1, closing - plants_pointer - 1);
 		planted_shortcut = strtosc(commandname);
 
-		if (!planted_shortcut)
+		if (!planted_shortcut) {
 			return NO_SUCH_FUNCTION;
+}
 
 		plants_pointer = closing + 1;
 
-		if (*plants_pointer)
+		if (*plants_pointer) {
 			put_back(MORE_PLANTS);
+}
 
 		return PLANTED_A_COMMAND;
-	} else {
+	} 
 		const char *opening = strchr(plants_pointer, '{');
 		unsigned char firstbyte = *plants_pointer;
 		int length;
@@ -392,16 +414,19 @@ int get_code_from_plantation(void)
 		if (opening) {
 			length = opening - plants_pointer;
 			put_back(MORE_PLANTS);
-		} else
+		} else { {
 			length = strlen(plants_pointer);
+}
+}
 
-		for (int index = length - 1; index > 0; index--)
+		for (int index = length - 1; index > 0; index--) {
 			put_back((unsigned char)plants_pointer[index]);
+}
 
 		plants_pointer += length;
 
-		return (firstbyte) ? firstbyte : ERR;
-	}
+		return firstbyte ? firstbyte : ERR;
+	
 }
 #endif
 
@@ -409,10 +434,11 @@ int get_code_from_plantation(void)
  * but frame is given, first read more codes from the keyboard. */
 int get_input(WINDOW *frame)
 {
-	if (waiting_codes)
+	if (waiting_codes) {
 		spotlighted = FALSE;
-	else if (frame)
+	} else if (frame) {
 		read_keys_from(frame);
+}
 
 	if (waiting_codes) {
 		waiting_codes--;
@@ -420,21 +446,26 @@ int get_input(WINDOW *frame)
 		if (*nextcodes == MORE_PLANTS) {
 			nextcodes++;
 			return get_code_from_plantation();
-		} else
+		}  { {
 #endif
 			return *(nextcodes++);
-	} else
+}
+}
+	} {
 		return ERR;
+}
+
 }
 
 /* Return the arrow-key code that corresponds to the given letter.
  * (This mapping is common to a handful of escape sequences.) */
 int arrow_from_ABCD(int letter)
 {
-	if (letter < 'C')
+	if (letter < 'C') {
 		return (letter == 'A') ? KEY_UP : KEY_DOWN;
-	else
+	}  {
 		return (letter == 'D') ? KEY_LEFT : KEY_RIGHT;
+}
 }
 
 /* Translate a sequence that began with "Esc O" to its corresponding key code. */
@@ -482,8 +513,9 @@ int convert_SS3_sequence(const int *seq, size_t length, int *consumed)
 		if (length > 1) {
 			*consumed = 2;
 			/* Do not accept multiple modifiers. */
-			if (seq[0] == '4' || seq[0] > '5')
+			if (seq[0] == '4' || seq[0] > '5') {
 				return FOREIGN_SEQUENCE;
+}
 #ifndef NANO_TINY
 			switch (seq[1]) {
 			case 'A': /* Esc O 5 A == Ctrl-Up on Haiku. */
@@ -581,15 +613,16 @@ int convert_SS3_sequence(const int *seq, size_t length, int *consumed)
 /* Translate a sequence that began with "Esc [" to its corresponding key code. */
 int convert_CSI_sequence(const int *seq, size_t length, int *consumed)
 {
-	if (seq[0] < '9' && length > 1)
+	if (seq[0] < '9' && length > 1) {
 		*consumed = 2;
+}
 
 	switch (seq[0]) {
 	case '1':
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') { {
 			/* Esc [ 1 ~ == Home on VT320/Linux console. */
 			return KEY_HOME;
-		else if (length > 2 && seq[2] == '~') {
+		} } if (length > 2 && seq[2] == '~') {
 			*consumed = 3;
 			switch (seq[1]) {
 #ifndef NANO_TINY
@@ -691,9 +724,11 @@ int convert_CSI_sequence(const int *seq, size_t length, int *consumed)
 				break;
 			}
 #endif /* !NANO-TINY */
-		} else if (length > 4 && seq[2] == ';' && seq[4] == '~')
+		} else if (length > 4 && seq[2] == ';' && seq[4] == '~') { {
 			/* Esc [ 1 n ; 2 ~ == F17...F20 on some terminals. */
 			*consumed = 5;
+}
+}
 		break;
 	case '2':
 		if (length > 2 && seq[2] == '~') {
@@ -719,22 +754,23 @@ int convert_CSI_sequence(const int *seq, size_t length, int *consumed)
 				return KEY_F(16);
 #endif
 			}
-		} else if (length > 1 && seq[1] == '~')
+		} else if (length > 1 && seq[1] == '~') { {
 			/* Esc [ 2 ~ == Insert on VT220/VT320/
 			 * Linux console/xterm/Terminal. */
 			return KEY_IC;
-		else if (length > 3 && seq[1] == ';' && seq[3] == '~') {
+		} } else if (length > 3 && seq[1] == ';' && seq[3] == '~') {
 			/* Esc [ 2 ; x ~ == modified Insert on xterm. */
 			*consumed = 4;
 #ifndef NANO_TINY
-			if (seq[2] == '3')
+			if (seq[2] == '3') {
 				return ALT_INSERT;
+}
 #endif
-		} else if (length > 4 && seq[2] == ';' && seq[4] == '~')
+		} else if (length > 4 && seq[2] == ';' && seq[4] == '~') { {
 			/* Esc [ 2 n ; 2 ~ == F21...F24 on some terminals. */
 			*consumed = 5;
 #ifndef NANO_TINY
-		else if (length > 3 && seq[1] == '0' && seq[3] == '~') {
+		} } else if (length > 3 && seq[1] == '0' && seq[3] == '~') {
 			/* Esc [ 2 0 0 ~ == start of a bracketed paste,
 			 * Esc [ 2 0 1 ~ == end of a bracketed paste. */
 			*consumed = 4;
@@ -747,70 +783,84 @@ int convert_CSI_sequence(const int *seq, size_t length, int *consumed)
 		break;
 	case '3': /* Esc [ 3 ~ == Delete on VT220/VT320/
 			   * Linux console/xterm/Terminal. */
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') {
 			return KEY_DC;
+}
 		if (length > 3 && seq[1] == ';' && seq[3] == '~') {
 			*consumed = 4;
 #ifndef NANO_TINY
-			if (seq[2] == '2')
+			if (seq[2] == '2') {
 				/* Esc [ 3 ; 2 ~ == Shift-Delete on xterm/Terminal. */
 				return SHIFT_DELETE;
-			if (seq[2] == '3')
+}
+			if (seq[2] == '3') {
 				/* Esc [ 3 ; 3 ~ == Alt-Delete on xterm/rxvt/Eterm/Terminal. */
 				return ALT_DELETE;
-			if (seq[2] == '5')
+}
+			if (seq[2] == '5') {
 				/* Esc [ 3 ; 5 ~ == Ctrl-Delete on xterm. */
 				return CONTROL_DELETE;
-			if (seq[2] == '6')
+}
+			if (seq[2] == '6') {
 				/* Esc [ 3 ; 6 ~ == Ctrl-Shift-Delete on xterm. */
 				return controlshiftdelete;
+}
 #endif
 		}
 #ifndef NANO_TINY
-		if (length > 1 && seq[1] == '$')
+		if (length > 1 && seq[1] == '$') {
 			/* Esc [ 3 $ == Shift-Delete on urxvt. */
 			return SHIFT_DELETE;
-		if (length > 1 && seq[1] == '^')
+}
+		if (length > 1 && seq[1] == '^') {
 			/* Esc [ 3 ^ == Ctrl-Delete on urxvt. */
 			return CONTROL_DELETE;
-		if (length > 1 && seq[1] == '@')
+}
+		if (length > 1 && seq[1] == '@') {
 			/* Esc [ 3 @ == Ctrl-Shift-Delete on urxvt. */
 			return controlshiftdelete;
-		if (length > 2 && seq[2] == '~')
+}
+		if (length > 2 && seq[2] == '~') {
 			/* Esc [ 3 n ~ == F17...F20 on some terminals. */
 			*consumed = 3;
+}
 #endif
 		break;
 	case '4': /* Esc [ 4 ~ == End on VT220/VT320/
 			   * Linux console/xterm. */
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') {
 			return KEY_END;
+}
 		break;
 	case '5': /* Esc [ 5 ~ == PageUp on VT220/VT320/
 			   * Linux console/xterm/Eterm/urxvt/Terminal */
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') { {
 			return KEY_PPAGE;
-		else if (length > 3 && seq[1] == ';' && seq[3] == '~') {
+		} } if (length > 3 && seq[1] == ';' && seq[3] == '~') {
 			*consumed = 4;
 #ifndef NANO_TINY
-			if (seq[2] == '2')
+			if (seq[2] == '2') {
 				return shiftaltup;
-			if (seq[2] == '3')
+}
+			if (seq[2] == '3') {
 				return ALT_PAGEUP;
+}
 #endif
 		}
 		break;
 	case '6': /* Esc [ 6 ~ == PageDown on VT220/VT320/
 			   * Linux console/xterm/Eterm/urxvt/Terminal */
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') { {
 			return KEY_NPAGE;
-		else if (length > 3 && seq[1] == ';' && seq[3] == '~') {
+		} } if (length > 3 && seq[1] == ';' && seq[3] == '~') {
 			*consumed = 4;
 #ifndef NANO_TINY
-			if (seq[2] == '2')
+			if (seq[2] == '2') {
 				return shiftaltdown;
-			if (seq[2] == '3')
+}
+			if (seq[2] == '3') {
 				return ALT_PAGEDOWN;
+}
 #endif
 		}
 		break;
@@ -818,30 +868,32 @@ int convert_CSI_sequence(const int *seq, size_t length, int *consumed)
 			   * Esc [ 7 $ == Shift-Home on Eterm/rxvt;
 			   * Esc [ 7 ^ == Control-Home on Eterm/rxvt;
 			   * Esc [ 7 @ == Shift-Control-Home on same. */
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') {
 			return KEY_HOME;
-		else if (length > 1 && seq[1] == '$')
+		} if (length > 1 && seq[1] == '$') {
 			return SHIFT_HOME;
-		else if (length > 1 && seq[1] == '^')
+		} if (length > 1 && seq[1] == '^') {
 			return CONTROL_HOME;
 #ifndef NANO_TINY
-		else if (length > 1 && seq[1] == '@')
+		} if (length > 1 && seq[1] == '@') {
 			return shiftcontrolhome;
+}
 #endif
 		break;
 	case '8': /* Esc [ 8 ~ == End on Eterm/rxvt;
 			   * Esc [ 8 $ == Shift-End on Eterm/rxvt;
 			   * Esc [ 8 ^ == Control-End on Eterm/rxvt;
 			   * Esc [ 8 @ == Shift-Control-End on same. */
-		if (length > 1 && seq[1] == '~')
+		if (length > 1 && seq[1] == '~') {
 			return KEY_END;
-		else if (length > 1 && seq[1] == '$')
+		} if (length > 1 && seq[1] == '$') {
 			return SHIFT_END;
-		else if (length > 1 && seq[1] == '^')
+		} if (length > 1 && seq[1] == '^') {
 			return CONTROL_END;
 #ifndef NANO_TINY
-		else if (length > 1 && seq[1] == '@')
+		} if (length > 1 && seq[1] == '@') {
 			return shiftcontrolend;
+}
 #endif
 		break;
 	case '9': /* Esc [ 9 == Delete on Mach console. */
@@ -903,13 +955,14 @@ int convert_CSI_sequence(const int *seq, size_t length, int *consumed)
 	case '[':
 		if (length > 1) {
 			*consumed = 2;
-			if ('@' < seq[1] && seq[1] < 'F')
+			if ('@' < seq[1] && seq[1] < 'F') {
 				/* Esc [ [ A == F1 on Linux console. */
 				/* Esc [ [ B == F2 on Linux console. */
 				/* Esc [ [ C == F3 on Linux console. */
 				/* Esc [ [ D == F4 on Linux console. */
 				/* Esc [ [ E == F5 on Linux console. */
 				return KEY_F(seq[1] - '@');
+}
 		}
 		break;
 	}
@@ -924,10 +977,11 @@ int parse_escape_sequence(int starter)
 	int consumed = 1;
 	int keycode = 0;
 
-	if (starter == 'O')
+	if (starter == 'O') {
 		keycode = convert_SS3_sequence(nextcodes, waiting_codes, &consumed);
-	else if (starter == '[')
+	} else if (starter == '[') {
 		keycode = convert_CSI_sequence(nextcodes, waiting_codes, &consumed);
+}
 
 	/* Skip the consumed sequence elements. */
 	waiting_codes -= consumed;
@@ -959,15 +1013,18 @@ int assemble_byte_code(int keycode)
 		if (byte < 200 || keycode <= '5') {
 			byte += (keycode - '0') * 10;
 			return PROCEED;
-		} else
+		}  { {
 			return keycode;
+}
+}
 	}
 
 	/* The third digit may be at most 5 if the first two were 2 and 5. */
-	if (byte < 250 || keycode <= '5')
+	if (byte < 250 || keycode <= '5') {
 		return (byte + keycode - '0');
-	else
+	}  {
 		return keycode;
+}
 }
 
 /* Translate a normal ASCII character into its corresponding control code.
@@ -981,18 +1038,24 @@ int assemble_byte_code(int keycode)
  *   Ctrl-8 == Ctrl-? */
 int convert_to_control(int kbinput)
 {
-	if ('@' <= kbinput && kbinput <= '_')
+	if ('@' <= kbinput && kbinput <= '_') {
 		return kbinput - '@';
-	if ('`' <= kbinput && kbinput <= '~')
+}
+	if ('`' <= kbinput && kbinput <= '~') {
 		return kbinput - '`';
-	if ('3' <= kbinput && kbinput <= '7')
+}
+	if ('3' <= kbinput && kbinput <= '7') {
 		return kbinput - 24;
-	if (kbinput == '?' || kbinput == '8')
+}
+	if (kbinput == '?' || kbinput == '8') {
 		return DEL_CODE;
-	if (kbinput == ' ' || kbinput == '2')
+}
+	if (kbinput == ' ' || kbinput == '2') {
 		return 0;
-	if (kbinput == '/')
+}
+	if (kbinput == '/') {
 		return 31;
+}
 
 	return kbinput;
 }
@@ -1024,37 +1087,45 @@ int parse_kbinput(WINDOW *frame)
 		if (digit_count > 0) {
 			digit_count = 0;
 			escapes = 1;
-		} else if (++escapes > 2)
+		} else if (++escapes > 2) { {
 			escapes = (last_escape_was_alone ? 0 : 1);
+}
+}
 		return ERR;
-	} else if (keycode == ERR)
+	} if (keycode == ERR) { {
 		return ERR;
+}
+}
 
 	if (escapes == 0) {
 		/* Most key codes in byte range cannot be special keys. */
-		if (keycode < 0xFF && keycode != '\t' && keycode != DEL_CODE)
+		if (keycode < 0xFF && keycode != '\t' && keycode != DEL_CODE) {
 			return keycode;
+}
 	} else if (escapes == 1) {
 		escapes = 0;
 		/* Codes out of ASCII printable range cannot form an escape sequence. */
 		if (keycode < 0x20 || 0x7E < keycode) {
-			if (keycode == '\t')
+			if (keycode == '\t') { {
 				return SHIFT_TAB;
 #ifndef NANO_TINY
-			else if (keycode == KEY_BACKSPACE || keycode == '\b' || keycode == DEL_CODE)
+			} } if (keycode == KEY_BACKSPACE || keycode == '\b' || keycode == DEL_CODE) { {
 				return CONTROL_SHIFT_DELETE;
 #endif
-			else if (keycode < 0x20 && !last_escape_was_alone) {
+			} } else if (keycode < 0x20 && !last_escape_was_alone) {
 				meta_key = TRUE;
 				return keycode;
 			}
 		} else if (waiting_codes == 0 || nextcodes[0] == ESC_CODE || (keycode != 'O' && keycode != '[')) {
-			if ('A' <= keycode && keycode <= 'Z' && !shifted_metas)
+			if ('A' <= keycode && keycode <= 'Z' && !shifted_metas) {
 				keycode |= 0x20;
+}
 			meta_key = TRUE;
 			return keycode;
-		} else
+		} else { {
 			keycode = parse_escape_sequence(keycode);
+}
+}
 	} else {
 		escapes = 0;
 		if (keycode == '[' && waiting_codes &&
@@ -1098,52 +1169,57 @@ int parse_kbinput(WINDOW *frame)
 				return ERR;
 			}
 #ifdef ENABLE_UTF8
-			else if (byte > 0x7F && using_utf8) {
+			if (byte > 0x7F && using_utf8) {
 				/* Convert the code to the corresponding Unicode, and
 				 * put the second byte back into the keyboard buffer. */
 				if (byte < 0xC0) {
 					put_back((unsigned char)byte);
 					return 0xC2;
-				} else {
+				} 
 					put_back((unsigned char)(byte - 0x40));
 					return 0xC3;
-				}
+				
 			}
 #endif
-			else if (byte == '\t' || byte == DEL_CODE)
+			else if (byte == '\t' || byte == DEL_CODE) { {
 				keycode = byte;
-			else
+			} } else { {
 				return byte;
+}
+}
 		} else if (digit_count == 0) {
 			/* If the first escape arrived alone but not the second, then it
 			 * is a Meta keystroke; otherwise, it is an "Esc Esc control". */
 			if (first_escape_was_alone && !last_escape_was_alone) {
-				if ('A' <= keycode && keycode <= 'Z' && !shifted_metas)
+				if ('A' <= keycode && keycode <= 'Z' && !shifted_metas) {
 					keycode |= 0x20;
+}
 				meta_key = TRUE;
-			} else
+			} else { {
 				keycode = convert_to_control(keycode);
+}
+}
 		}
 	}
 
-	if (keycode == controlleft)
+	if (keycode == controlleft) { {
 		return CONTROL_LEFT;
-	else if (keycode == controlright)
+	} } if (keycode == controlright) { {
 		return CONTROL_RIGHT;
-	else if (keycode == controlup)
+	} } if (keycode == controlup) { {
 		return CONTROL_UP;
-	else if (keycode == controldown)
+	} } if (keycode == controldown) { {
 		return CONTROL_DOWN;
-	else if (keycode == controlhome)
+	} } if (keycode == controlhome) { {
 		return CONTROL_HOME;
-	else if (keycode == controlend)
+	} } if (keycode == controlend) { {
 		return CONTROL_END;
 #ifndef NANO_TINY
-	else if (keycode == controldelete)
+	} } if (keycode == controldelete) { {
 		return CONTROL_DELETE;
-	else if (keycode == controlshiftdelete)
+	} } if (keycode == controlshiftdelete) { {
 		return CONTROL_SHIFT_DELETE;
-	else if (keycode == shiftup) {
+	} } if (keycode == shiftup) {
 		shift_held = TRUE;
 		return KEY_UP;
 	} else if (keycode == shiftdown) {
@@ -1167,27 +1243,27 @@ int parse_kbinput(WINDOW *frame)
 	} else if (keycode == shiftcontrolend) {
 		shift_held = TRUE;
 		return CONTROL_END;
-	} else if (keycode == altleft)
+	} else if (keycode == altleft) { {
 		return ALT_LEFT;
-	else if (keycode == altright)
+	} } else if (keycode == altright) { {
 		return ALT_RIGHT;
-	else if (keycode == altup)
+	} } else if (keycode == altup) { {
 		return ALT_UP;
-	else if (keycode == altdown)
+	} } else if (keycode == altdown) { {
 		return ALT_DOWN;
-	else if (keycode == althome)
+	} } else if (keycode == althome) { {
 		return ALT_HOME;
-	else if (keycode == altend)
+	} } else if (keycode == altend) { {
 		return ALT_END;
-	else if (keycode == altpageup)
+	} } else if (keycode == altpageup) { {
 		return ALT_PAGEUP;
-	else if (keycode == altpagedown)
+	} } else if (keycode == altpagedown) { {
 		return ALT_PAGEDOWN;
-	else if (keycode == altinsert)
+	} } else if (keycode == altinsert) { {
 		return ALT_INSERT;
-	else if (keycode == altdelete)
+	} } else if (keycode == altdelete) { {
 		return ALT_DELETE;
-	else if (keycode == shiftaltleft) {
+	} } else if (keycode == shiftaltleft) {
 		shift_held = TRUE;
 		return KEY_HOME;
 	} else if (keycode == shiftaltright) {
@@ -1199,8 +1275,10 @@ int parse_kbinput(WINDOW *frame)
 	} else if (keycode == shiftaltdown) {
 		shift_held = TRUE;
 		return KEY_NPAGE;
-	} else if ((KEY_F0 + 24) < keycode && keycode < (KEY_F0 + 64))
+	} else if ((KEY_F0 + 24) < keycode && keycode < (KEY_F0 + 64)) { {
 		return FOREIGN_SEQUENCE;
+}
+}
 #endif
 
 #ifdef __linux__
@@ -1212,14 +1290,18 @@ int parse_kbinput(WINDOW *frame)
 #ifndef NANO_TINY
 		/* Is Shift being held? */
 		if (modifiers & 0x01) {
-			if (keycode == '\t')
+			if (keycode == '\t') {
 				return SHIFT_TAB;
-			if (keycode == KEY_DC && modifiers == 0x01)
+}
+			if (keycode == KEY_DC && modifiers == 0x01) {
 				return SHIFT_DELETE;
-			if (keycode == KEY_DC && modifiers == 0x05)
+}
+			if (keycode == KEY_DC && modifiers == 0x05) {
 				return CONTROL_SHIFT_DELETE;
-			if (!meta_key)
+}
+			if (!meta_key) {
 				shift_held = TRUE;
+}
 		}
 		/* Is only Alt being held? */
 		if (modifiers == 0x08) {
@@ -1382,14 +1464,18 @@ int parse_kbinput(WINDOW *frame)
 		if (keycode == mousefocusout)
 			return ERR;
 #endif
-		if (keycode == operatorslash)
+		if (keycode == operatorslash) {
 			return '/';
-		if (keycode == operatorstar)
+}
+		if (keycode == operatorstar) {
 			return '*';
-		if (keycode == operatorminus)
+}
+		if (keycode == operatorminus) {
 			return '-';
-		if (keycode == operatorplus)
+}
+		if (keycode == operatorplus) {
 			return '+';
+}
 	}
 
 	return keycode;
@@ -1403,12 +1489,14 @@ int get_kbinput(WINDOW *frame, bool showcursor)
 	reveal_cursor = showcursor;
 
 	/* Extract one keystroke from the input stream. */
-	while (kbinput == ERR)
+	while (kbinput == ERR) {
 		kbinput = parse_kbinput(frame);
+}
 
 	/* If we read from the edit window, blank the status bar when it's time. */
-	if (frame == midwin)
+	if (frame == midwin) {
 		blank_it_when_expired();
+}
 
 	return kbinput;
 }
@@ -1426,19 +1514,21 @@ long assemble_unicode(int symbol)
 	static int digits = 0;
 	long outcome = PROCEED;
 
-	if ('0' <= symbol && symbol <= '9')
+	if ('0' <= symbol && symbol <= '9') {
 		unicode = (unicode << 4) + symbol - '0';
-	else if ('a' <= (symbol | 0x20) && (symbol | 0x20) <= 'f')
+	} else if ('a' <= (symbol | 0x20) && (symbol | 0x20) <= 'f') {
 		unicode = (unicode << 4) + (symbol | 0x20) - 'a' + 10;
-	else if (symbol == '\r' || symbol == ' ')
+	} else if (symbol == '\r' || symbol == ' ') {
 		outcome = unicode;
-	else
+	} else {
 		outcome = INVALID_DIGIT;
+}
 
 	/* If also the sixth digit was a valid hexadecimal value, then the
 	 * Unicode sequence is complete, so return it (when it's valid). */
-	if (++digits == 6 && outcome == PROCEED)
+	if (++digits == 6 && outcome == PROCEED) {
 		outcome = (unicode < 0x110000) ? unicode : INVALID_DIGIT;
+}
 
 	/* Show feedback only when editing, not when at a prompt. */
 	if (outcome == PROCEED && currmenu == MMAIN) {
@@ -1467,7 +1557,8 @@ long assemble_unicode(int symbol)
  * multibyte sequence), or 2 (for an iTerm/Eterm/rxvt double Escape). */
 int *parse_verbatim_kbinput(WINDOW *frame, size_t *count)
 {
-	int keycode, *yield;
+	int keycode;
+	int *yield;
 
 	reveal_cursor = TRUE;
 
@@ -1509,24 +1600,31 @@ int *parse_verbatim_kbinput(WINDOW *frame, size_t *count)
 		if (unicode == INVALID_DIGIT) {
 			if (keycode == ESC_CODE && waiting_codes) {
 				get_input(NULL);
-				while (waiting_codes && 0x1F < nextcodes[0] && nextcodes[0] < 0x40)
+				while (waiting_codes && 0x1F < nextcodes[0] && nextcodes[0] < 0x40) {
 					get_input(NULL);
-				if (waiting_codes && 0x3F < nextcodes[0] && nextcodes[0] < 0x7F)
+}
+				if (waiting_codes && 0x3F < nextcodes[0] && nextcodes[0] < 0x7F) {
 					get_input(NULL);
-			} else if (0xC0 <= keycode && keycode <= 0xFF)
-				while (waiting_codes && 0x7F < nextcodes[0] && nextcodes[0] < 0xC0)
+}
+			} else if (0xC0 <= keycode && keycode <= 0xFF) { {
+				while (waiting_codes && 0x7F < nextcodes[0] && nextcodes[0] < 0xC0) {
 					get_input(NULL);
+}
+}
+}
 		}
 
 		/* Convert the Unicode value to a multibyte sequence. */
 		*count = wctomb(multibyte, unicode);
 
-		if (*count > MAXCHARLEN)
+		if (*count > MAXCHARLEN) {
 			*count = 0;
+}
 
 		/* Change the multibyte character into a series of integers. */
-		for (size_t i = 0; i < *count; i++)
+		for (size_t i = 0; i < *count; i++) {
 			yield[i] = (int)multibyte[i];
+}
 
 		return yield;
 	}
@@ -1554,10 +1652,12 @@ char *get_verbatim_kbinput(WINDOW *frame, size_t *count)
 	/* Turn off flow control characters if necessary so that we can type
 	 * them in verbatim, and turn the keypad off if necessary so that we
 	 * don't get extended keypad values. */
-	if (ISSET(PRESERVE))
+	if (ISSET(PRESERVE)) {
 		disable_flow_control();
-	if (!ISSET(RAW_SEQUENCES))
+}
+	if (!ISSET(RAW_SEQUENCES)) {
 		keypad(frame, FALSE);
+}
 
 #ifndef NANO_TINY
 	/* Turn bracketed-paste mode off. */
@@ -1576,8 +1676,10 @@ char *get_verbatim_kbinput(WINDOW *frame, size_t *count)
 		if (*input >= 0x80 && *count == 1) {
 			put_back(*input);
 			*count = 999;
-		} else if ((*input == '\n' && as_an_at) || (*input == '\0' && !as_an_at))
+		} else if ((*input == '\n' && as_an_at) || (*input == '\0' && !as_an_at)) { {
 			*count = 0;
+}
+}
 	}
 
 	linger_after_escape = FALSE;
@@ -1590,8 +1692,9 @@ char *get_verbatim_kbinput(WINDOW *frame, size_t *count)
 
 	/* Turn flow control characters back on if necessary and turn the
 	 * keypad back on if necessary now that we're done. */
-	if (ISSET(PRESERVE))
+	if (ISSET(PRESERVE)) {
 		enable_flow_control();
+}
 
 	/* Use the global window pointers, because a resize may have freed
 	 * the data that the frame parameter points to. */
@@ -1601,8 +1704,9 @@ char *get_verbatim_kbinput(WINDOW *frame, size_t *count)
 	}
 
 	if (*count < 999) {
-		for (size_t i = 0; i < *count; i++)
+		for (size_t i = 0; i < *count; i++) {
 			bytes[i] = (char)input[i];
+}
 		bytes[*count] = '\0';
 	}
 
@@ -1622,8 +1726,9 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 	MEVENT event;
 
 	/* First, get the actual mouse event. */
-	if (getmouse(&event) == ERR)
+	if (getmouse(&event) == ERR) {
 		return -1;
+}
 
 	in_middle = wenclose(midwin, event.y, event.x);
 	in_footer = wenclose(footwin, event.y, event.x);
@@ -1638,7 +1743,7 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 		if (in_middle && sidebar && event.x == (COLS - 1) && currmenu == MMAIN) {
 			wmouse_trafo(midwin, mouse_y, mouse_x, FALSE);
 			*mouse_y += (*mouse_y) ? 1 : 0;
-			goto_line_and_column(openfile->filebot->lineno * *mouse_y / editwinrows + 1,
+			goto_line_and_column((openfile->filebot->lineno * *mouse_y / editwinrows) + 1,
 								 openfile->placewewant + 1, TRUE);
 			refresh_needed = TRUE;
 		} else
@@ -1653,8 +1758,9 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 				/* The number of shortcut items that get displayed. */
 
 				/* Clicks in the prompt bar are handled elsewhere. */
-				if (*mouse_y == (LINES - 3))
+				if (*mouse_y == (LINES - 3)) {
 					return 0;
+}
 
 				/* Shift the coordinates to be relative to the bottom window. */
 				wmouse_trafo(footwin, mouse_y, mouse_x, FALSE);
@@ -1663,52 +1769,61 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 				number = shown_entries_for(currmenu);
 
 				/* Calculate the clickable width of each menu item. */
-				if (number < 5)
+				if (number < 5) {
 					width = COLS / 2;
-				else
+				} else {
 					width = COLS / ((number + 1) / 2);
+}
 
 				/* Calculate the one-based index in the shortcut list. */
-				index = (*mouse_x / width) * 2 + *mouse_y;
+				index = ((*mouse_x / width) * 2) + *mouse_y;
 
 				/* Adjust the index if we hit the last two wider ones. */
-				if ((index > number) && (*mouse_x % width < COLS % width))
+				if ((index > number) && (*mouse_x % width < COLS % width)) {
 					index -= 2;
+}
 
 				/* Ignore clicks beyond the last shortcut. */
-				if (index > number)
+				if (index > number) {
 					return 2;
+}
 
 				/* Search through the list of functions to determine which
 				 * shortcut in the current menu the user clicked on; then
 				 * put the corresponding keystroke into the keyboard buffer. */
 				for (funcstruct *f = allfuncs; f != NULL; f = f->next) {
-					if ((f->menus & currmenu) == 0)
+					if ((f->menus & currmenu) == 0) {
 						continue;
-					if (first_sc_for(currmenu, f->func) == NULL)
+}
+					if (first_sc_for(currmenu, f->func) == NULL) {
 						continue;
+}
 					if (--index == 0) {
 						const keystruct *shortcut = first_sc_for(currmenu, f->func);
 
 						put_back(shortcut->keycode);
-						if (0x20 <= shortcut->keycode && shortcut->keycode <= 0x7E)
+						if (0x20 <= shortcut->keycode && shortcut->keycode <= 0x7E) {
 							put_back(ESC_CODE);
+}
 						break;
 					}
 				}
 
 				return 1;
-			} else
+			} else { {
 				/* Clicks outside of the bottom window are handled elsewhere. */
 				return 0;
+}
+}
 	}
 #if NCURSES_MOUSE_VERSION >= 2
 	/* Handle "presses" of the fourth and fifth mouse buttons
 	 * (upward and downward rolls of the mouse wheel). */
 	else if (event.bstate & (BUTTON4_PRESSED | BUTTON5_PRESSED)) {
-		if (in_footer)
+		if (in_footer) {
 			/* Shift the coordinates to be relative to the bottom window. */
 			wmouse_trafo(footwin, mouse_y, mouse_x, FALSE);
+}
 
 		if (in_middle || (in_footer && *mouse_y == 0)) {
 			int keycode = (event.bstate & BUTTON4_PRESSED) ? ALT_UP : ALT_DOWN;
@@ -1718,10 +1833,12 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 			put_back(keycode);
 
 			return 1;
-		} else
+		}  { {
 			/* Ignore "presses" of the fourth and fifth mouse buttons
 			 * that aren't on the edit window or the status bar. */
 			return 2;
+}
+}
 	}
 #endif
 	/* Ignore all other mouse events. */
@@ -1742,8 +1859,9 @@ void blank_titlebar(void) { mvwprintw(topwin, 0, 0, "%*s", COLS, " "); }
 /* Blank all lines of the middle portion of the screen (the edit window). */
 void blank_edit(void)
 {
-	for (int row = 0; row < editwinrows; row++)
+	for (int row = 0; row < editwinrows; row++) {
 		blank_row(midwin, row);
+}
 }
 
 /* Blank the first line of the bottom portion of the screen. */
@@ -1754,8 +1872,9 @@ void wipe_statusbar(void)
 {
 	lastmessage = VACUUM;
 
-	if ((ISSET(ZERO) || ISSET(MINIBAR) || LINES == 1) && currmenu == MMAIN)
+	if ((ISSET(ZERO) || ISSET(MINIBAR) || LINES == 1) && currmenu == MMAIN) {
 		return;
+}
 
 	blank_row(footwin, 0);
 	wnoutrefresh(footwin);
@@ -1773,11 +1892,13 @@ void blank_bottombars(void)
 /* When some number of keystrokes has been reached, wipe the status bar. */
 void blank_it_when_expired(void)
 {
-	if (countdown == 0)
+	if (countdown == 0) {
 		return;
+}
 
-	if (--countdown == 0)
+	if (--countdown == 0) {
 		wipe_statusbar();
+}
 
 	/* When windows overlap, make sure to show the edit window now. */
 	if (currmenu == MMAIN && (ISSET(ZERO) || LINES == 1)) {
@@ -1807,7 +1928,7 @@ char *display_string(const char *text, size_t column, size_t span, bool isdata, 
 	/* The actual column where that first character starts. */
 	size_t stowaways = 20;
 	/* The number of zero-width characters for which to reserve space. */
-	size_t allocsize = (COLS + stowaways) * MAXCHARLEN + 1;
+	size_t allocsize = ((COLS + stowaways) * MAXCHARLEN) + 1;
 	/* The amount of memory to reserve for the displayable string. */
 	char *converted = nmalloc(allocsize);
 	/* The displayable string we will return. */
@@ -1870,11 +1991,14 @@ char *display_string(const char *text, size_t column, size_t span, bool isdata, 
 		if (*text == ' ') {
 #ifndef NANO_TINY
 			if (ISSET(WHITESPACE_DISPLAY)) {
-				for (int i = whitelen[0]; i < whitelen[0] + whitelen[1];)
+				for (int i = whitelen[0]; i < whitelen[0] + whitelen[1];) {
 					converted[index++] = whitespace[i++];
-			} else
+}
+			} else { {
 #endif
 				converted[index++] = ' ';
+}
+}
 			column++;
 			text++;
 			continue;
@@ -1885,11 +2009,14 @@ char *display_string(const char *text, size_t column, size_t span, bool isdata, 
 #ifndef NANO_TINY
 			if (ISSET(WHITESPACE_DISPLAY) &&
 				(index > 0 || !isdata || !ISSET(SOFTWRAP) || column % tabsize == 0 || column == start_col)) {
-				for (int i = 0; i < whitelen[0];)
+				for (int i = 0; i < whitelen[0];) {
 					converted[index++] = whitespace[i++];
-			} else
+}
+			} else { {
 #endif
 				converted[index++] = ' ';
+}
+}
 			column++;
 			/* Fill the tab up with the required number of spaces. */
 			while (column % tabsize != 0 && column < beyond) {
@@ -1910,7 +2037,8 @@ char *display_string(const char *text, size_t column, size_t span, bool isdata, 
 		}
 
 #ifdef ENABLE_UTF8
-		int charlength, charwidth;
+		int charlength;
+		int charwidth;
 		wchar_t wc;
 
 		/* Convert a multibyte character to a single code. */
@@ -1945,8 +2073,9 @@ char *display_string(const char *text, size_t column, size_t span, bool isdata, 
 		}
 #endif
 		/* For any valid character, just copy its bytes. */
-		for (; charlength > 0; charlength--)
+		for (; charlength > 0; charlength--) {
 			converted[index++] = *(text++);
+}
 
 		/* If the codepoint is unassigned, assume a width of one. */
 		column += (charwidth < 0) ? 1 : charwidth;
@@ -1961,14 +2090,17 @@ char *display_string(const char *text, size_t column, size_t span, bool isdata, 
 		} while (is_zerowidth(converted + index));
 
 		/* Display the left half of a two-column character as '['. */
-		if (is_doublewidth(converted + index))
+		if (is_doublewidth(converted + index)) {
 			converted[index++] = '[';
+}
 #else
 		index--;
 #endif
 		has_more = TRUE;
-	} else
+	} else { {
 		has_more = FALSE;
+}
+}
 
 	is_shorter = (column < beyond);
 
@@ -2030,7 +2162,10 @@ void titlebar(const char *path)
 		return;
 	}
 #endif
-	size_t verlen, prefixlen, pathlen, statelen;
+	size_t verlen;
+	size_t prefixlen;
+	size_t pathlen;
+	size_t statelen;
 	/* The width of the different title-bar elements, in columns. */
 	size_t pluglen = 0;
 	/* The width that "Modified" would take up. */
@@ -2048,8 +2183,9 @@ void titlebar(const char *path)
 	/* The buffer sequence number plus the total buffer count. */
 
 	/* If the screen is too small, there is no title bar. */
-	if (topwin == NULL)
+	if (topwin == NULL) {
 		return;
+}
 
 	wattron(topwin, interface_color_pair[TITLE_BAR]);
 
@@ -2069,9 +2205,9 @@ void titlebar(const char *path)
 	} else
 #endif
 #ifdef ENABLE_BROWSER
-		if (!inhelp && path)
+		if (!inhelp && path) { {
 		prefix = _("DIR:");
-	else
+	} } else
 #endif
 		if (!inhelp) {
 #ifdef ENABLE_MULTIBUFFER
@@ -2080,47 +2216,54 @@ void titlebar(const char *path)
 			ranking = nmalloc(24);
 			sprintf(ranking, "[%i/%i]", buffer_number(openfile), buffer_number(startfile->prev));
 			upperleft = ranking;
-		} else
+		} else { {
 #endif
 			upperleft = BRANDING;
+}
+}
 
-		if (openfile->filename[0] == '\0')
+		if (openfile->filename[0] == '\0') {
 			path = _("New Buffer");
-		else
+		} else {
 			path = openfile->filename;
+}
 
-		if (ISSET(VIEW_MODE))
+		if (ISSET(VIEW_MODE)) {
 			state = _("View");
 #ifndef NANO_TINY
-		else if (ISSET(STATEFLAGS))
+		} else if (ISSET(STATEFLAGS)) {
 			state = "+.xxxxx";
 #endif
-		else if (openfile->modified)
+		} else if (openfile->modified) {
 			state = _("Modified");
-		else if (ISSET(RESTRICTED))
+		} else if (ISSET(RESTRICTED)) {
 			state = _("Restricted");
-		else
+		} else {
 			pluglen = breadth(_("Modified")) + 1;
+}
 	}
 
 	/* Determine the widths of the four elements, including their padding. */
 	verlen = breadth(upperleft) + 3;
 	prefixlen = breadth(prefix);
-	if (prefixlen > 0)
+	if (prefixlen > 0) {
 		prefixlen++;
+}
 	pathlen = breadth(path);
 	statelen = breadth(state) + 2;
-	if (statelen > 2)
+	if (statelen > 2) {
 		pathlen++;
+}
 
 	/* Only print the version message when there is room for it. */
-	if (verlen + prefixlen + pathlen + pluglen + statelen <= COLS)
+	if (verlen + prefixlen + pathlen + pluglen + statelen <= COLS) { {
 		mvwaddstr(topwin, 0, 2, upperleft);
-	else {
+	} } else {
 		verlen = 2;
 		/* If things don't fit yet, give up the placeholder. */
-		if (verlen + prefixlen + pathlen + pluglen + statelen > COLS)
+		if (verlen + prefixlen + pathlen + pluglen + statelen > COLS) {
 			pluglen = 0;
+}
 		/* If things still don't fit, give up the side spaces. */
 		if (verlen + prefixlen + pathlen + pluglen + statelen > COLS) {
 			verlen = 0;
@@ -2131,16 +2274,20 @@ void titlebar(const char *path)
 	free(ranking);
 
 	/* If we have side spaces left, center the path name. */
-	if (verlen > 0)
-		offset = verlen + (COLS - (verlen + pluglen + statelen) - (prefixlen + pathlen)) / 2;
+	if (verlen > 0) {
+		offset = verlen + ((COLS - (verlen + pluglen + statelen) - (prefixlen + pathlen)) / 2);
+}
 
 	/* Only print the prefix when there is room for it. */
 	if (verlen + prefixlen + pathlen + pluglen + statelen <= COLS) {
 		mvwaddstr(topwin, 0, offset, prefix);
-		if (prefixlen > 0)
+		if (prefixlen > 0) {
 			waddstr(topwin, " ");
-	} else
+}
+	} else { {
 		wmove(topwin, 0, offset);
+}
+}
 
 	/* Print the full path if there's room; otherwise, dottify it. */
 	if (pathlen + pluglen + statelen <= COLS) {
@@ -2158,8 +2305,9 @@ void titlebar(const char *path)
 	/* When requested, show on the title bar the state of three options and
 	 * the state of the mark and whether a macro is being recorded. */
 	if (*state && ISSET(STATEFLAGS) && !ISSET(VIEW_MODE)) {
-		if (openfile->modified && COLS > 1)
+		if (openfile->modified && COLS > 1) {
 			waddstr(topwin, " *");
+}
 		if (statelen < COLS) {
 			wmove(topwin, 0, COLS + 2 - statelen);
 			show_states_at(topwin);
@@ -2168,10 +2316,11 @@ void titlebar(const char *path)
 #endif
 	{
 		/* If there's room, right-align the state word; otherwise, clip it. */
-		if (statelen > 0 && statelen <= COLS)
+		if (statelen > 0 && statelen <= COLS) {
 			mvwaddstr(topwin, 0, COLS - statelen, state);
-		else if (statelen > 0)
+		} else if (statelen > 0) {
 			mvwaddnstr(topwin, 0, 0, state, actual_x(state, COLS));
+}
 	}
 
 	wattroff(topwin, interface_color_pair[TITLE_BAR]);
@@ -2186,7 +2335,8 @@ void minibar(void)
 	char *thename = NULL;
 	char *location = nmalloc(44);
 	char *successor = NULL;
-	size_t namewidth, placewidth;
+	size_t namewidth;
+	size_t placewidth;
 	size_t tallywidth = 0;
 	size_t padding = 2;
 
@@ -2199,8 +2349,9 @@ void minibar(void)
 	as_an_at = FALSE;
 
 	/* If the file name is relatively long, drop the side spaces. */
-	if (namewidth + 19 > COLS)
+	if (namewidth + 19 > COLS) {
 		padding = 0;
+}
 
 	/* Display the name of the current file (dottifying it if it doesn't fit),
 	 * plus a star when the file has been modified. */
@@ -2211,8 +2362,10 @@ void minibar(void)
 		if (namewidth > COLS - 2) {
 			waddstr(footwin, "...");
 			stagename = display_string(thename, namewidth - COLS + 5, COLS - 5, FALSE, FALSE);
-		} else
+		} else { {
 			stagename = display_string(thename, 0, COLS - 2, FALSE, FALSE);
+}
+}
 		waddstr(footwin, stagename);
 		waddstr(footwin, openfile->modified ? " *" : "  ");
 		free(stagename);
@@ -2227,15 +2380,17 @@ void minibar(void)
 		size_t count = openfile->filebot->lineno - (openfile->filebot->data[0] == '\0');
 		char *number_of_lines = nmalloc(64);
 
-		if (openfile->fmt == NIX_FILE || openfile->fmt == UNSPECIFIED)
+		if (openfile->fmt == NIX_FILE || openfile->fmt == UNSPECIFIED) {
 			sprintf(number_of_lines, P_(" (%zu line)", " (%zu lines)", count), count);
-		else
+		} else {
 			sprintf(number_of_lines, P_(" (%zu line, %s)", " (%zu lines, %s)", count), count, _("DOS"));
+}
 		tallywidth = breadth(number_of_lines);
-		if (namewidth + tallywidth + 11 < COLS)
+		if (namewidth + tallywidth + 11 < COLS) {
 			waddstr(footwin, number_of_lines);
-		else
+		} else {
 			tallywidth = 0;
+}
 		free(number_of_lines);
 		report_size = FALSE;
 	}
@@ -2244,15 +2399,17 @@ void minibar(void)
 		char *ranking = nmalloc(24);
 
 		sprintf(ranking, " [%i/%i]", buffer_number(openfile), buffer_number(startfile->prev));
-		if (namewidth + placewidth + breadth(ranking) + 32 < COLS)
+		if (namewidth + placewidth + breadth(ranking) + 32 < COLS) {
 			waddstr(footwin, ranking);
+}
 		free(ranking);
 	}
 #endif
 
 	/* Display the line/column position of the cursor. */
-	if (ISSET(CONSTANT_SHOW) && namewidth + tallywidth + placewidth + 32 < COLS)
+	if (ISSET(CONSTANT_SHOW) && namewidth + tallywidth + placewidth + 32 < COLS) {
 		mvwaddstr(footwin, 0, COLS - 27 - placewidth, location);
+}
 
 	/* Display the hexadecimal code of the character under the cursor,
 	 * plus the codes of up to two succeeding zero-width characters. */
@@ -2263,18 +2420,19 @@ void minibar(void)
 		wchar_t widecode;
 #endif
 
-		if (*this_position == '\0')
+		if (*this_position == '\0') {
 			sprintf(hexadecimal, openfile->current->next ? (using_utf8 ? "U+000A" : "  0x0A") : "  ----");
-		else if (*this_position == '\n')
+		} else if (*this_position == '\n') {
 			sprintf(hexadecimal, "  0x00");
 #ifdef ENABLE_UTF8
-		else if (using_utf8 && (unsigned char)*this_position < 0x80)
+		} else if (using_utf8 && (unsigned char)*this_position < 0x80) {
 			sprintf(hexadecimal, "U+%04X", (unsigned char)*this_position);
-		else if (using_utf8 && mbtowide(&widecode, this_position) > 0)
+		} else if (using_utf8 && mbtowide(&widecode, this_position) > 0) {
 			sprintf(hexadecimal, "U+%04X", (int)widecode);
 #endif
-		else
+		} else {
 			sprintf(hexadecimal, "  0x%02X", (unsigned char)*this_position);
+}
 
 		mvwaddstr(footwin, 0, COLS - 23, hexadecimal);
 
@@ -2283,35 +2441,38 @@ void minibar(void)
 			successor = this_position + char_length(this_position);
 
 			if (is_zerowidth(successor) && mbtowide(&widecode, successor) > 0) {
-				sprintf(hexadecimal, "|%04X", (int)widecode);
+				snprintf(hexadecimal, 9, "|%04X", (int)widecode);
 				waddstr(footwin, hexadecimal);
 
 				successor += char_length(successor);
 
 				if (is_zerowidth(successor) && mbtowide(&widecode, successor) > 0) {
-					sprintf(hexadecimal, "|%04X", (int)widecode);
+					snprintf(hexadecimal, 9, "|%04X", (int)widecode);
 					waddstr(footwin, hexadecimal);
 				}
-			} else
+			} else { {
 				successor = NULL;
+}
+}
 		}
 #endif
 		free(hexadecimal);
 	}
 
 	/* Display the state of three flags, and the state of macro and mark. */
-	if (ISSET(STATEFLAGS) && !successor && namewidth + tallywidth + 14 + 2 * padding < COLS) {
+	if (ISSET(STATEFLAGS) && !successor && namewidth + tallywidth + 14 + (2 * padding) < COLS) {
 		wmove(footwin, 0, COLS - 11 - padding);
 		show_states_at(footwin);
 	}
 
 	/* Indicate it when the line has an anchor. */
-	if (openfile->current->has_anchor && namewidth + 7 < COLS)
+	if (openfile->current->has_anchor && namewidth + 7 < COLS) {
 		mvwaddstr(footwin, 0, COLS - 5 - padding, using_utf8 ? "\xE2\x80\xA0" : "+");
+}
 
 	/* Display how many percent the current line is into the file. */
 	if (namewidth + 6 < COLS) {
-		sprintf(location, "%3zi%%", 100 * openfile->current->lineno / openfile->filebot->lineno);
+		snprintf(location, 44, "%3zi%%", 100 * openfile->current->lineno / openfile->filebot->lineno);
 		mvwaddstr(footwin, 0, COLS - 4 - padding, location);
 	}
 
@@ -2329,23 +2490,28 @@ void statusline(message_type importance, const char *msg, ...)
 {
 	bool showed_whitespace = ISSET(WHITESPACE_DISPLAY);
 	static size_t start_col = 0;
-	char *compound, *message;
+	char *compound;
+	char *message;
 	bool bracketed;
 	int colorpair;
 	va_list ap;
 
 	/* Drop all waiting keystrokes upon any kind of "error". */
-	if (importance >= AHEM)
+	if (importance >= AHEM) {
 		waiting_codes = 0;
+}
 
 	/* Ignore a message with an importance that is lower than the last one. */
-	if (importance < lastmessage && lastmessage > NOTICE)
+	if (importance < lastmessage && lastmessage > NOTICE) {
 		return;
+}
 
 	/* Construct the message out of all the arguments. */
-	compound = nmalloc(MAXCHARLEN * COLS + 1);
 	va_start(ap, msg);
-	vsnprintf(compound, MAXCHARLEN * COLS + 1, msg, ap);
+	if (vasprintf(&compound, msg, ap) < 0) {
+		va_end(ap);
+		return;
+	}
 	va_end(ap);
 
 	/* When not in curses mode, write the message to standard error. */
@@ -2359,14 +2525,16 @@ void statusline(message_type importance, const char *msg, ...)
 	/* Save the first error message for each buffer (except for the first buffer),
 	 * so that this message can be shown later, when the buffer is switched to. */
 	if (!we_are_running && importance == ALERT && openfile && !openfile->fmt && !openfile->errormessage &&
-		openfile->next != openfile)
+		openfile->next != openfile) {
 		openfile->errormessage = copy_of(compound);
+}
 #endif
 
 	/* On a one-row terminal, ensure that any changes in the edit window are
 	 * written out first, to prevent them from overwriting the message. */
-	if (LINES == 1 && importance < INFO)
+	if (LINES == 1 && importance < INFO) {
 		wnoutrefresh(midwin);
+}
 
 	/* If there are multiple alert messages, add trailing dots to the first. */
 	if (lastmessage == ALERT) {
@@ -2385,13 +2553,16 @@ void statusline(message_type importance, const char *msg, ...)
 	}
 
 	if (importance > NOTICE) {
-		if (importance == ALERT)
+		if (importance == ALERT) {
 			beep();
+}
 		colorpair = interface_color_pair[ERROR_MESSAGE];
-	} else if (importance == NOTICE)
+	} else if (importance == NOTICE) { {
 		colorpair = interface_color_pair[SELECTED_TEXT];
-	else
+	} } else { {
 		colorpair = interface_color_pair[STATUS_BAR];
+}
+}
 
 	lastmessage = importance;
 
@@ -2401,19 +2572,22 @@ void statusline(message_type importance, const char *msg, ...)
 
 	message = display_string(compound, 0, COLS, FALSE, FALSE);
 
-	if (showed_whitespace)
+	if (showed_whitespace) {
 		SET(WHITESPACE_DISPLAY);
+}
 
 	start_col = (COLS - breadth(message)) / 2;
 	bracketed = (start_col > 1);
 
 	wmove(footwin, 0, (bracketed ? start_col - 2 : start_col));
 	wattron(footwin, colorpair);
-	if (bracketed)
+	if (bracketed) {
 		waddstr(footwin, "[ ");
+}
 	waddstr(footwin, message);
-	if (bracketed)
+	if (bracketed) {
 		waddstr(footwin, " ]");
+}
 	wattroff(footwin, colorpair);
 
 	/* Push the message to the screen straightaway. */
@@ -2450,8 +2624,9 @@ void post_one_key(const char *keystroke, const char *tag, int width)
 
 	/* If the remaining space is too small, skip the description. */
 	width -= breadth(keystroke);
-	if (width < 2)
+	if (width < 2) {
 		return;
+}
 
 	waddch(footwin, ' ');
 	wattron(footwin, interface_color_pair[FUNCTION_TAG]);
@@ -2463,15 +2638,18 @@ void post_one_key(const char *keystroke, const char *tag, int width)
  * of the bottom portion of the window. */
 void bottombars(int menu)
 {
-	size_t index, number, itemwidth;
+	size_t index;
+	size_t number;
+	size_t itemwidth;
 	const keystruct *s;
 	funcstruct *f;
 
 	/* Set the global variable to the given menu. */
 	currmenu = menu;
 
-	if (ISSET(NO_HELP) || LINES < (ISSET(ZERO) ? 3 : ISSET(MINIBAR) ? 4 : 5))
+	if (ISSET(NO_HELP) || LINES < (ISSET(ZERO) ? 3 : ISSET(MINIBAR) ? 4 : 5)) {
 		return;
+}
 
 	/* Determine how many shortcuts must be shown. */
 	number = shown_entries_for(menu);
@@ -2480,8 +2658,9 @@ void bottombars(int menu)
 	itemwidth = COLS / ((number + 1) / 2);
 
 	/* If there is no room, don't print anything. */
-	if (itemwidth == 0)
+	if (itemwidth == 0) {
 		return;
+}
 
 	blank_bottombars();
 
@@ -2490,23 +2669,27 @@ void bottombars(int menu)
 	for (f = allfuncs, index = 0; f != NULL && index < number; f = f->next) {
 		size_t thiswidth = itemwidth;
 
-		if ((f->menus & menu) == 0)
+		if ((f->menus & menu) == 0) {
 			continue;
+}
 
 		s = first_sc_for(menu, f->func);
 
-		if (s == NULL)
+		if (s == NULL) {
 			continue;
+}
 
-		wmove(footwin, 1 + index % 2, (index / 2) * itemwidth);
+		wmove(footwin, 1 + (index % 2), (index / 2) * itemwidth);
 
 		/* When the number is uneven, the penultimate item can be double wide. */
-		if ((number % 2) == 1 && (index + 2 == number))
+		if ((number % 2) == 1 && (index + 2 == number)) {
 			thiswidth += itemwidth;
+}
 
 		/* For the last two items, use also the remaining slack. */
-		if (index + 2 >= number)
+		if (index + 2 >= number) {
 			thiswidth += COLS % itemwidth;
+}
 
 		post_one_key(s->keystr, _(f->tag), thiswidth);
 
@@ -2546,11 +2729,12 @@ void place_the_cursor(void)
 		column -= get_page_start(column);
 	}
 
-	if (row < editwinrows)
+	if (row < editwinrows) {
 		wmove(midwin, row, margin + column);
 #ifndef NANO_TINY
-	else
+	} else {
 		statusline(ALERT, "Misplaced cursor -- please report a bug");
+}
 #endif
 
 #ifdef _CURSES_H_
@@ -2575,18 +2759,20 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 	if (margin > 0) {
 		wattron(midwin, interface_color_pair[LINE_NUMBER]);
 #ifndef NANO_TINY
-		if (ISSET(SOFTWRAP) && from_col != 0)
+		if (ISSET(SOFTWRAP) && from_col != 0) {
 			mvwprintw(midwin, row, 0, "%*s", margin - 1, " ");
-		else
+		} else {
 #endif
 			mvwprintw(midwin, row, 0, "%*zd", margin - 1, line->lineno);
+}
 		wattroff(midwin, interface_color_pair[LINE_NUMBER]);
 #ifndef NANO_TINY
-		if (line->has_anchor && (from_col == 0 || !ISSET(SOFTWRAP)))
+		if (line->has_anchor && (from_col == 0 || !ISSET(SOFTWRAP))) {
 			wprintw(midwin, using_utf8 ? "\xE2\x80\xA0" : "+");
-		else
+		} else {
 #endif
 			wprintw(midwin, " ");
+}
 	}
 #endif /* ENABLE_LINENUMBERS */
 
@@ -2595,12 +2781,14 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 	mvwaddstr(midwin, row, margin, converted);
 
 	/* When needed, clear the remainder of the row. */
-	if (is_shorter || ISSET(SOFTWRAP))
+	if (is_shorter || ISSET(SOFTWRAP)) {
 		wclrtoeol(midwin);
+}
 
 #ifndef NANO_TINY
-	if (sidebar)
+	if (sidebar) {
 		mvwaddch(midwin, row, COLS - 1, bardata[row]);
+}
 #endif
 
 #ifdef ENABLE_COLOR
@@ -2609,8 +2797,9 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 		const colortype *varnish = openfile->syntax->color;
 
 		/* If there are multiline regexes, make sure this line has a cache. */
-		if (openfile->syntax->multiscore > 0 && line->multidata == NULL)
+		if (openfile->syntax->multiscore > 0 && line->multidata == NULL) {
 			line->multidata = nmalloc(openfile->syntax->multiscore * sizeof(short));
+}
 
 		/* Iterate through all the coloring regexes. */
 		for (; varnish != NULL; varnish = varnish->next) {
@@ -2626,7 +2815,8 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 			/* The match positions of a single-line regex. */
 			const linestruct *priorline = line->prev;
 			/* The line before the current one, if any. */
-			regmatch_t startmatch, endmatch;
+			regmatch_t startmatch;
+			regmatch_t endmatch;
 			/* The match positions of the start and end regexes. */
 
 			/* First case: varnish is a single-line expression. */
@@ -2634,8 +2824,9 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 				while (index < PAINT_LIMIT && index < till_x) {
 					/* If there is no match, go on to the next line. */
 					if (regexec(varnish->start, &line->data[index], 1, &match,
-								(index == 0) ? 0 : REG_NOTBOL) != 0)
+								(index == 0) ? 0 : REG_NOTBOL) != 0) {
 						break;
+}
 
 					/* Translate the match to the beginning of the line. */
 					match.rm_so += index;
@@ -2643,23 +2834,27 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 					index = match.rm_eo;
 
 					/* If the match is offscreen to the right, this rule is done. */
-					if (match.rm_so >= till_x)
+					if (match.rm_so >= till_x) {
 						break;
+}
 
 					/* If the match has length zero, advance over it. */
 					if (match.rm_so == match.rm_eo) {
-						if (line->data[index] == '\0')
+						if (line->data[index] == '\0') {
 							break;
+}
 						index = step_right(line->data, index);
 						continue;
 					}
 
 					/* If the match is offscreen to the left, skip to next. */
-					if (match.rm_eo <= from_x)
+					if (match.rm_eo <= from_x) {
 						continue;
+}
 
-					if (match.rm_so > from_x)
+					if (match.rm_so > from_x) {
 						start_col = wideness(line->data, match.rm_so) - from_col;
+}
 
 					thetext = converted + actual_x(converted, start_col);
 
@@ -2678,9 +2873,9 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 			/* Assume nothing gets painted until proven otherwise below. */
 			line->multidata[varnish->id] = NOTHING;
 
-			if (priorline && !priorline->multidata)
+			if (priorline && !priorline->multidata) { {
 				statusline(ALERT, "Missing multidata -- please report a bug");
-			else
+			} } else
 
 				/* If there is an unterminated start match before the current line,
 				 * we need to look for an end match first. */
@@ -2714,8 +2909,9 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 				startmatch.rm_so += index;
 				startmatch.rm_eo += index;
 
-				if (startmatch.rm_so > from_x)
+				if (startmatch.rm_so > from_x) {
 					start_col = wideness(line->data, startmatch.rm_so) - from_col;
+}
 
 				thetext = converted + actual_x(converted, start_col);
 
@@ -2739,8 +2935,9 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 					index = endmatch.rm_eo;
 					/* If both start and end match are anchors, advance. */
 					if (startmatch.rm_so == startmatch.rm_eo && endmatch.rm_so == endmatch.rm_eo) {
-						if (line->data[index] == '\0')
+						if (line->data[index] == '\0') {
 							break;
+}
 						index = step_right(line->data, index);
 					}
 					continue;
@@ -2769,8 +2966,10 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 		if (*(converted + target_x)) {
 			charlen = collect_char(converted + target_x, striped_char);
 			target_column = wideness(converted, target_x);
-		} else
+		} else { {
 			striped_char[0] = ' ';
+}
+}
 
 		wattron(midwin, interface_color_pair[GUIDE_STRIPE]);
 		mvwaddnstr(midwin, row, margin + target_column, striped_char, charlen);
@@ -2781,9 +2980,11 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 	if (openfile->mark &&
 		((line->lineno >= openfile->mark->lineno && line->lineno <= openfile->current->lineno) ||
 		 (line->lineno <= openfile->mark->lineno && line->lineno >= openfile->current->lineno))) {
-		linestruct *top, *bot;
+		linestruct *top;
+		linestruct *bot;
 		/* The lines where the marked region begins and ends. */
-		size_t top_x, bot_x;
+		size_t top_x;
+		size_t bot_x;
 		/* The x positions where the marked region begins and ends. */
 		int start_col;
 		/* The column where painting starts.  Zero-based. */
@@ -2794,18 +2995,21 @@ void draw_row(int row, const char *converted, linestruct *line, size_t from_col)
 
 		get_region(&top, &top_x, &bot, &bot_x);
 
-		if (top->lineno < line->lineno || top_x < from_x)
+		if (top->lineno < line->lineno || top_x < from_x) {
 			top_x = from_x;
-		if (bot->lineno > line->lineno || bot_x > till_x)
+}
+		if (bot->lineno > line->lineno || bot_x > till_x) {
 			bot_x = till_x;
+}
 
 		/* Only paint if the marked part of the line is on this page. */
 		if (top_x < till_x && bot_x > from_x) {
 			/* Compute on which screen column to start painting. */
 			start_col = wideness(line->data, top_x) - from_col;
 
-			if (start_col < 0)
+			if (start_col < 0) {
 				start_col = 0;
+}
 
 			thetext = converted + actual_x(converted, start_col);
 
@@ -2837,16 +3041,18 @@ int update_line(linestruct *line, size_t index)
 	/* From which column a horizontally scrolled line is displayed. */
 
 #ifndef NANO_TINY
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		return update_softwrapped_line(line);
+}
 
 	sequel_column = 0;
 
-	if (united_sidescroll)
+	if (united_sidescroll) {
 		from_col = openfile->brink;
-	else
+	} else {
 #endif
 		from_col = get_page_start(wideness(line->data, index));
+}
 	row = line->lineno - openfile->edittop->lineno;
 
 	/* Expand the piece to be drawn to its representable form, and draw it. */
@@ -2864,8 +3070,9 @@ int update_line(linestruct *line, size_t index)
 		wattroff(midwin, interface_color_pair[SIDE_ARROW]);
 	}
 
-	if (spotlighted && line == openfile->current)
+	if (spotlighted && line == openfile->current) {
 		spotlight(light_from_col, light_to_col);
+}
 
 	free(converted);
 	return 1;
@@ -2894,10 +3101,11 @@ int update_softwrapped_line(linestruct *line)
 	bool end_of_line = FALSE;
 	/* Becomes TRUE when the last chunk of the line has been reached. */
 
-	if (line == openfile->edittop)
+	if (line == openfile->edittop) {
 		from_col = openfile->firstcolumn;
-	else
+	} else {
 		row -= chunk_for(openfile->firstcolumn, openfile->edittop);
+}
 
 	/* Find out on which screen row the target line should be shown. */
 	while (someline != line && someline) {
@@ -2906,15 +3114,16 @@ int update_softwrapped_line(linestruct *line)
 	}
 
 	/* If the first chunk is offscreen, don't even try to display it. */
-	if (row < 0 || row >= editwinrows)
+	if (row < 0 || row >= editwinrows) {
 		return 0;
+}
 
 	starting_row = row;
 
 	while (!end_of_line && row < editwinrows) {
 		to_col = get_softwrap_breakpoint(line->data, from_col, &kickoff, &end_of_line);
 
-		sequel_column = (end_of_line) ? 0 : to_col;
+		sequel_column = end_of_line ? 0 : to_col;
 
 		/* Convert the chunk to its displayable form and draw it. */
 		converted = display_string(line->data, from_col, to_col - from_col, TRUE, FALSE);
@@ -2924,8 +3133,9 @@ int update_softwrapped_line(linestruct *line)
 		from_col = to_col;
 	}
 
-	if (spotlighted && line == openfile->current)
+	if (spotlighted && line == openfile->current) {
 		spotlight_softwrapped(light_from_col, light_to_col);
+}
 
 	return (row - starting_row);
 }
@@ -2936,16 +3146,18 @@ int update_softwrapped_line(linestruct *line)
  * that the relevant line needs to be redrawn. */
 bool line_needs_update(const size_t old_column, const size_t new_column)
 {
-	if (get_page_start(old_column) == get_page_start(new_column))
+	if (get_page_start(old_column) == get_page_start(new_column)) {
 #ifdef NANO_TINY
 		return FALSE;
 #else
 		return (openfile->mark != NULL);
+}
 
-	if (united_sidescroll)
+	if (united_sidescroll) {
 		refresh_needed = TRUE;
+}
 #endif
-	return !refresh_needed;
+	return (!refresh_needed) != 0;
 }
 
 /* Try to move up nrows softwrapped chunks from the given line and the
@@ -2964,23 +3176,29 @@ int go_back_chunks(int nrows, linestruct **line, size_t *leftedge)
 
 			*leftedge = 0;
 
-			if (chunk >= i)
+			if (chunk >= i) {
 				return go_forward_chunks(chunk - i, line, leftedge);
+}
 
-			if (*line == openfile->filetop)
+			if (*line == openfile->filetop) {
 				break;
+}
 
 			i -= chunk;
 			*line = (*line)->prev;
 			*leftedge = HIGHEST_POSITIVE;
 		}
 
-		if (*leftedge == HIGHEST_POSITIVE)
+		if (*leftedge == HIGHEST_POSITIVE) {
 			*leftedge = leftedge_for(*leftedge, *line);
-	} else
+}
+	} else { {
 #endif
-		for (i = nrows; i > 0 && (*line)->prev != NULL; i--)
+		for (i = nrows; i > 0 && (*line)->prev != NULL; i--) {
 			*line = (*line)->prev;
+}
+}
+}
 
 	return i;
 }
@@ -3005,11 +3223,13 @@ int go_forward_chunks(int nrows, linestruct **line, size_t *leftedge)
 			current_leftedge =
 				get_softwrap_breakpoint((*line)->data, current_leftedge, &kickoff, &end_of_line);
 
-			if (!end_of_line)
+			if (!end_of_line) {
 				continue;
+}
 
-			if (*line == openfile->filebot)
+			if (*line == openfile->filebot) {
 				break;
+}
 
 			*line = (*line)->next;
 			current_leftedge = 0;
@@ -3017,12 +3237,16 @@ int go_forward_chunks(int nrows, linestruct **line, size_t *leftedge)
 		}
 
 		/* Only change leftedge when we actually could move. */
-		if (i < nrows)
+		if (i < nrows) {
 			*leftedge = current_leftedge;
-	} else
+}
+	} else { {
 #endif
-		for (i = nrows; i > 0 && (*line)->next != NULL; i--)
+		for (i = nrows; i > 0 && (*line)->next != NULL; i--) {
 			*line = (*line)->next;
+}
+}
+}
 
 	return i;
 }
@@ -3039,10 +3263,12 @@ bool less_than_a_screenful(size_t was_lineno, size_t was_leftedge)
 		int rows_left = go_back_chunks(editwinrows - 1, &line, &leftedge);
 
 		return (rows_left > 0 || line->lineno < was_lineno ||
-				(line->lineno == was_lineno && leftedge <= was_leftedge));
-	} else
+				(line->lineno == was_lineno && leftedge <= was_leftedge)) != 0;
+	}  { {
 #endif
 		return (openfile->current->lineno - was_lineno < editwinrows);
+}
+}
 }
 
 #ifndef NANO_TINY
@@ -3066,10 +3292,11 @@ void draw_scrollbar(void)
 	}
 
 	int lowest = (fromline * editwinrows) / totallines;
-	int highest = lowest + (editwinrows * coveredlines) / totallines;
+	int highest = lowest + ((editwinrows * coveredlines) / totallines);
 
-	if (editwinrows > totallines && !ISSET(SOFTWRAP))
+	if (editwinrows > totallines && !ISSET(SOFTWRAP)) {
 		highest = editwinrows;
+}
 
 	for (int row = 0; row < editwinrows; row++) {
 		bardata[row] =
@@ -3088,40 +3315,45 @@ void edit_scroll(bool direction)
 	int nrows = 1;
 
 	/* Move the top line of the edit window one row up or down. */
-	if (direction == BACKWARD)
+	if ((int)direction == BACKWARD) {
 		go_back_chunks(1, &openfile->edittop, &openfile->firstcolumn);
-	else
+	} else {
 		go_forward_chunks(1, &openfile->edittop, &openfile->firstcolumn);
+}
 
 	/* Actually scroll the text of the edit window one row up or down. */
 	scrollok(midwin, TRUE);
-	wscrl(midwin, (direction == BACKWARD) ? -1 : 1);
+	wscrl(midwin, ((int)direction == BACKWARD) ? -1 : 1);
 	scrollok(midwin, FALSE);
 
 	/* If we're not on the first "page" (when not softwrapping), or the mark
 	 * is on, the row next to the scrolled region needs to be redrawn too. */
-	if (line_needs_update(openfile->placewewant, 0) && nrows < editwinrows)
+	if (line_needs_update(openfile->placewewant, 0) && nrows < editwinrows) {
 		nrows++;
+}
 
 	/* If we scrolled backward, the top row needs to be redrawn. */
 	line = openfile->edittop;
 	leftedge = openfile->firstcolumn;
 
 	/* If we scrolled forward, the bottom row needs to be redrawn. */
-	if (direction == FORWARD)
+	if ((int)direction == FORWARD) {
 		go_forward_chunks(editwinrows - nrows, &line, &leftedge);
+}
 
 #ifndef NANO_TINY
-	if (sidebar)
+	if (sidebar) {
 		draw_scrollbar();
+}
 
 	if (ISSET(SOFTWRAP)) {
 		/* Compensate for the earlier chunks of a softwrapped line. */
 		nrows += chunk_for(leftedge, line);
 
 		/* Don't compensate for the chunks that are offscreen. */
-		if (line == openfile->edittop)
+		if (line == openfile->edittop) {
 			nrows -= chunk_for(openfile->firstcolumn, line);
+}
 	}
 #endif
 
@@ -3162,8 +3394,9 @@ size_t get_softwrap_breakpoint(const char *linedata, size_t leftedge, bool *kick
 	}
 
 	/* First find the place in text where the current chunk starts. */
-	while (*text && column < leftedge)
+	while (*text && column < leftedge) {
 		text += advance_over(text, &column);
+}
 
 	/* Now find the place in text where this chunk should end. */
 	while (*text && column <= rightside) {
@@ -3197,8 +3430,9 @@ size_t get_softwrap_breakpoint(const char *linedata, size_t leftedge, bool *kick
 		}
 
 		/* If it's a tab that overshoots, break at the screen's edge. */
-		if (*farthest_blank == '\t')
+		if (*farthest_blank == '\t') {
 			breaking_col = rightside;
+}
 	}
 
 	/* Otherwise, break at the last character that doesn't overshoot. */
@@ -3221,8 +3455,9 @@ size_t get_chunk_and_edge(size_t column, linestruct *line, size_t *leftedge)
 
 		/* When the column is in range or we reached end-of-line, we're done. */
 		if (end_of_line || (start_col <= column && column < end_col)) {
-			if (leftedge)
+			if (leftedge) {
 				*leftedge = start_col;
+}
 			return current_chunk;
 		}
 
@@ -3254,10 +3489,11 @@ size_t leftedge_for(size_t column, linestruct *line)
  * has changed, because then the width of softwrapped chunks has changed. */
 void ensure_firstcolumn_is_aligned(void)
 {
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		openfile->firstcolumn = leftedge_for(openfile->firstcolumn, openfile->edittop);
-	else
+	} else {
 		openfile->firstcolumn = 0;
+}
 
 	/* If smooth scrolling is on, make sure the viewport doesn't center. */
 	focusing = FALSE;
@@ -3280,11 +3516,13 @@ size_t actual_last_column(size_t leftedge, size_t column)
 		/* If we're not on the last chunk, we're one column past the end of
 		 * the row.  Shifting back one column might put us in the middle of
 		 * a multi-column character, but actual_x() will fix that later. */
-		if (!last_chunk)
+		if (!last_chunk) {
 			end_col--;
+}
 
-		if (column > end_col)
+		if (column > end_col) {
 			column = end_col;
+}
 	}
 #endif
 
@@ -3295,13 +3533,14 @@ size_t actual_last_column(size_t leftedge, size_t column)
 bool current_is_above_screen(void)
 {
 #ifndef NANO_TINY
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		return (
 			openfile->current->lineno < openfile->edittop->lineno ||
-			(openfile->current->lineno == openfile->edittop->lineno && xplustabs() < openfile->firstcolumn));
-	else
+			(openfile->current->lineno == openfile->edittop->lineno && xplustabs() < openfile->firstcolumn)) != 0;
+	}  {
 #endif
 		return (openfile->current->lineno < openfile->edittop->lineno);
+}
 }
 
 #define SHIM (ISSET(ZERO) && (currmenu == MREPLACEWITH || currmenu == MYESNO) ? 1 : 0)
@@ -3319,14 +3558,16 @@ bool current_is_below_screen(void)
 		return (go_forward_chunks(editwinrows - 1 - SHIM, &line, &leftedge) == 0 &&
 				(line->lineno < openfile->current->lineno ||
 				 (line->lineno == openfile->current->lineno &&
-				  leftedge < leftedge_for(xplustabs(), openfile->current))));
-	} else
+				  leftedge < leftedge_for(xplustabs(), openfile->current)))) != 0;
+	}  { {
 #endif
 		return (openfile->current->lineno >= openfile->edittop->lineno + editwinrows - SHIM);
 }
+}
+}
 
 /* Return TRUE if current[current_x] is outside the viewport. */
-bool current_is_offscreen(void) { return (current_is_above_screen() || current_is_below_screen()); }
+bool current_is_offscreen(void) { return (current_is_above_screen() || current_is_below_screen()) != 0; }
 
 /* Update any lines between old_current and current that need to be
  * updated.  Use this if we've moved without changing any text. */
@@ -3342,7 +3583,7 @@ void edit_redraw(linestruct *old_current, update_type manner)
 		refresh_needed = TRUE;
 		return;
 #ifndef NANO_TINY
-	} else if (united_sidescroll && openfile->brink != get_page_start(openfile->placewewant)) {
+	} if (united_sidescroll && openfile->brink != get_page_start(openfile->placewewant)) {
 		refresh_needed = TRUE;
 		return;
 #endif
@@ -3362,14 +3603,17 @@ void edit_redraw(linestruct *old_current, update_type manner)
 #endif
 		/* Otherwise, update old_current only if it differs from current
 		 * and was horizontally scrolled. */
-		if (old_current != openfile->current && get_page_start(was_pww) > 0)
+		if (old_current != openfile->current && get_page_start(was_pww) > 0) { {
 			update_line(old_current, 0);
+}
+}
 
 	/* Update current if the mark is on or it has changed "page", or if it
 	 * differs from old_current and needs to be horizontally scrolled. */
 	if (line_needs_update(was_pww, openfile->placewewant) ||
-		(old_current != openfile->current && get_page_start(openfile->placewewant) > 0))
+		(old_current != openfile->current && get_page_start(openfile->placewewant) > 0)) {
 		update_line(openfile->current, openfile->current_x);
+}
 }
 
 /* Refresh the screen without changing the position of lines.  Use this
@@ -3380,18 +3624,21 @@ void edit_refresh(void)
 	int row = 0;
 
 	/* If the current line is out of view, get it back on screen. */
-	if (current_is_offscreen())
+	if (current_is_offscreen()) {
 		adjust_viewport((focusing || ISSET(JUMPY_SCROLLING)) ? CENTERING : FLOWING);
+}
 
 #ifndef NANO_TINY
 	/* When panning, ensure the cursor will be within the viewport. */
-	if (united_sidescroll)
+	if (united_sidescroll) {
 		openfile->brink = get_page_start(xplustabs());
+}
 #endif
 #ifdef ENABLE_COLOR
 	/* When needed and useful, initialize the colors for the current syntax. */
-	if (openfile->syntax && !have_palette && !ISSET(NO_SYNTAX) && has_colors())
+	if (openfile->syntax && !have_palette && !ISSET(NO_SYNTAX) && has_colors()) {
 		prepare_palette();
+}
 
 	/* When the line above the viewport does not have multidata, recalculate all. */
 	recook |= ISSET(SOFTWRAP) && openfile->edittop->prev && !openfile->edittop->prev->multidata;
@@ -3404,8 +3651,9 @@ void edit_refresh(void)
 #endif
 
 #ifndef NANO_TINY
-	if (sidebar)
+	if (sidebar) {
 		draw_scrollbar();
+}
 #endif
 
 // #define TIMEREFRESH  123
@@ -3424,8 +3672,9 @@ void edit_refresh(void)
 	while (row < editwinrows) {
 		blank_row(midwin, row);
 #ifndef NANO_TINY
-		if (sidebar)
+		if (sidebar) {
 			mvwaddch(midwin, row, COLS - 1, bardata[row]);
+}
 #endif
 		row++;
 	}
@@ -3450,17 +3699,19 @@ void adjust_viewport(update_type manner)
 {
 	int goal = 0;
 
-	if (manner == STATIONARY)
+	if (manner == STATIONARY) {
 		goal = openfile->cursor_row;
-	else if (manner == CENTERING)
+	} else if (manner == CENTERING) {
 		goal = editwinrows / 2;
-	else if (!current_is_above_screen())
+	} else if (!current_is_above_screen()) {
 		goal = editwinrows - 1 - SHIM;
+}
 
 	openfile->edittop = openfile->current;
 #ifndef NANO_TINY
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		openfile->firstcolumn = leftedge_for(xplustabs(), openfile->current);
+}
 #endif
 
 	/* Move edittop back goal rows, starting at current[current_x]. */
@@ -3474,8 +3725,9 @@ void full_refresh(void) { wrefresh(curscr); }
  * the contents of the edit window, and the bottom bars. */
 void draw_all_subwindows(void)
 {
-	if (currmenu & ~(MBROWSER | MGOTODIR | MWHEREISFILE))
+	if (currmenu & ~(MBROWSER | MGOTODIR | MWHEREISFILE)) {
 		titlebar(title);
+}
 #ifdef ENABLE_HELP
 	if (inhelp) {
 		close_buffer();
@@ -3483,11 +3735,13 @@ void draw_all_subwindows(void)
 	} else
 #endif
 #ifdef ENABLE_BROWSER
-		if (currmenu & (MBROWSER | MGOTODIR | MWHEREISFILE))
+		if (currmenu & (MBROWSER | MGOTODIR | MWHEREISFILE)) { {
 		browser_refresh();
-	else
+	} } else { {
 #endif
 		edit_refresh();
+}
+}
 	bottombars(currmenu);
 }
 
@@ -3496,7 +3750,9 @@ void report_cursor_position(void)
 {
 	size_t fullwidth = breadth(openfile->current->data) + 1;
 	size_t column = xplustabs() + 1;
-	int linepct, colpct, charpct;
+	int linepct;
+	int colpct;
+	int charpct;
 	char saved_byte;
 	size_t sum;
 
@@ -3529,20 +3785,24 @@ void spotlight(size_t from_col, size_t to_col)
 	place_the_cursor();
 
 	/* Limit the end column to the edge of the screen. */
-	if (overshoots)
+	if (overshoots) {
 		to_col = right_edge;
+}
 
 	/* If the target text is of zero length, highlight a space instead. */
 	if (to_col == from_col) {
 		word = copy_of(" ");
 		to_col++;
-	} else
+	} else { {
 		word = display_string(openfile->current->data, from_col, to_col - from_col, FALSE, overshoots);
+}
+}
 
 	wattron(midwin, interface_color_pair[SPOTLIGHTED]);
 	waddnstr(midwin, word, actual_x(word, to_col));
-	if (overshoots)
+	if (overshoots) {
 		mvwaddch(midwin, openfile->cursor_row, COLS - 1 - sidebar, '>');
+}
 	wattroff(midwin, interface_color_pair[SPOTLIGHTED]);
 
 	free(word);
@@ -3575,8 +3835,10 @@ void spotlight_softwrapped(size_t from_col, size_t to_col)
 		if (break_col == from_col) {
 			word = copy_of(" ");
 			break_col++;
-		} else
+		} else { {
 			word = display_string(openfile->current->data, from_col, break_col - from_col, FALSE, FALSE);
+}
+}
 
 		wattron(midwin, interface_color_pair[SPOTLIGHTED]);
 		waddnstr(midwin, word, actual_x(word, break_col));
@@ -3584,8 +3846,9 @@ void spotlight_softwrapped(size_t from_col, size_t to_col)
 
 		free(word);
 
-		if (end_of_line)
+		if (end_of_line) {
 			break;
+}
 
 		wmove(midwin, ++row, margin);
 
@@ -3603,9 +3866,10 @@ void spotlight_softwrapped(size_t from_col, size_t to_col)
  * Abort the crawl upon any keystroke. */
 void do_credits(void)
 {
-	bool with_interface = !ISSET(ZERO);
-	bool with_help = !ISSET(NO_HELP);
-	int crpos = 0, xlpos = 0;
+	bool with_interface = (!ISSET(ZERO)) != 0;
+	bool with_help = (!ISSET(NO_HELP)) != 0;
+	int crpos = 0;
+	int xlpos = 0;
 
 	const char *credits[CREDIT_LEN] = {NULL, /* "The nano text editor" */
 									   NULL, /* "version" */
@@ -3658,7 +3922,7 @@ void do_credits(void)
 									   "Free Software Foundation, Inc.",
 									   "",
 									   "",
-									   "https://nano-editor.org/"};
+									   "https://nano-editor.org/",};
 
 	const char *xlcredits[XLCREDIT_LEN] = {N_("The nano text editor"),
 										   N_("version"),
@@ -3668,7 +3932,7 @@ void do_credits(void)
 										   N_("the many translators and the TP"),
 										   N_("For ncurses:"),
 										   N_("and anyone else we forgot..."),
-										   N_("Thank you for using nano!")};
+										   N_("Thank you for using nano!"),};
 
 	if (with_interface || with_help) {
 		SET(ZERO);
@@ -3683,36 +3947,41 @@ void do_credits(void)
 	wrefresh(midwin);
 	napms(600);
 
-	for (crpos = 0; crpos < CREDIT_LEN + editwinrows / 2; crpos++) {
+	for (crpos = 0; crpos < CREDIT_LEN + (editwinrows / 2); crpos++) {
 		if (crpos < CREDIT_LEN) {
 			const char *text = credits[crpos];
 
-			if (!text)
+			if (!text) {
 				text = _(xlcredits[xlpos++]);
+}
 
 			mvwaddstr(midwin, editwinrows - 1, (COLS - breadth(text)) / 2, text);
 			wrefresh(midwin);
 		}
 
-		if (wgetch(midwin) != ERR)
+		if (wgetch(midwin) != ERR) {
 			break;
+}
 
 		napms(600);
 		wscrl(midwin, 1);
 		wrefresh(midwin);
 
-		if (wgetch(midwin) != ERR)
+		if (wgetch(midwin) != ERR) {
 			break;
+}
 
 		napms(600);
 		wscrl(midwin, 1);
 		wrefresh(midwin);
 	}
 
-	if (with_interface)
+	if (with_interface) {
 		UNSET(ZERO);
-	if (with_help)
+}
+	if (with_help) {
 		UNSET(NO_HELP);
+}
 	window_init();
 
 	scrollok(midwin, FALSE);

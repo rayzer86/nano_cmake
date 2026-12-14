@@ -40,14 +40,16 @@ void get_homedir(void)
 		if (homenv == NULL || geteuid() == ROOT_UID) {
 			const struct passwd *userage = getpwuid(geteuid());
 
-			if (userage)
+			if (userage) {
 				homenv = userage->pw_dir;
+}
 		}
 #endif
 
 		/* Only set `homedir` if a home directory could be determined. */
-		if (homenv && *homenv)
+		if (homenv && *homenv) {
 			homedir = copy_of(homenv);
+}
 	}
 }
 
@@ -56,10 +58,11 @@ const char *tail(const char *path)
 {
 	const char *slash = strrchr(path, '/');
 
-	if (slash == NULL)
+	if (slash == NULL) {
 		return path;
-	else
+	}  {
 		return slash + 1;
+}
 }
 
 /* Return a copy of the two given strings, welded together. */
@@ -79,29 +82,33 @@ int digits(ssize_t n)
 {
 	if (n < 100000) {
 		if (n < 1000) {
-			if (n < 100)
+			if (n < 100) {
 				return 2;
-			else
+			}  {
 				return 3;
-		} else {
-			if (n < 10000)
+}
+		} 
+			if (n < 10000) {
 				return 4;
-			else
+			}  {
 				return 5;
-		}
-	} else {
+}
+		
+	} 
 		if (n < 10000000) {
-			if (n < 1000000)
+			if (n < 1000000) {
 				return 6;
-			else
+			}  {
 				return 7;
-		} else {
-			if (n < 100000000)
+}
+		} 
+			if (n < 100000000) {
 				return 8;
-			else
+			}  {
 				return 9;
-		}
-	}
+}
+		
+	
 }
 
 /* Read an integer from the given string.  If it parses okay,
@@ -116,8 +123,9 @@ bool parse_num(const char *string, ssize_t *result)
 
 	value = (ssize_t)strtol(string, &excess, 10);
 
-	if (errno == ERANGE || *string == '\0' || *excess)
+	if (errno == ERANGE || *string == '\0' || *excess) {
 		return FALSE;
+}
 
 	*result = value;
 
@@ -133,23 +141,26 @@ bool parse_line_column(const char *string, ssize_t *line, ssize_t *column)
 	char *firstpart;
 	bool retval;
 
-	while (*string == ' ')
+	while (*string == ' ') {
 		string++;
+}
 
 	comma = strpbrk(string, ",.:");
 
-	if (comma == NULL)
+	if (comma == NULL) {
 		return parse_num(string, line);
+}
 
 	retval = parse_num(comma + 1, column);
 
-	if (comma == string)
+	if (comma == string) {
 		return retval;
+}
 
 	firstpart = copy_of(string);
 	firstpart[comma - string] = '\0';
 
-	retval = parse_num(firstpart, line) && retval;
+	retval = ((parse_num(firstpart, line) && retval) != 0);
 
 	free(firstpart);
 
@@ -160,8 +171,9 @@ bool parse_line_column(const char *string, ssize_t *line, ssize_t *column)
 void recode_NUL_to_LF(char *string, size_t length)
 {
 	while (length > 0) {
-		if (*string == '\0')
+		if (*string == '\0') {
 			*string = '\n';
+}
 		length--;
 		string++;
 	}
@@ -174,8 +186,9 @@ size_t recode_LF_to_NUL(char *string)
 	char *beginning = string;
 
 	while (*string) {
-		if (*string == '\n')
+		if (*string == '\n') {
 			*string = '\0';
+}
 		string++;
 	}
 
@@ -186,11 +199,13 @@ size_t recode_LF_to_NUL(char *string)
 /* Free the memory of the given array, which should contain len elements. */
 void free_chararray(char **array, size_t len)
 {
-	if (array == NULL)
+	if (array == NULL) {
 		return;
+}
 
-	while (len > 0)
+	while (len > 0) {
 		free(array[--len]);
+}
 
 	free(array);
 }
@@ -204,7 +219,7 @@ bool is_separate_word(size_t position, size_t length, const char *text)
 	const char *before = text + step_left(text, position);
 	const char *after = text + position + length;
 
-	return ((position == 0 || !is_alpha_char(before)) && (*after == '\0' || !is_alpha_char(after)));
+	return ((position == 0 || !is_alpha_char(before)) && (*after == '\0' || !is_alpha_char(after))) != 0;
 }
 #endif /* ENABLE_SPELLER */
 
@@ -217,20 +232,25 @@ const char *strstrwrapper(const char *haystack, const char *needle, const char *
 {
 	if (ISSET(USE_REGEXP)) {
 		if (ISSET(BACKWARDS_SEARCH)) {
-			size_t last_find, ceiling, far_end;
-			size_t floor = 0, next_rung = 0;
+			size_t last_find;
+			size_t ceiling;
+			size_t far_end;
+			size_t floor = 0;
+			size_t next_rung = 0;
 			/* The start of the search range, and the next start. */
 
-			if (regexec(&search_regexp, haystack, 1, regmatches, 0) != 0)
+			if (regexec(&search_regexp, haystack, 1, regmatches, 0) != 0) {
 				return NULL;
+}
 
 			far_end = strlen(haystack);
 			ceiling = start - haystack;
 			last_find = regmatches[0].rm_so;
 
 			/* A result beyond the search range also means: no match. */
-			if (last_find > ceiling)
+			if (last_find > ceiling) {
 				return NULL;
+}
 
 			/* Move the start-of-range forward until there is no more match;
 			 * then the last match found is the first match backwards. */
@@ -238,20 +258,23 @@ const char *strstrwrapper(const char *haystack, const char *needle, const char *
 				floor = next_rung;
 				last_find = regmatches[0].rm_so;
 				/* If this is the last possible match, don't try to advance. */
-				if (last_find == ceiling)
+				if (last_find == ceiling) {
 					break;
+}
 				next_rung = step_right(haystack, last_find);
 				regmatches[0].rm_so = next_rung;
 				regmatches[0].rm_eo = far_end;
-				if (regexec(&search_regexp, haystack, 1, regmatches, REG_STARTEND) != 0)
+				if (regexec(&search_regexp, haystack, 1, regmatches, REG_STARTEND) != 0) {
 					break;
+}
 			}
 
 			/* Find the last match again, to get possible submatches. */
 			regmatches[0].rm_so = floor;
 			regmatches[0].rm_eo = far_end;
-			if (regexec(&search_regexp, haystack, 10, regmatches, REG_STARTEND) != 0)
+			if (regexec(&search_regexp, haystack, 10, regmatches, REG_STARTEND) != 0) {
 				return NULL;
+}
 
 			return haystack + regmatches[0].rm_so;
 		}
@@ -259,23 +282,26 @@ const char *strstrwrapper(const char *haystack, const char *needle, const char *
 		/* Do a forward regex search from the starting point. */
 		regmatches[0].rm_so = start - haystack;
 		regmatches[0].rm_eo = strlen(haystack);
-		if (regexec(&search_regexp, haystack, 10, regmatches, REG_STARTEND) != 0)
+		if (regexec(&search_regexp, haystack, 10, regmatches, REG_STARTEND) != 0) {
 			return NULL;
-		else
+		}  {
 			return haystack + regmatches[0].rm_so;
+}
 	}
 
 	if (ISSET(CASE_SENSITIVE)) {
-		if (ISSET(BACKWARDS_SEARCH))
+		if (ISSET(BACKWARDS_SEARCH)) {
 			return revstrstr(haystack, needle, start);
-		else
+		}  {
 			return strstr(start, needle);
+}
 	}
 
-	if (ISSET(BACKWARDS_SEARCH))
+	if (ISSET(BACKWARDS_SEARCH)) {
 		return mbrevstrcasestr(haystack, needle, start);
-	else
+	}  {
 		return mbstrcasestr(start, needle);
+}
 }
 
 /* Allocate the given amount of memory and return a pointer to it. */
@@ -283,8 +309,9 @@ void *nmalloc(size_t howmuch)
 {
 	void *section = malloc(howmuch);
 
-	if (section == NULL)
+	if (section == NULL) {
 		die(_("Nano is out of memory!\n"));
+}
 
 	return section;
 }
@@ -294,8 +321,9 @@ void *nrealloc(void *section, size_t howmuch)
 {
 	section = realloc(section, howmuch);
 
-	if (section == NULL)
+	if (section == NULL) {
 		die(_("Nano is out of memory!\n"));
+}
 
 	return section;
 }
@@ -341,26 +369,30 @@ size_t get_page_start(size_t column)
 {
 #ifndef NANO_TINY
 	if (united_sidescroll) {
-		if (column < CUSHION)
+		if (column < CUSHION) { {
 			return 0;
-		else if (column < openfile->brink + CUSHION) {
-			if (ISSET(JUMPY_SCROLLING))
-				return (column > editwincols / 2) ? column - editwincols / 2 : 0;
-			else
+		} } if (column < openfile->brink + CUSHION) {
+			if (ISSET(JUMPY_SCROLLING)) {
+				return (column > editwincols / 2) ? column - (editwincols / 2) : 0;
+			}  {
 				return column - CUSHION;
-		} else if (column > openfile->brink + editwincols - CUSHION - 1)
+}
+		} if (column > openfile->brink + editwincols - CUSHION - 1) { {
 			return column - editwincols + (ISSET(JUMPY_SCROLLING) ? editwincols / 2 : CUSHION) + 1;
-		else
+		} } {
 			return openfile->brink;
+}
+
 	}
 #endif
 
-	if (column == 0 || column + 2 < editwincols || ISSET(SOFTWRAP))
+	if (column == 0 || column + 2 < editwincols || ISSET(SOFTWRAP)) {
 		return 0;
-	else if (editwincols > 8)
-		return column - 6 - (column - 6) % (editwincols - 8);
-	else
+	} if (editwincols > 8) {
+		return column - 6 - ((column - 6) % (editwincols - 8));
+	} 
 		return column - (editwincols - 2);
+
 }
 
 /* Return the index in the given text of the character that (when displayed)
@@ -375,8 +407,9 @@ size_t actual_x(const char *text, size_t column)
 	while (*text) {
 		int charlen = advance_over(text, &width);
 
-		if (width > column)
+		if (width > column) {
 			break;
+}
 
 		text += charlen;
 	}
@@ -389,14 +422,16 @@ size_t wideness(const char *text, size_t count)
 {
 	size_t width = 0;
 
-	if (count == 0)
+	if (count == 0) {
 		return 0;
+}
 
 	while (*text) {
 		size_t charlen = advance_over(text, &width);
 
-		if (count <= charlen)
+		if (count <= charlen) {
 			break;
+}
 
 		count -= charlen;
 		text += charlen;
@@ -410,8 +445,9 @@ size_t breadth(const char *text)
 {
 	size_t span = 0;
 
-	while (*text)
+	while (*text) {
 		text += advance_over(text, &span);
+}
 
 	return span;
 }
@@ -434,8 +470,9 @@ void new_magicline(void)
 void remove_magicline(void)
 {
 	if (openfile->filebot->data[0] == '\0' && openfile->filebot != openfile->filetop) {
-		if (openfile->current == openfile->filebot)
+		if (openfile->current == openfile->filebot) {
 			openfile->current = openfile->current->prev;
+}
 		openfile->filebot = openfile->filebot->prev;
 		delete_node(openfile->filebot->next);
 		openfile->filebot->next = NULL;
@@ -449,7 +486,7 @@ void remove_magicline(void)
 bool mark_is_before_cursor(void)
 {
 	return (openfile->mark->lineno < openfile->current->lineno ||
-			(openfile->mark == openfile->current && openfile->mark_x <= openfile->current_x));
+			(openfile->mark == openfile->current && openfile->mark_x <= openfile->current_x)) != 0;
 }
 
 /* Return in (top, top_x) and (bot, bot_x) the start and end "coordinates"
@@ -478,14 +515,16 @@ void get_range(linestruct **top, linestruct **bot)
 		*top = openfile->current;
 		*bot = openfile->current;
 	} else {
-		size_t top_x, bot_x;
+		size_t top_x;
+		size_t bot_x;
 
 		get_region(top, &top_x, bot, &bot_x);
 
-		if (bot_x == 0 && *bot != *top && !also_the_last)
+		if (bot_x == 0 && *bot != *top && !also_the_last) {
 			*bot = (*bot)->prev;
-		else
+		} else {
 			also_the_last = TRUE;
+}
 	}
 }
 #endif /* !NANO_TINY */
@@ -496,12 +535,15 @@ linestruct *line_from_number(ssize_t number)
 {
 	linestruct *line = openfile->current;
 
-	if (line->lineno > number)
-		while (line->lineno != number)
+	if (line->lineno > number) {
+		while (line->lineno != number) {
 			line = line->prev;
-	else
-		while (line->lineno != number)
+}
+	} else {
+		while (line->lineno != number) {
 			line = line->next;
+}
+}
 
 	return line;
 }
@@ -514,8 +556,9 @@ size_t number_of_characters_in(const linestruct *begin, const linestruct *end)
 	size_t count = 0;
 
 	/* Sum the number of characters (plus a newline) in each line. */
-	for (line = begin; line != end->next; line = line->next)
+	for (line = begin; line != end->next; line = line->next) {
 		count += mbstrlen(line->data) + 1;
+}
 
 	/* Do not count the final newline. */
 	return (count - 1);

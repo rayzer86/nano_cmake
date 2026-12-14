@@ -37,7 +37,7 @@ void to_first_line(void)
 void to_last_line(void)
 {
 	openfile->current = openfile->filebot;
-	openfile->current_x = (inhelp) ? 0 : strlen(openfile->filebot->data);
+	openfile->current_x = inhelp ? 0 : strlen(openfile->filebot->data);
 	openfile->placewewant = xplustabs();
 
 	/* Set the last line of the screen as the target for the cursor. */
@@ -82,12 +82,14 @@ size_t proper_x(linestruct *line, size_t *leftedge, bool forward, size_t column,
 		  column / tabsize < (*leftedge + editwincols - 1) / tabsize))) {
 		index++;
 
-		if (shifted)
+		if (shifted) {
 			*shifted = TRUE;
+}
 	}
 
-	if (ISSET(SOFTWRAP))
+	if (ISSET(SOFTWRAP)) {
 		*leftedge = leftedge_for(wideness(line->data, index), line);
+}
 #endif
 
 	return index;
@@ -104,9 +106,10 @@ void set_proper_index_and_pww(size_t *leftedge, size_t target, bool forward)
 		proper_x(openfile->current, leftedge, forward, actual_last_column(*leftedge, target), &shifted);
 
 	/* If the index was incremented, try going to the target column. */
-	if (shifted || *leftedge < was_edge)
+	if (shifted || *leftedge < was_edge) {
 		openfile->current_x =
 			proper_x(openfile->current, leftedge, forward, actual_last_column(*leftedge, target), &shifted);
+}
 
 	openfile->placewewant = *leftedge + target;
 }
@@ -125,9 +128,11 @@ void do_page_up(void)
 		leftedge = openfile->firstcolumn;
 		openfile->cursor_row = 0;
 		target_column = 0;
-	} else
+	} else { {
 #endif
 		get_edge_and_target(&leftedge, &target_column);
+}
+}
 
 	/* Move up the required number of lines or chunks.  If we can't, we're
 	 * at the top of the file, so put the cursor there and get out. */
@@ -157,9 +162,11 @@ void do_page_down(void)
 		leftedge = openfile->firstcolumn;
 		openfile->cursor_row = 0;
 		target_column = 0;
-	} else
+	} else { {
 #endif
 		get_edge_and_target(&leftedge, &target_column);
+}
+}
 
 	/* Move down the required number of lines or chunks.  If we can't, we're
 	 * at the bottom of the file, so put the cursor there and get out. */
@@ -179,7 +186,8 @@ void do_page_down(void)
 /* Place the cursor on the first row in the viewport. */
 void to_top_row(void)
 {
-	size_t leftedge, offset;
+	size_t leftedge;
+	size_t offset;
 
 	get_edge_and_target(&leftedge, &offset);
 
@@ -194,7 +202,8 @@ void to_top_row(void)
 /* Place the cursor on the last row in the viewport, when possible. */
 void to_bottom_row(void)
 {
-	size_t leftedge, offset;
+	size_t leftedge;
+	size_t offset;
 
 	get_edge_and_target(&leftedge, &offset);
 
@@ -210,9 +219,9 @@ void to_bottom_row(void)
 /* Put the cursor line at the center, then the top, then the bottom. */
 void do_cycle(void)
 {
-	if (cycling_aim == 0)
+	if (cycling_aim == 0) { {
 		adjust_viewport(CENTERING);
-	else {
+	} } else {
 		openfile->cursor_row = (cycling_aim == 1) ? 0 : editwinrows - 1;
 		adjust_viewport(STATIONARY);
 	}
@@ -236,21 +245,25 @@ void do_center(void)
 /* Move to the first beginning of a paragraph before the current line. */
 void do_para_begin(linestruct **line)
 {
-	if ((*line)->prev)
+	if ((*line)->prev) {
 		*line = (*line)->prev;
+}
 
-	while (!begpar(*line, 0))
+	while ((*line)->prev && !begpar(*line, 0)) {
 		*line = (*line)->prev;
+}
 }
 
 /* Move down to the last line of the first found paragraph. */
 void do_para_end(linestruct **line)
 {
-	while ((*line)->next && !inpar(*line))
+	while ((*line)->next && !inpar(*line)) {
 		*line = (*line)->next;
+}
 
-	while ((*line)->next && inpar((*line)->next) && !begpar((*line)->next, 0))
+	while ((*line)->next && inpar((*line)->next) && !begpar((*line)->next, 0)) {
 		*line = (*line)->next;
+}
 }
 
 /* Move up to first start of a paragraph before the current line. */
@@ -276,8 +289,10 @@ void to_para_end(void)
 	if (openfile->current->next) {
 		openfile->current = openfile->current->next;
 		openfile->current_x = 0;
-	} else
+	} else { {
 		openfile->current_x = strlen(openfile->current->data);
+}
+}
 
 	edit_redraw(was_current, CENTERING);
 #ifdef ENABLE_COLOR
@@ -295,13 +310,14 @@ void to_prev_block(void)
 	/* Skip backward until first blank line after some nonblank line(s). */
 	while (openfile->current->prev && (!seen_text || is_text)) {
 		openfile->current = openfile->current->prev;
-		is_text = !white_string(openfile->current->data);
-		seen_text = seen_text || is_text;
+		is_text = ((!white_string(openfile->current->data)) != 0);
+		seen_text = ((seen_text || is_text) != 0);
 	}
 
 	/* Step forward one line again if we passed text but this line is blank. */
-	if (seen_text && openfile->current->next && white_string(openfile->current->data))
+	if (seen_text && openfile->current->next && white_string(openfile->current->data)) {
 		openfile->current = openfile->current->next;
+}
 
 	openfile->current_x = 0;
 	edit_redraw(was_current, CENTERING);
@@ -318,7 +334,7 @@ void to_next_block(void)
 	while (openfile->current->next && (!seen_white || is_white)) {
 		openfile->current = openfile->current->next;
 		is_white = white_string(openfile->current->data);
-		seen_white = seen_white || is_white;
+		seen_white = ((seen_white || is_white) != 0);
 	}
 
 	openfile->current_x = 0;
@@ -338,8 +354,9 @@ void do_prev_word(void)
 	while (TRUE) {
 		/* If at the head of a line, move to the end of the preceding one. */
 		if (openfile->current_x == 0) {
-			if (openfile->current->prev == NULL)
+			if (openfile->current->prev == NULL) {
 				break;
+}
 			openfile->current = openfile->current->prev;
 			openfile->current_x = strlen(openfile->current->data);
 		}
@@ -350,8 +367,9 @@ void do_prev_word(void)
 		if (is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters)) {
 			seen_a_word = TRUE;
 			/* If at the head of a line now, this surely is a word start. */
-			if (openfile->current_x == 0)
+			if (openfile->current_x == 0) {
 				break;
+}
 #ifdef ENABLE_UTF8
 		} else if (is_zerowidth(openfile->current->data + openfile->current_x)) {
 			; /* skip */
@@ -363,9 +381,10 @@ void do_prev_word(void)
 		}
 	}
 
-	if (step_forward)
+	if (step_forward) {
 		/* Move one character forward again to sit on the start of the word. */
 		openfile->current_x = step_right(openfile->current->data, openfile->current_x);
+}
 }
 
 /* Move to the next word.  If after_ends is TRUE, stop at the ends of words
@@ -375,7 +394,7 @@ bool do_next_word(bool after_ends)
 	bool punctuation_as_letters = ISSET(WORD_BOUNDS);
 	bool started_on_word =
 		is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters);
-	bool seen_space = !started_on_word;
+	bool seen_space = (!started_on_word) != 0;
 #ifndef NANO_TINY
 	bool seen_word = started_on_word;
 #endif
@@ -385,8 +404,9 @@ bool do_next_word(bool after_ends)
 		/* If at the end of a line, move to the beginning of the next one. */
 		if (openfile->current->data[openfile->current_x] == '\0') {
 			/* When at end of file, stop. */
-			if (openfile->current->next == NULL)
+			if (openfile->current->next == NULL) {
 				break;
+}
 			openfile->current = openfile->current->next;
 			openfile->current_x = 0;
 			seen_space = TRUE;
@@ -399,28 +419,30 @@ bool do_next_word(bool after_ends)
 		if (after_ends) {
 			/* If this is a word character, continue; else it's a separator,
 			 * and if we've already seen a word, then it's a word end. */
-			if (is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters))
+			if (is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters)) {
 				seen_word = TRUE;
 #ifdef ENABLE_UTF8
-			else if (is_zerowidth(openfile->current->data + openfile->current_x))
+			} else if (is_zerowidth(openfile->current->data + openfile->current_x)) {
 				; /* skip */
 #endif
-			else if (seen_word)
+			} else if (seen_word) {
 				break;
+}
 		} else
 #endif
 		{
 #ifdef ENABLE_UTF8
-			if (is_zerowidth(openfile->current->data + openfile->current_x))
+			if (is_zerowidth(openfile->current->data + openfile->current_x)) {
 				; /* skip */
-			else
+			} else
 #endif
 				/* If this is not a word character, then it's a separator; else
 				 * if we've already seen a separator, then it's a word start. */
-				if (!is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters))
+				if (!is_word_char(openfile->current->data + openfile->current_x, punctuation_as_letters)) {
 					seen_space = TRUE;
-				else if (seen_space)
+				} else if (seen_space) {
 					break;
+}
 		}
 	}
 
@@ -486,26 +508,30 @@ void do_home(void)
 	if (!moved && ISSET(SOFTWRAP)) {
 		/* If already at the left edge of the screen, move fully home.
 		 * Otherwise, move to the left edge. */
-		if (openfile->current_x == left_x)
+		if (openfile->current_x == left_x) { {
 			openfile->current_x = 0;
-		else {
+		} } else {
 			openfile->current_x = left_x;
 			openfile->placewewant = leftedge;
 			moved_off_chunk = FALSE;
 		}
-	} else if (!moved)
+	} else if (!moved) { {
 #endif
 		openfile->current_x = 0;
+}
+}
 
-	if (moved_off_chunk)
+	if (moved_off_chunk) {
 		openfile->placewewant = xplustabs();
+}
 
 	/* If we changed chunk, we might be offscreen.  Otherwise,
 	 * update current if the mark is on or we changed "page". */
-	if (ISSET(SOFTWRAP) && moved_off_chunk)
+	if (ISSET(SOFTWRAP) && moved_off_chunk) {
 		edit_redraw(was_current, FLOWING);
-	else if (line_needs_update(was_column, openfile->placewewant))
+	} else if (line_needs_update(was_column, openfile->placewewant)) {
 		update_line(openfile->current, openfile->current_x);
+}
 }
 
 /* Move to the end of the current line (or softwrapped chunk).
@@ -530,53 +556,61 @@ void do_end(void)
 		 * Otherwise, we're one column past the end of the line.  Shifting
 		 * backwards one column might put us in the middle of a multi-column
 		 * character, but actual_x() will fix that. */
-		if (!last_chunk)
+		if (!last_chunk) {
 			rightedge--;
+}
 
 		right_x = actual_x(openfile->current->data, rightedge);
 
 		/* If already at the right edge of the screen, move fully to
 		 * the end of the line.  Otherwise, move to the right edge. */
-		if (openfile->current_x == right_x)
+		if (openfile->current_x == right_x) { {
 			openfile->current_x = line_len;
-		else {
+		} } else {
 			openfile->current_x = right_x;
 			openfile->placewewant = rightedge;
 			moved_off_chunk = FALSE;
 		}
-	} else
+	} else { {
 #endif
 		openfile->current_x = line_len;
+}
+}
 
-	if (moved_off_chunk)
+	if (moved_off_chunk) {
 		openfile->placewewant = xplustabs();
+}
 
 	/* If we changed chunk, we might be offscreen.  Otherwise,
 	 * update current if the mark is on or we changed "page". */
-	if (ISSET(SOFTWRAP) && moved_off_chunk)
+	if (ISSET(SOFTWRAP) && moved_off_chunk) {
 		edit_redraw(was_current, FLOWING);
-	else if (line_needs_update(was_column, openfile->placewewant))
+	} else if (line_needs_update(was_column, openfile->placewewant)) {
 		update_line(openfile->current, openfile->current_x);
+}
 }
 
 /* Move the cursor to the preceding line or chunk. */
 void do_up(void)
 {
 	linestruct *was_current = openfile->current;
-	size_t leftedge, target_column;
+	size_t leftedge;
+	size_t target_column;
 
 	get_edge_and_target(&leftedge, &target_column);
 
 	/* If we can't move up one line or chunk, we're at top of file. */
-	if (go_back_chunks(1, &openfile->current, &leftedge) > 0)
+	if (go_back_chunks(1, &openfile->current, &leftedge) > 0) {
 		return;
+}
 
 	set_proper_index_and_pww(&leftedge, target_column, FALSE);
 
-	if (openfile->cursor_row == 0 && !ISSET(JUMPY_SCROLLING) && (tabsize < editwincols || !ISSET(SOFTWRAP)))
+	if (openfile->cursor_row == 0 && !ISSET(JUMPY_SCROLLING) && (tabsize < editwincols || !ISSET(SOFTWRAP))) {
 		edit_scroll(BACKWARD);
-	else
+	} else {
 		edit_redraw(was_current, FLOWING);
+}
 
 	/* <Up> should not change placewewant, so restore it. */
 	openfile->placewewant = leftedge + target_column;
@@ -586,21 +620,24 @@ void do_up(void)
 void do_down(void)
 {
 	linestruct *was_current = openfile->current;
-	size_t leftedge, target_column;
+	size_t leftedge;
+	size_t target_column;
 
 	get_edge_and_target(&leftedge, &target_column);
 
 	/* If we can't move down one line or chunk, we're at bottom of file. */
-	if (go_forward_chunks(1, &openfile->current, &leftedge) > 0)
+	if (go_forward_chunks(1, &openfile->current, &leftedge) > 0) {
 		return;
+}
 
 	set_proper_index_and_pww(&leftedge, target_column, TRUE);
 
 	if (openfile->cursor_row == editwinrows - 1 && !ISSET(JUMPY_SCROLLING) &&
-		(tabsize < editwincols || !ISSET(SOFTWRAP)))
+		(tabsize < editwincols || !ISSET(SOFTWRAP))) {
 		edit_scroll(FORWARD);
-	else
+	} else {
 		edit_redraw(was_current, FLOWING);
+}
 
 	/* <Down> should not change placewewant, so restore it. */
 	openfile->placewewant = leftedge + target_column;
@@ -611,29 +648,34 @@ void do_down(void)
 void do_scroll_up(void)
 {
 	/* When the top of the file is onscreen, we can't scroll. */
-	if (openfile->edittop->prev == NULL && openfile->firstcolumn == 0)
+	if (openfile->edittop->prev == NULL && openfile->firstcolumn == 0) {
 		return;
+}
 
-	if (openfile->cursor_row == editwinrows - 1)
+	if (openfile->cursor_row == editwinrows - 1) {
 		do_up();
+}
 
-	if (editwinrows > 1)
+	if (editwinrows > 1) {
 		edit_scroll(BACKWARD);
+}
 }
 
 /* Scroll down one line or chunk without moving the cursor textwise. */
 void do_scroll_down(void)
 {
-	if (openfile->cursor_row == 0)
+	if (openfile->cursor_row == 0) {
 		do_down();
+}
 
 	if (editwinrows > 1 && (openfile->edittop->next
 #ifndef NANO_TINY
 							|| (ISSET(SOFTWRAP) && (extra_chunks_in(openfile->edittop) >
 													chunk_for(openfile->firstcolumn, openfile->edittop)))
 #endif
-								))
+								)) {
 		edit_scroll(FORWARD);
+}
 }
 #endif /* !NANO_TINY || ENABLE_HELP */
 
@@ -645,8 +687,9 @@ void do_left(void)
 	if (openfile->current_x > 0) {
 		openfile->current_x = step_left(openfile->current->data, openfile->current_x);
 #ifdef ENABLE_UTF8
-		while (openfile->current_x > 0 && is_zerowidth(openfile->current->data + openfile->current_x))
+		while (openfile->current_x > 0 && is_zerowidth(openfile->current->data + openfile->current_x)) {
 			openfile->current_x = step_left(openfile->current->data, openfile->current_x);
+}
 #endif
 	} else if (openfile->current != openfile->filetop) {
 		openfile->current = openfile->current->prev;
@@ -665,8 +708,9 @@ void do_right(void)
 		openfile->current_x = step_right(openfile->current->data, openfile->current_x);
 #ifdef ENABLE_UTF8
 		while (openfile->current->data[openfile->current_x] &&
-			   is_zerowidth(openfile->current->data + openfile->current_x))
+			   is_zerowidth(openfile->current->data + openfile->current_x)) {
 			openfile->current_x = step_right(openfile->current->data, openfile->current_x);
+}
 #endif
 	} else if (openfile->current != openfile->filebot) {
 		openfile->current = openfile->current->next;
@@ -716,12 +760,15 @@ void do_scroll_right(void)
 
 	/* If the current line does not allow further scrolling, seek
 	 * in the viewport an earlier or later line that does allow it. */
-	while (line != openfile->edittop && breadth(line->data) < openfile->brink + CUSHION)
+	while (line != openfile->edittop && breadth(line->data) < openfile->brink + CUSHION) {
 		line = line->prev;
-	while (line->lineno < sill && breadth(line->data) < openfile->brink + CUSHION && line->next)
+}
+	while (line->lineno < sill && breadth(line->data) < openfile->brink + CUSHION && line->next) {
 		line = line->next;
-	if (line->lineno < sill && breadth(line->data) >= openfile->brink + CUSHION)
+}
+	if (line->lineno < sill && breadth(line->data) >= openfile->brink + CUSHION) {
 		openfile->current = line;
+}
 
 	frame_x = actual_x(openfile->current->data, openfile->brink + CUSHION);
 

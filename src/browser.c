@@ -56,8 +56,9 @@ void read_the_list(const char *path, DIR *dir)
 	while ((entry = readdir(dir)) != NULL) {
 		size_t span = breadth(entry->d_name);
 
-		if (span > widest)
+		if (span > widest) {
 			widest = span;
+}
 
 		index++;
 	}
@@ -66,11 +67,13 @@ void read_the_list(const char *path, DIR *dir)
 	gauge = widest + 10;
 
 	/* If needed, make room for ".. (parent dir)". */
-	if (gauge < 15)
+	if (gauge < 15) {
 		gauge = 15;
+}
 	/* Make sure we're not wider than the window. */
-	if (gauge > COLS)
+	if (gauge > COLS) {
 		gauge = COLS;
+}
 
 	rewinddir(dir);
 
@@ -83,11 +86,14 @@ void read_the_list(const char *path, DIR *dir)
 
 	while ((entry = readdir(dir)) != NULL && index < list_length) {
 		/* Don't show the useless dot item. */
-		if (strcmp(entry->d_name, ".") == 0)
+		if (strcmp(entry->d_name, ".") == 0) {
 			continue;
+}
 
-		filelist[index] = nmalloc(path_len + strlen(entry->d_name) + 1);
-		sprintf(filelist[index], "%s%s", path, entry->d_name);
+		size_t name_len = strlen(entry->d_name);
+		filelist[index] = nmalloc(path_len + name_len + 1);
+		memcpy(filelist[index], path, path_len);
+		memcpy(filelist[index] + path_len, entry->d_name, name_len + 1);
 
 		index++;
 	}
@@ -112,26 +118,30 @@ void reselect(const char *name)
 {
 	size_t looking_at = 0;
 
-	while (looking_at < list_length && strcmp(filelist[looking_at], name) != 0)
+	while (looking_at < list_length && strcmp(filelist[looking_at], name) != 0) {
 		looking_at++;
+}
 
 	/* If the sought name was found, select it; otherwise, just move
 	 * the highlight so that the changed selection will be noticed,
 	 * but make sure to stay within the current available range. */
-	if (looking_at < list_length)
+	if (looking_at < list_length) {
 		selected = looking_at;
-	else if (selected > list_length)
+	} else if (selected > list_length) {
 		selected = list_length - 1;
-	else
+	} else {
 		--selected;
+}
 }
 
 /* Display at most a screenful of filenames from the gleaned filelist. */
 void browser_refresh(void)
 {
-	int row = 0, col = 0;
+	int row = 0;
+	int col = 0;
 	/* The current row and column while the list is getting displayed. */
-	int the_row = 0, the_column = 0;
+	int the_row = 0;
+	int the_column = 0;
 	/* The row and column of the selected item. */
 	char *info;
 	/* The additional information that we'll display about a file. */
@@ -139,7 +149,7 @@ void browser_refresh(void)
 	titlebar(present_path);
 	blank_edit();
 
-	for (size_t index = selected - selected % (usable_rows * piles); index < list_length && row < usable_rows;
+	for (size_t index = selected - (selected % (usable_rows * piles)); index < list_length && row < usable_rows;
 		 index++) {
 		const char *thename = tail(filelist[index]);
 		/* The filename we display, minus the path. */
@@ -150,7 +160,7 @@ void browser_refresh(void)
 		size_t infomaxlen = 7;
 		/* The maximum length of the file information in columns:
 		 * normally seven, but will be twelve for "(parent dir)". */
-		bool dots = (COLS >= 15 && namelen >= gauge - infomaxlen);
+		bool dots = (COLS >= 15 && namelen >= gauge - infomaxlen) != 0;
 		/* Whether to put an ellipsis before the filename?  We don't
 		 * waste space on dots when there are fewer than 15 columns. */
 		char *disp =
@@ -169,8 +179,9 @@ void browser_refresh(void)
 		}
 
 		/* If the name is too long, we display something like "...ename". */
-		if (dots)
+		if (dots) {
 			mvwaddstr(midwin, row, col, "...");
+}
 		mvwaddstr(midwin, row, dots ? col + 3 : col, disp);
 
 		col += gauge;
@@ -179,18 +190,21 @@ void browser_refresh(void)
 		 * they point to a directory) and for files that have disappeared,
 		 * "(dir)" for directories, and the file size for normal files. */
 		if (lstat(filelist[index], &state) < 0 || S_ISLNK(state.st_mode)) {
-			if (stat(filelist[index], &state) < 0 || !S_ISDIR(state.st_mode))
+			if (stat(filelist[index], &state) < 0 || !S_ISDIR(state.st_mode)) {
 				info = copy_of("--");
-			else
+			} else {
 				/* TRANSLATORS: Anything more than 7 cells gets clipped. */
 				info = copy_of(_("(dir)"));
+}
 		} else if (S_ISDIR(state.st_mode)) {
 			if (strcmp(thename, "..") == 0) {
 				/* TRANSLATORS: Anything more than 12 cells gets clipped. */
 				info = copy_of(_("(parent dir)"));
 				infomaxlen = 12;
-			} else
+			} else { {
 				info = copy_of(_("(dir)"));
+}
+}
 		} else {
 			off_t result = state.st_size;
 			char modifier;
@@ -198,9 +212,9 @@ void browser_refresh(void)
 			info = nmalloc(infomaxlen + 1);
 
 			/* Massage the file size into a human-readable form. */
-			if (state.st_size < (1 << 10))
+			if (state.st_size < (1 << 10)) { {
 				modifier = ' '; /* bytes */
-			else if (state.st_size < (1 << 20)) {
+			} } else if (state.st_size < (1 << 20)) {
 				result >>= 10;
 				modifier = 'K'; /* kilobytes */
 			} else if (state.st_size < (1 << 30)) {
@@ -212,12 +226,24 @@ void browser_refresh(void)
 			}
 
 			/* Show the size if less than a terabyte, else show "(huge)". */
-			if (result < (1 << 10))
-				sprintf(info, "%4ju %cB", (intmax_t)result, modifier);
-			else
+			if (result < (1 << 10)) {
+				char size_text[7] = { ' ', ' ', ' ', ' ', ' ', modifier, 'B' };
+				uintmax_t value = (uintmax_t)result;
+				int digit = 3;
+
+				do {
+					size_text[digit--] = (char)('0' + (value % 10));
+					value /= 10;
+				} while (value != 0 && digit >= 0);
+
+				size_t copylen = infomaxlen < sizeof size_text ? infomaxlen : sizeof size_text;
+				memcpy(info, size_text, copylen);
+				info[copylen] = '\0';
+			} else {
 				/* TRANSLATORS: Anything more than 7 cells gets clipped.
 				 * If necessary, you can leave out the parentheses. */
 				info = reuse_with_copy(info, _("(huge)"));
+}
 		}
 
 		/* Make sure info takes up no more than infomaxlen columns. */
@@ -230,8 +256,9 @@ void browser_refresh(void)
 		mvwaddstr(midwin, row, col - infolen, info);
 
 		/* If this is the selected item, finish its highlighting. */
-		if (index == selected)
+		if (index == selected) {
 			wattroff(midwin, interface_color_pair[SELECTED_TEXT]);
+}
 
 		free(disp);
 		free(info);
@@ -277,8 +304,9 @@ void findfile(const char *needle, bool forwards)
 
 		/* When the needle occurs in the basename of the file, we have a match. */
 		if (mbstrcasestr(tail(filelist[selected]), needle)) {
-			if (selected == began_at)
+			if (selected == began_at) {
 				statusbar(_("This is the only occurrence"));
+}
 			return;
 		}
 
@@ -300,13 +328,22 @@ void search_filename(bool forwards)
 	/* If something was searched for before, show it between square brackets. */
 	if (*last_search) {
 		char *disp = display_string(last_search, 0, COLS / 3, FALSE, FALSE);
+		const char *ellipsis = (breadth(last_search) > COLS / 3) ? "..." : "";
+		size_t disp_len = strlen(disp);
+		size_t ellipsis_len = strlen(ellipsis);
 
-		thedefault = nmalloc(strlen(disp) + 7);
+		thedefault = nmalloc(disp_len + ellipsis_len + 4);
 		/* We use (COLS / 3) here because we need to see more on the line. */
-		sprintf(thedefault, " [%s%s]", disp, (breadth(last_search) > COLS / 3) ? "..." : "");
+		memcpy(thedefault, " [", 2);
+		memcpy(thedefault + 2, disp, disp_len);
+		memcpy(thedefault + 2 + disp_len, ellipsis, ellipsis_len);
+		thedefault[2 + disp_len + ellipsis_len] = ']';
+		thedefault[3 + disp_len + ellipsis_len] = '\0';
 		free(disp);
-	} else
+	} else { {
 		thedefault = copy_of("");
+}
+}
 
 	/* Now ask what to search for. */
 	response = do_prompt(MWHEREISFILE, "", &search_history, browser_refresh, "%s%s%s", _("Search"),
@@ -329,8 +366,9 @@ void search_filename(bool forwards)
 #endif
 	}
 
-	if (response == 0 || response == -2)
+	if (response == 0 || response == -2) {
 		findfile(last_search, forwards);
+}
 }
 
 /* Search again without prompting for the last given search string,
@@ -339,13 +377,14 @@ void research_filename(bool forwards)
 {
 #ifdef ENABLE_HISTORIES
 	/* If nothing was searched for yet, take the last item from history. */
-	if (*last_search == '\0' && searchbot->prev)
+	if (*last_search == '\0' && searchbot->prev) {
 		last_search = reuse_with_copy(last_search, searchbot->prev->data);
+}
 #endif
 
-	if (*last_search == '\0')
+	if (*last_search == '\0') { {
 		statusbar(_("No current search pattern"));
-	else {
+	} } else {
 		wipe_statusbar();
 		findfile(last_search, forwards);
 	}
@@ -364,8 +403,9 @@ char *strip_last_component(const char *path)
 	char *copy = copy_of(path);
 	char *last_slash = strrchr(copy, '/');
 
-	if (last_slash)
+	if (last_slash) {
 		*last_slash = '\0';
+}
 
 	return copy;
 }
@@ -389,8 +429,9 @@ read_directory_contents:
 
 	path = free_and_assign(path, get_full_path(path));
 
-	if (path)
+	if (path) {
 		dir = opendir(path);
+}
 
 	if (path == NULL || dir == NULL) {
 		statusline(ALERT, _("Cannot open directory: %s"), strerror(errno));
@@ -423,8 +464,10 @@ read_directory_contents:
 		reselect(present_name);
 		free(present_name);
 		present_name = NULL;
-	} else
+	} else { {
 		selected = 0;
+}
+}
 
 	old_selected = (size_t)-1;
 
@@ -435,7 +478,7 @@ read_directory_contents:
 	if (list_length == 0) {
 		statusline(ALERT, _("No entries"));
 		napms(1200);
-	} else
+	} else { {
 		while (TRUE) {
 			functionptrtype function;
 			int kbinput;
@@ -446,8 +489,9 @@ read_directory_contents:
 
 			/* Display (or redisplay) the file list if the list itself or
 			 * the selected file has changed. */
-			if (old_selected != selected || ISSET(SHOW_CURSOR))
+			if (old_selected != selected || ISSET(SHOW_CURSOR)) {
 				browser_refresh();
+}
 
 			old_selected = selected;
 
@@ -455,37 +499,42 @@ read_directory_contents:
 
 #ifdef ENABLE_MOUSE
 			if (kbinput == KEY_MOUSE) {
-				int mouse_x, mouse_y;
+				int mouse_x;
+				int mouse_y;
 
 				/* When the user clicked in the file list, select a filename. */
 				if (get_mouseinput(&mouse_y, &mouse_x) == 0 &&
 					wmouse_trafo(midwin, &mouse_y, &mouse_x, FALSE)) {
-					selected = selected - selected % (usable_rows * piles) + (mouse_y * piles) +
+					selected = selected - (selected % (usable_rows * piles)) + (mouse_y * piles) +
 							   (mouse_x / (gauge + 2));
 
 					/* When beyond end-of-row, select the preceding filename. */
-					if (mouse_x > piles * (gauge + 2))
+					if (mouse_x > piles * (gauge + 2)) {
 						selected--;
+}
 
 					/* When beyond end-of-list, select the last filename. */
-					if (selected > list_length - 1)
+					if (selected > list_length - 1) {
 						selected = list_length - 1;
+}
 
 					/* When a filename is clicked a second time, choose it. */
-					if (old_selected == selected)
+					if (old_selected == selected) {
 						kbinput = KEY_ENTER;
+}
 				}
 
-				if (kbinput == KEY_MOUSE)
+				if (kbinput == KEY_MOUSE) {
 					continue;
+}
 			}
 #endif /* ENABLE_MOUSE */
 
 			function = interpret(kbinput);
 
-			if (function == do_help)
+			if (function == do_help) { {
 				do_help();
-			else if (function == full_refresh) {
+			} } else if (function == full_refresh) {
 #ifdef NANO_TINY
 				full_refresh();
 #else
@@ -504,46 +553,55 @@ read_directory_contents:
 			} else if (function == do_findnext) {
 				research_filename(FORWARD);
 			} else if (function == do_left) {
-				if (selected > 0)
+				if (selected > 0) {
 					selected--;
+}
 			} else if (function == do_right) {
-				if (selected < list_length - 1)
+				if (selected < list_length - 1) {
 					selected++;
+}
 			} else if (function == to_prev_word) {
 				selected -= (selected % piles);
 			} else if (function == to_next_word) {
 				selected += piles - 1 - (selected % piles);
-				if (selected >= list_length)
+				if (selected >= list_length) {
 					selected = list_length - 1;
+}
 			} else if (function == do_up) {
-				if (selected >= piles)
+				if (selected >= piles) {
 					selected -= piles;
+}
 			} else if (function == do_down) {
-				if (selected + piles <= list_length - 1)
+				if (selected + piles <= list_length - 1) {
 					selected += piles;
+}
 			} else if (function == to_prev_block) {
-				selected = ((selected / (usable_rows * piles)) * usable_rows * piles) + selected % piles;
+				selected = ((selected / (usable_rows * piles)) * usable_rows * piles) + (selected % piles);
 			} else if (function == to_next_block) {
-				selected = ((selected / (usable_rows * piles)) * usable_rows * piles) + selected % piles +
-						   usable_rows * piles - piles;
-				if (selected >= list_length)
-					selected = (list_length / piles) * piles + selected % piles;
-				if (selected >= list_length)
+				selected = ((selected / (usable_rows * piles)) * usable_rows * piles) + (selected % piles) +
+						   (usable_rows * piles) - piles;
+				if (selected >= list_length) {
+					selected = ((list_length / piles) * piles) + (selected % piles);
+}
+				if (selected >= list_length) {
 					selected -= piles;
+}
 			} else if (function == do_page_up) {
-				if (selected < piles)
+				if (selected < piles) {
 					selected = 0;
-				else if (selected < usable_rows * piles)
+				} else if (selected < usable_rows * piles) {
 					selected = selected % piles;
-				else
+				} else {
 					selected -= usable_rows * piles;
+}
 			} else if (function == do_page_down) {
-				if (selected + piles >= list_length - 1)
+				if (selected + piles >= list_length - 1) {
 					selected = list_length - 1;
-				else if (selected + usable_rows * piles >= list_length)
-					selected = (selected + usable_rows * piles - list_length) % piles + list_length - piles;
-				else
+				} else if (selected + (usable_rows * piles) >= list_length) {
+					selected = ((selected + (usable_rows * piles) - list_length) % piles) + list_length - piles;
+				} else {
 					selected += usable_rows * piles;
+}
 			} else if (function == to_first_file || function == to_last_file) {
 				function();
 			} else if (function == goto_dir) {
@@ -559,8 +617,11 @@ read_directory_contents:
 
 				/* If the given path is relative, join it with the current path. */
 				if (*path != '/') {
-					path = nrealloc(path, strlen(present_path) + strlen(answer) + 1);
-					sprintf(path, "%s%s", present_path, answer);
+					size_t present_path_length = strlen(present_path);
+					size_t path_length = strlen(path);
+					path = nrealloc(path, present_path_length + path_length + 1);
+					memmove(path + present_path_length, path, path_length + 1);
+					memcpy(path, present_path, present_path_length);
 				}
 
 #ifdef ENABLE_OPERATINGDIR
@@ -573,14 +634,17 @@ read_directory_contents:
 				}
 #endif
 				/* Snip any trailing slashes, so the name can be compared. */
-				while (strlen(path) > 1 && path[strlen(path) - 1] == '/')
+				while (strlen(path) > 1 && path[strlen(path) - 1] == '/') {
 					path[strlen(path) - 1] = '\0';
+}
 
 				/* In case the specified directory cannot be entered, select it
 				 * (if it is in the current list) so it will be highlighted. */
-				for (size_t j = 0; j < list_length; j++)
-					if (strcmp(filelist[j], path) == 0)
+				for (size_t j = 0; j < list_length; j++) {
+					if (strcmp(filelist[j], path) == 0) {
 						selected = j;
+}
+}
 
 				/* Try opening and reading the specified directory. */
 				goto read_directory_contents;
@@ -616,8 +680,9 @@ read_directory_contents:
 
 				/* If we are moving up one level, remember where we came from, so
 				 * this directory can be highlighted and easily reentered. */
-				if (strcmp(tail(filelist[selected]), "..") == 0)
+				if (strcmp(tail(filelist[selected]), "..") == 0) {
 					present_name = strip_last_component(filelist[selected]);
+}
 
 				/* Try opening and reading the selected directory. */
 				path = reuse_with_copy(path, filelist[selected]);
@@ -628,16 +693,19 @@ read_directory_contents:
 #endif
 #ifndef NANO_TINY
 			} else if (kbinput == START_OF_PASTE) {
-				while (get_kbinput(midwin, BLIND) != END_OF_PASTE)
+				while (get_kbinput(midwin, BLIND) != END_OF_PASTE) {
 					;
+}
 				statusline(AHEM, _("Paste is ignored"));
 			} else if (kbinput == THE_WINDOW_RESIZED) {
 				; /* Gets handled below. */
 #endif
 			} else if (function == do_exit) {
 				break;
-			} else
+			} else { {
 				unbound_key(kbinput);
+}
+}
 
 		testresize:
 #ifndef NANO_TINY
@@ -649,6 +717,8 @@ read_directory_contents:
 			}
 #endif
 		}
+}
+}
 
 	titlebar(NULL);
 	edit_refresh();
@@ -688,8 +758,9 @@ char *browse_in(const char *inpath)
 #ifdef ENABLE_OPERATINGDIR
 	/* If the resulting path isn't in the operating directory,
 	 * use the operating directory instead. */
-	if (operating_dir && outside_of_confinement(path, FALSE))
+	if (operating_dir && outside_of_confinement(path, FALSE)) {
 		path = reuse_with_copy(path, operating_dir);
+}
 #endif
 
 	return browse(path);

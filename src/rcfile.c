@@ -219,8 +219,9 @@ static linestruct *errors_tail = NULL;
 /* Send the gathered error messages (if any) to the terminal. */
 void display_rcfile_errors(void)
 {
-	for (linestruct *error = errors_head; error != NULL; error = error->next)
+	for (linestruct *error = errors_head; error != NULL; error = error->next) {
 		fprintf(stderr, "%s\n", error->data);
+}
 }
 
 #define MAXSIZE (PATH_MAX + 200)
@@ -233,31 +234,53 @@ void jot_error(const char *msg, ...)
 	int length = 0;
 	va_list ap;
 
-	if (errors_head == NULL)
+	if (errors_head == NULL) {
 		errors_head = error;
-	else
+	} else {
 		errors_tail->next = error;
+}
 	errors_tail = error;
 
 	if (startup_problem == NULL) {
 #ifdef ENABLE_NANORC
 		if (nanorc) {
-			snprintf(textbuf, MAXSIZE, _("Mistakes in '%s'"), nanorc);
-			startup_problem = copy_of(textbuf);
-		} else
+			char *problem = NULL;
+			if (asprintf(&problem, _("Mistakes in '%s'"), nanorc) >= 0) {
+				startup_problem = problem;
+			}
+		} else { {
 #endif
 			startup_problem = copy_of(_("Problems with history file"));
+}
+}
 	}
 #ifdef ENABLE_NANORC
-	if (lineno > 0)
-		length = snprintf(textbuf, MAXSIZE, _("Error in %s on line %zu: "), nanorc, lineno);
+	if (lineno > 0) {
+		char *prefix = NULL;
+		int prefix_length = asprintf(&prefix, _("Error in %s on line %zu: "), nanorc, lineno);
+
+		if (prefix_length > 0) {
+			length = MIN(prefix_length, MAXSIZE - 1);
+			memcpy(textbuf, prefix, length);
+			textbuf[length] = '\0';
+		}
+		free(prefix);
+}
 #endif
 	va_start(ap, msg);
-	length += vsnprintf(textbuf + length, MAXSIZE - length, _(msg), ap);
+	char *message = NULL;
+	int message_length = vasprintf(&message, _(msg), ap);
 	va_end(ap);
+	if (message_length > 0) {
+		size_t copied = MIN((size_t)message_length, MAXSIZE - length - 1);
+		memcpy(textbuf + length, message, copied);
+		length += copied;
+	}
+	textbuf[length] = '\0';
+	free(message);
 
 	error->data = nmalloc(length + 1);
-	sprintf(error->data, "%s", textbuf);
+	memcpy(error->data, textbuf, length + 1);
 }
 #endif /* ENABLE_NANORC || ENABLE_HISTORIES */
 
@@ -272,262 +295,262 @@ keystruct *strtosc(const char *input)
 	s->toggle = 0;
 #endif
 
-	if (!strcmp(input, "cancel"))
+	if (!strcmp(input, "cancel")) { {
 		s->func = do_cancel;
 #ifdef ENABLE_HELP
-	else if (!strcmp(input, "help"))
+	} } else if (!strcmp(input, "help")) { {
 		s->func = do_help;
 #endif
-	else if (!strcmp(input, "exit"))
+	} } else if (!strcmp(input, "exit")) { {
 		s->func = do_exit;
-	else if (!strcmp(input, "discardbuffer"))
+	} } else if (!strcmp(input, "discardbuffer")) { {
 		s->func = discard_buffer;
-	else if (!strcmp(input, "writeout"))
+	} } else if (!strcmp(input, "writeout")) { {
 		s->func = do_writeout;
-	else if (!strcmp(input, "savefile"))
+	} } else if (!strcmp(input, "savefile")) { {
 		s->func = do_savefile;
-	else if (!strcmp(input, "insert"))
+	} } else if (!strcmp(input, "insert")) { {
 		s->func = do_insertfile;
-	else if (!strcmp(input, "whereis"))
+	} } else if (!strcmp(input, "whereis")) { {
 		s->func = do_search_forward;
-	else if (!strcmp(input, "wherewas"))
+	} } else if (!strcmp(input, "wherewas")) { {
 		s->func = do_search_backward;
-	else if (!strcmp(input, "findprevious"))
+	} } else if (!strcmp(input, "findprevious")) { {
 		s->func = do_findprevious;
-	else if (!strcmp(input, "findnext"))
+	} } else if (!strcmp(input, "findnext")) { {
 		s->func = do_findnext;
-	else if (!strcmp(input, "replace"))
+	} } else if (!strcmp(input, "replace")) { {
 		s->func = do_replace;
-	else if (!strcmp(input, "cut"))
+	} } else if (!strcmp(input, "cut")) { {
 		s->func = cut_text;
-	else if (!strcmp(input, "copy"))
+	} } else if (!strcmp(input, "copy")) { {
 		s->func = copy_text;
-	else if (!strcmp(input, "paste"))
+	} } else if (!strcmp(input, "paste")) { {
 		s->func = paste_text;
 #ifndef NANO_TINY
-	else if (!strcmp(input, "execute"))
+	} } else if (!strcmp(input, "execute")) { {
 		s->func = do_execute;
-	else if (!strcmp(input, "cutrestoffile"))
+	} } else if (!strcmp(input, "cutrestoffile")) { {
 		s->func = cut_till_eof;
-	else if (!strcmp(input, "zap"))
+	} } else if (!strcmp(input, "zap")) { {
 		s->func = zap_text;
-	else if (!strcmp(input, "mark"))
+	} } else if (!strcmp(input, "mark")) { {
 		s->func = do_mark;
 #endif
 #ifdef ENABLE_SPELLER
-	else if (!strcmp(input, "tospell") || !strcmp(input, "speller"))
+	} } else if (!strcmp(input, "tospell") || !strcmp(input, "speller")) { {
 		s->func = do_spell;
 #endif
 #ifdef ENABLE_LINTER
-	else if (!strcmp(input, "linter"))
+	} } else if (!strcmp(input, "linter")) { {
 		s->func = do_linter;
 #endif
 #ifdef ENABLE_FORMATTER
-	else if (!strcmp(input, "formatter"))
+	} } else if (!strcmp(input, "formatter")) { {
 		s->func = do_formatter;
 #endif
-	else if (!strcmp(input, "location"))
+	} } else if (!strcmp(input, "location")) { {
 		s->func = report_cursor_position;
-	else if (!strcmp(input, "gotoline"))
+	} } else if (!strcmp(input, "gotoline")) { {
 		s->func = do_gotolinecolumn;
 #ifdef ENABLE_JUSTIFY
-	else if (!strcmp(input, "justify"))
+	} } else if (!strcmp(input, "justify")) { {
 		s->func = do_justify;
-	else if (!strcmp(input, "fulljustify"))
+	} } else if (!strcmp(input, "fulljustify")) { {
 		s->func = do_full_justify;
-	else if (!strcmp(input, "beginpara"))
+	} } else if (!strcmp(input, "beginpara")) { {
 		s->func = to_para_begin;
-	else if (!strcmp(input, "endpara"))
+	} } else if (!strcmp(input, "endpara")) { {
 		s->func = to_para_end;
 #endif
 #ifdef ENABLE_COMMENT
-	else if (!strcmp(input, "comment"))
+	} } else if (!strcmp(input, "comment")) { {
 		s->func = do_comment;
 #endif
 #ifdef ENABLE_WORDCOMPLETION
-	else if (!strcmp(input, "complete"))
+	} } else if (!strcmp(input, "complete")) { {
 		s->func = complete_a_word;
 #endif
 #ifndef NANO_TINY
-	else if (!strcmp(input, "indent"))
+	} } else if (!strcmp(input, "indent")) { {
 		s->func = do_indent;
-	else if (!strcmp(input, "unindent"))
+	} } else if (!strcmp(input, "unindent")) { {
 		s->func = do_unindent;
-	else if (!strcmp(input, "chopwordleft"))
+	} } else if (!strcmp(input, "chopwordleft")) { {
 		s->func = chop_previous_word;
-	else if (!strcmp(input, "chopwordright"))
+	} } else if (!strcmp(input, "chopwordright")) { {
 		s->func = chop_next_word;
-	else if (!strcmp(input, "findbracket"))
+	} } else if (!strcmp(input, "findbracket")) { {
 		s->func = do_find_bracket;
-	else if (!strcmp(input, "wordcount"))
+	} } else if (!strcmp(input, "wordcount")) { {
 		s->func = count_lines_words_and_characters;
-	else if (!strcmp(input, "recordmacro"))
+	} } else if (!strcmp(input, "recordmacro")) { {
 		s->func = record_macro;
-	else if (!strcmp(input, "runmacro"))
+	} } else if (!strcmp(input, "runmacro")) { {
 		s->func = run_macro;
-	else if (!strcmp(input, "anchor"))
+	} } else if (!strcmp(input, "anchor")) { {
 		s->func = put_or_lift_anchor;
-	else if (!strcmp(input, "prevanchor"))
+	} } else if (!strcmp(input, "prevanchor")) { {
 		s->func = to_prev_anchor;
-	else if (!strcmp(input, "nextanchor"))
+	} } else if (!strcmp(input, "nextanchor")) { {
 		s->func = to_next_anchor;
-	else if (!strcmp(input, "undo"))
+	} } else if (!strcmp(input, "undo")) { {
 		s->func = do_undo;
-	else if (!strcmp(input, "redo"))
+	} } else if (!strcmp(input, "redo")) { {
 		s->func = do_redo;
-	else if (!strcmp(input, "suspend"))
+	} } else if (!strcmp(input, "suspend")) { {
 		s->func = do_suspend;
 #endif
-	else if (!strcmp(input, "left") || !strcmp(input, "back"))
+	} } else if (!strcmp(input, "left") || !strcmp(input, "back")) { {
 		s->func = do_left;
-	else if (!strcmp(input, "right") || !strcmp(input, "forward"))
+	} } else if (!strcmp(input, "right") || !strcmp(input, "forward")) { {
 		s->func = do_right;
-	else if (!strcmp(input, "up") || !strcmp(input, "prevline"))
+	} } else if (!strcmp(input, "up") || !strcmp(input, "prevline")) { {
 		s->func = do_up;
-	else if (!strcmp(input, "down") || !strcmp(input, "nextline"))
+	} } else if (!strcmp(input, "down") || !strcmp(input, "nextline")) { {
 		s->func = do_down;
 #ifndef NANO_TINY
-	else if (!strcmp(input, "scrollleft"))
+	} } else if (!strcmp(input, "scrollleft")) { {
 		s->func = do_scroll_left;
-	else if (!strcmp(input, "scrollright"))
+	} } else if (!strcmp(input, "scrollright")) { {
 		s->func = do_scroll_right;
 #endif
 #if !defined(NANO_TINY) || defined(ENABLE_HELP)
-	else if (!strcmp(input, "scrollup"))
+	} } else if (!strcmp(input, "scrollup")) { {
 		s->func = do_scroll_up;
-	else if (!strcmp(input, "scrolldown"))
+	} } else if (!strcmp(input, "scrolldown")) { {
 		s->func = do_scroll_down;
 #endif
-	else if (!strcmp(input, "prevword"))
+	} } else if (!strcmp(input, "prevword")) { {
 		s->func = to_prev_word;
-	else if (!strcmp(input, "nextword"))
+	} } else if (!strcmp(input, "nextword")) { {
 		s->func = to_next_word;
-	else if (!strcmp(input, "home"))
+	} } else if (!strcmp(input, "home")) { {
 		s->func = do_home;
-	else if (!strcmp(input, "end"))
+	} } else if (!strcmp(input, "end")) { {
 		s->func = do_end;
-	else if (!strcmp(input, "prevblock"))
+	} } else if (!strcmp(input, "prevblock")) { {
 		s->func = to_prev_block;
-	else if (!strcmp(input, "nextblock"))
+	} } else if (!strcmp(input, "nextblock")) { {
 		s->func = to_next_block;
 #ifndef NANO_TINY
-	else if (!strcmp(input, "toprow"))
+	} } else if (!strcmp(input, "toprow")) { {
 		s->func = to_top_row;
-	else if (!strcmp(input, "bottomrow"))
+	} } else if (!strcmp(input, "bottomrow")) { {
 		s->func = to_bottom_row;
-	else if (!strcmp(input, "center"))
+	} } else if (!strcmp(input, "center")) { {
 		s->func = do_center;
-	else if (!strcmp(input, "cycle"))
+	} } else if (!strcmp(input, "cycle")) { {
 		s->func = do_cycle;
 #endif
-	else if (!strcmp(input, "pageup") || !strcmp(input, "prevpage"))
+	} } else if (!strcmp(input, "pageup") || !strcmp(input, "prevpage")) { {
 		s->func = do_page_up;
-	else if (!strcmp(input, "pagedown") || !strcmp(input, "nextpage"))
+	} } else if (!strcmp(input, "pagedown") || !strcmp(input, "nextpage")) { {
 		s->func = do_page_down;
-	else if (!strcmp(input, "firstline"))
+	} } else if (!strcmp(input, "firstline")) { {
 		s->func = to_first_line;
-	else if (!strcmp(input, "lastline"))
+	} } else if (!strcmp(input, "lastline")) { {
 		s->func = to_last_line;
 #ifdef ENABLE_MULTIBUFFER
-	else if (!strcmp(input, "prevbuf"))
+	} } else if (!strcmp(input, "prevbuf")) { {
 		s->func = switch_to_prev_buffer;
-	else if (!strcmp(input, "nextbuf"))
+	} } else if (!strcmp(input, "nextbuf")) { {
 		s->func = switch_to_next_buffer;
 #endif
-	else if (!strcmp(input, "verbatim"))
+	} } else if (!strcmp(input, "verbatim")) { {
 		s->func = do_verbatim_input;
-	else if (!strcmp(input, "tab"))
+	} } else if (!strcmp(input, "tab")) { {
 		s->func = do_tab;
-	else if (!strcmp(input, "enter"))
+	} } else if (!strcmp(input, "enter")) { {
 		s->func = do_enter;
-	else if (!strcmp(input, "delete"))
+	} } else if (!strcmp(input, "delete")) { {
 		s->func = do_delete;
-	else if (!strcmp(input, "backspace"))
+	} } else if (!strcmp(input, "backspace")) { {
 		s->func = do_backspace;
-	else if (!strcmp(input, "refresh"))
+	} } else if (!strcmp(input, "refresh")) { {
 		s->func = full_refresh;
-	else if (!strcmp(input, "casesens"))
+	} } else if (!strcmp(input, "casesens")) { {
 		s->func = case_sens_void;
-	else if (!strcmp(input, "regexp"))
+	} } else if (!strcmp(input, "regexp")) { {
 		s->func = regexp_void;
-	else if (!strcmp(input, "backwards"))
+	} } else if (!strcmp(input, "backwards")) { {
 		s->func = backwards_void;
-	else if (!strcmp(input, "flipreplace"))
+	} } else if (!strcmp(input, "flipreplace")) { {
 		s->func = flip_replace;
 #ifdef ENABLE_HISTORIES
-	else if (!strcmp(input, "older"))
+	} } else if (!strcmp(input, "older")) { {
 		s->func = get_older_item;
-	else if (!strcmp(input, "newer"))
+	} } else if (!strcmp(input, "newer")) { {
 		s->func = get_newer_item;
 #endif
 #ifndef NANO_TINY
-	else if (!strcmp(input, "dosformat"))
+	} } else if (!strcmp(input, "dosformat")) { {
 		s->func = dos_format;
-	else if (!strcmp(input, "append"))
+	} } else if (!strcmp(input, "append")) { {
 		s->func = append_it;
-	else if (!strcmp(input, "prepend"))
+	} } else if (!strcmp(input, "prepend")) { {
 		s->func = prepend_it;
-	else if (!strcmp(input, "backup"))
+	} } else if (!strcmp(input, "backup")) { {
 		s->func = back_it_up;
-	else if (!strcmp(input, "flipexecute"))
+	} } else if (!strcmp(input, "flipexecute")) { {
 		s->func = flip_execute;
-	else if (!strcmp(input, "flippipe"))
+	} } else if (!strcmp(input, "flippipe")) { {
 		s->func = flip_pipe;
-	else if (!strcmp(input, "flipconvert"))
+	} } else if (!strcmp(input, "flipconvert")) { {
 		s->func = flip_convert;
 #endif
 #ifdef ENABLE_MULTIBUFFER
-	else if (!strcmp(input, "flipnewbuffer"))
+	} } else if (!strcmp(input, "flipnewbuffer")) { {
 		s->func = flip_newbuffer;
 #endif
 #ifdef ENABLE_BROWSER
-	else if (!strcmp(input, "tofiles") || !strcmp(input, "browser"))
+	} } else if (!strcmp(input, "tofiles") || !strcmp(input, "browser")) { {
 		s->func = to_files;
-	else if (!strcmp(input, "gotodir"))
+	} } else if (!strcmp(input, "gotodir")) { {
 		s->func = goto_dir;
-	else if (!strcmp(input, "firstfile"))
+	} } else if (!strcmp(input, "firstfile")) { {
 		s->func = to_first_file;
-	else if (!strcmp(input, "lastfile"))
+	} } else if (!strcmp(input, "lastfile")) { {
 		s->func = to_last_file;
 #endif
-	else {
+	} } else {
 #ifndef NANO_TINY
 		s->func = do_toggle;
-		if (!strcmp(input, "nohelp"))
+		if (!strcmp(input, "nohelp")) { {
 			s->toggle = NO_HELP;
-		else if (!strcmp(input, "zero"))
+		} } else if (!strcmp(input, "zero")) { {
 			s->toggle = ZERO;
-		else if (!strcmp(input, "constantshow"))
+		} } else if (!strcmp(input, "constantshow")) { {
 			s->toggle = CONSTANT_SHOW;
-		else if (!strcmp(input, "softwrap"))
+		} } else if (!strcmp(input, "softwrap")) { {
 			s->toggle = SOFTWRAP;
 #ifdef ENABLE_LINENUMBERS
-		else if (!strcmp(input, "linenumbers"))
+		} } else if (!strcmp(input, "linenumbers")) { {
 			s->toggle = LINE_NUMBERS;
 #endif
-		else if (!strcmp(input, "whitespacedisplay"))
+		} } else if (!strcmp(input, "whitespacedisplay")) { {
 			s->toggle = WHITESPACE_DISPLAY;
 #ifdef ENABLE_COLOR
-		else if (!strcmp(input, "nosyntax"))
+		} } else if (!strcmp(input, "nosyntax")) { {
 			s->toggle = NO_SYNTAX;
 #endif
-		else if (!strcmp(input, "smarthome"))
+		} } else if (!strcmp(input, "smarthome")) { {
 			s->toggle = SMART_HOME;
-		else if (!strcmp(input, "autoindent"))
+		} } else if (!strcmp(input, "autoindent")) { {
 			s->toggle = AUTOINDENT;
-		else if (!strcmp(input, "cutfromcursor"))
+		} } else if (!strcmp(input, "cutfromcursor")) { {
 			s->toggle = CUT_FROM_CURSOR;
 #ifdef ENABLE_WRAPPING
 		else if (!strcmp(input, "breaklonglines"))
 			s->toggle = BREAK_LONG_LINES;
 #endif
-		else if (!strcmp(input, "tabstospaces"))
+		} } else if (!strcmp(input, "tabstospaces")) { {
 			s->toggle = TABS_TO_SPACES;
 #ifdef ENABLE_MOUSE
-		else if (!strcmp(input, "mouse"))
+		} } else if (!strcmp(input, "mouse")) { {
 			s->toggle = USE_MOUSE;
 #endif
-		else
+		} } else
 #endif /* !NANO_TINY */
 		{
 			free(s);
@@ -540,20 +563,22 @@ keystruct *strtosc(const char *input)
 #define NUMBER_OF_MENUS 16
 const char *menunames[NUMBER_OF_MENUS] = {
 	"main",    "search", "replace", "replacewith", "yesno",   "gotoline",    "writeout", "insert",
-	"execute", "help",   "spell",   "linter",      "browser", "whereisfile", "gotodir",  "all"};
+	"execute", "help",   "spell",   "linter",      "browser", "whereisfile", "gotodir",  "all",};
 int menusymbols[NUMBER_OF_MENUS] = {MMAIN,    MWHEREIS,     MREPLACE,   MREPLACEWITH,
 									MYESNO,   MGOTOLINE,    MWRITEFILE, MINSERTFILE,
 									MEXECUTE, MHELP,        MSPELL,     MLINTER,
-									MBROWSER, MWHEREISFILE, MGOTODIR,   MMOST | MBROWSER | MHELP | MYESNO};
+									MBROWSER, MWHEREISFILE, MGOTODIR,   MMOST | MBROWSER | MHELP | MYESNO,};
 
 /* Return the symbol that corresponds to the given menu name. */
 int name_to_menu(const char *name)
 {
 	int index = -1;
 
-	while (++index < NUMBER_OF_MENUS)
-		if (strcmp(name, menunames[index]) == 0)
+	while (++index < NUMBER_OF_MENUS) {
+		if (strcmp(name, menunames[index]) == 0) {
 			return menusymbols[index];
+}
+}
 
 	return 0;
 }
@@ -563,9 +588,11 @@ const char *menu_to_name(int menu)
 {
 	int index = -1;
 
-	while (++index < NUMBER_OF_MENUS)
-		if (menusymbols[index] == menu)
+	while (++index < NUMBER_OF_MENUS) {
+		if (menusymbols[index] == menu) {
 			return menunames[index];
+}
+}
 
 	return "boooo";
 }
@@ -575,17 +602,20 @@ const char *menu_to_name(int menu)
  * point to '\0' when end-of-line was reached. */
 char *parse_next_word(char *ptr)
 {
-	while (*ptr && !isblank((unsigned char)*ptr))
+	while (*ptr && !isblank((unsigned char)*ptr)) {
 		ptr++;
+}
 
-	if (*ptr == '\0')
+	if (*ptr == '\0') {
 		return ptr;
+}
 
 	/* Null-terminate and advance ptr. */
 	*ptr++ = '\0';
 
-	while (isblank((unsigned char)*ptr))
+	while (isblank((unsigned char)*ptr)) {
 		ptr++;
+}
 
 	return ptr;
 }
@@ -598,12 +628,15 @@ char *parse_argument(char *ptr)
 	const char *the_start = ptr;
 	char *last_quote = NULL;
 
-	if (*ptr != '"')
+	if (*ptr != '"') {
 		return parse_next_word(ptr);
+}
 
-	while (*ptr)
-		if (*++ptr == '"')
+	while (*ptr) {
+		if (*++ptr == '"') {
 			last_quote = ptr;
+}
+}
 
 	if (last_quote == NULL) {
 		jot_error(N_("Argument '%s' has an unterminated \""), the_start);
@@ -613,8 +646,9 @@ char *parse_argument(char *ptr)
 	*last_quote = '\0';
 	ptr = last_quote + 1;
 
-	while (isblank((unsigned char)*ptr))
+	while (isblank((unsigned char)*ptr)) {
 		ptr++;
+}
 
 	return ptr;
 }
@@ -633,8 +667,9 @@ char *parse_next_regex(char *ptr)
 
 	/* Continue until the end of the line, or until a double quote followed
 	 * by end-of-line or a blank. */
-	while (*ptr && (*ptr != '"' || (ptr[1] && !isblank((unsigned char)ptr[1]))))
+	while (*ptr && (*ptr != '"' || (ptr[1] && !isblank((unsigned char)ptr[1])))) {
 		ptr++;
+}
 
 	if (*ptr == '\0') {
 		jot_error(N_("Regex strings must begin and end with a \" character"));
@@ -649,8 +684,9 @@ char *parse_next_regex(char *ptr)
 	/* Null-terminate the regex and skip until the next non-blank. */
 	*ptr++ = '\0';
 
-	while (isblank((unsigned char)*ptr))
+	while (isblank((unsigned char)*ptr)) {
 		ptr++;
+}
 
 	return ptr;
 }
@@ -672,8 +708,10 @@ bool compile(const char *expression, int rex_flags, regex_t **packed)
 
 		regfree(compiled);
 		free(compiled);
-	} else
+	} else { {
 		*packed = compiled;
+}
+}
 
 	return (outcome == 0);
 }
@@ -742,8 +780,9 @@ void begin_new_syntax(char *ptr)
 	}
 
 	/* If there seem to be extension regexes, pick them up. */
-	if (*ptr)
+	if (*ptr) {
 		grab_and_store("extension", ptr, &live_syntax->extensions);
+}
 }
 #endif /* ENABLE_COLOR */
 
@@ -771,16 +810,19 @@ bool is_universal(void (*func)(void))
 			func == to_prev_word || func == to_next_word ||
 #endif
 			func == do_delete || func == do_backspace || func == cut_text || func == paste_text ||
-			func == do_tab || func == do_enter || func == do_verbatim_input);
+			func == do_tab || func == do_enter || func == do_verbatim_input) != 0;
 }
 
 /* Bind or unbind a key combo, to or from a function. */
 void parse_binding(char *ptr, bool dobind)
 {
-	char *keycopy, *keyptr, *menuptr;
+	char *keycopy;
+	char *keyptr;
+	char *menuptr;
 	keystruct *newsc = NULL;
 	char *funcptr = NULL;
-	int keycode, menu;
+	int keycode;
+	int menu;
 	int mask = 0;
 
 	check_for_nonempty_syntax();
@@ -796,10 +838,13 @@ void parse_binding(char *ptr, bool dobind)
 
 	/* Uppercase either the second or the first character of the key name. */
 	if (keycopy[0] == '^') {
-		if ('a' <= keycopy[1] && keycopy[1] <= 'z')
+		if ('a' <= keycopy[1] && keycopy[1] <= 'z') {
 			keycopy[1] &= 0x5F;
-	} else if ('a' <= keycopy[0] && keycopy[0] <= 'z')
+}
+	} else if ('a' <= keycopy[0] && keycopy[0] <= 'z') { {
 		keycopy[0] &= 0x5F;
+}
+}
 
 	/* Verify that the key name is not too short. */
 	if (keycopy[1] == '\0' || (keycopy[0] == 'M' && keycopy[2] == '\0')) {
@@ -821,8 +866,10 @@ void parse_binding(char *ptr, bool dobind)
 		if (funcptr[0] == '\0') {
 			jot_error(N_("Must specify a function to bind the key to"));
 			goto free_things;
-		} else if (ptr == NULL)
+		} else if (ptr == NULL) { {
 			goto free_things;
+}
+}
 	}
 
 	menuptr = ptr;
@@ -850,8 +897,10 @@ void parse_binding(char *ptr, bool dobind)
 #ifndef NANO_TINY
 			newsc->toggle = 0;
 #endif
-		} else
+		} else { {
 			newsc = strtosc(funcptr);
+}
+}
 
 		if (newsc == NULL) {
 			jot_error(N_("Unknown function: %s"), funcptr);
@@ -860,40 +909,46 @@ void parse_binding(char *ptr, bool dobind)
 	}
 
 	/* Wipe the given shortcut from the given menu. */
-	for (keystruct *s = sclist; s != NULL; s = s->next)
-		if ((s->menus & menu) && s->keycode == keycode)
+	for (keystruct *s = sclist; s != NULL; s = s->next) {
+		if ((s->menus & menu) && s->keycode == keycode) {
 			s->menus &= ~menu;
+}
+}
 
 	/* When unbinding, we are done now. */
-	if (!dobind)
+	if (!dobind) {
 		goto free_things;
+}
 
 	/* Limit the given menu to those where the function exists;
 	 * first handle five special cases, then the general case. */
-	if (is_universal(newsc->func))
+	if (is_universal(newsc->func)) { {
 		menu &= MMOST | MBROWSER;
 #ifndef NANO_TINY
-	else if (newsc->func == do_toggle && newsc->toggle == NO_HELP)
+	} } else if (newsc->func == do_toggle && newsc->toggle == NO_HELP) { {
 		menu &= (MMOST | MBROWSER | MYESNO) & ~MFINDINHELP;
-	else if (newsc->func == do_toggle)
+	} } else if (newsc->func == do_toggle) { {
 		menu &= MMAIN;
 #endif
-	else if (newsc->func == full_refresh)
+	} } else if (newsc->func == full_refresh) { {
 		menu &= MMOST | MBROWSER | MHELP | MYESNO;
-	else if (newsc->func == (functionptrtype)implant)
+	} } else if (newsc->func == (functionptrtype)implant) { {
 		menu &= MMOST | MBROWSER | MHELP;
-	else {
+	} } else {
 		/* Tally up the menus where the function exists. */
-		for (funcstruct *f = allfuncs; f != NULL; f = f->next)
-			if (f->func == newsc->func)
+		for (funcstruct *f = allfuncs; f != NULL; f = f->next) {
+			if (f->func == newsc->func) {
 				mask |= f->menus;
+}
+}
 
 		menu &= mask;
 	}
 
 	if (!menu) {
-		if (!ISSET(RESTRICTED) && !ISSET(VIEW_MODE))
+		if (!ISSET(RESTRICTED) && !ISSET(VIEW_MODE)) {
 			jot_error(N_("Function '%s' does not exist in menu '%s'"), funcptr, menuptr);
+}
 		goto free_things;
 	}
 
@@ -923,16 +978,19 @@ bool is_good_file(char *file)
 	struct stat rcinfo;
 
 	/* First check that the file exists and is readable. */
-	if (access(file, R_OK) < 0)
+	if (access(file, R_OK) < 0) {
 		return FALSE;
+}
 
 	/* If the thing exists, it may be neither a directory nor a device. */
 	if (stat(file, &rcinfo) == 0 &&
 		(S_ISDIR(rcinfo.st_mode) || S_ISCHR(rcinfo.st_mode) || S_ISBLK(rcinfo.st_mode))) {
 		jot_error(S_ISDIR(rcinfo.st_mode) ? N_("'%s' is a directory") : N_("'%s' is a device file"), file);
 		return FALSE;
-	} else
+	}  { {
 		return TRUE;
+}
+}
 }
 
 #ifdef ENABLE_COLOR
@@ -946,8 +1004,9 @@ void parse_one_include(char *file, syntaxtype *syntax)
 	FILE *rcstream;
 
 	/* Don't open directories, character files, or block files. */
-	if (access(file, R_OK) == 0 && !is_good_file(file))
+	if (access(file, R_OK) == 0 && !is_good_file(file)) {
 		return;
+}
 
 	rcstream = fopen(file, "rb");
 
@@ -985,8 +1044,9 @@ void parse_one_include(char *file, syntaxtype *syntax)
 		nanorc = extra->filename;
 		lineno = extra->lineno;
 
-		if (!parse_syntax_commands(keyword, therest))
+		if (!parse_syntax_commands(keyword, therest)) {
 			jot_error(N_("Command '%s' not understood"), keyword);
+}
 
 		extra = extra->next;
 	}
@@ -1002,15 +1062,17 @@ void parse_one_include(char *file, syntaxtype *syntax)
 /* Expand globs in the passed name, and parse the resultant files. */
 void parse_includes(char *ptr)
 {
-	char *pattern, *expanded;
+	char *pattern;
+	char *expanded;
 	glob_t files;
 	int result;
 
 	check_for_nonempty_syntax();
 
 	pattern = ptr;
-	if (*pattern == '"')
+	if (*pattern == '"') {
 		pattern++;
+}
 	parse_argument(ptr);
 
 	if (strlen(pattern) > PATH_MAX) {
@@ -1025,10 +1087,13 @@ void parse_includes(char *ptr)
 	/* If there are matches, process each of them.  Otherwise, only
 	 * report an error if it's something other than zero matches. */
 	if (result == 0) {
-		for (size_t i = 0; i < files.gl_pathc; ++i)
+		for (size_t i = 0; i < files.gl_pathc; ++i) {
 			parse_one_include(files.gl_pathv[i], NULL);
-	} else if (result != GLOB_NOMATCH)
+}
+	} else if (result != GLOB_NOMATCH) { {
 		jot_error(N_("Error expanding %s: %s"), pattern, strerror(errno));
+}
+}
 
 	globfree(&files);
 	free(expanded);
@@ -1045,12 +1110,13 @@ short closest_index_color(short red, short green, short blue)
 	/* Translation table, from 14 intended gray levels to 24 available levels. */
 	static const short gray[] = {1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15, 18, 21, 23};
 
-	if (COLORS != 256)
+	if (COLORS != 256) {
 		return THE_DEFAULT;
-	else if (red == green && green == blue && 0 < red && red < 0xF)
+	} if (red == green && green == blue && 0 < red && red < 0xF) {
 		return 232 + gray[red - 1];
-	else
-		return (36 * level[red] + 6 * level[green] + level[blue] + 16);
+	} 
+		return ((36 * level[red]) + (6 * level[green]) + level[blue] + 16);
+
 }
 
 #define COLORCOUNT 34
@@ -1059,7 +1125,7 @@ const char hues[COLORCOUNT][8] = {"red",   "green",  "blue",   "yellow",  "cyan"
 								  "black", "normal", "pink",   "purple",  "mauve", "lagoon",  "mint",
 								  "lime",  "peach",  "orange", "latte",   "rosy",  "beet",    "plum",
 								  "sea",   "sky",    "slate",  "teal",    "sage",  "brown",   "ocher",
-								  "sand",  "tawny",  "brick",  "crimson", "grey",  "gray"};
+								  "sand",  "tawny",  "brick",  "crimson", "grey",  "gray",};
 
 short indices[COLORCOUNT] = {COLOR_RED,
 							 COLOR_GREEN,
@@ -1094,7 +1160,7 @@ short indices[COLORCOUNT] = {COLOR_RED,
 							 166,
 							 161,
 							 COLOR_BLACK + 8,
-							 COLOR_BLACK + 8};
+							 COLOR_BLACK + 8,};
 
 /* Return the short value corresponding to the given color name, and set
  * vivid to TRUE for a lighter color, and thick for a heavier typeface. */
@@ -1115,27 +1181,44 @@ short color_to_short(const char *colorname, bool *vivid, bool *thick)
 	}
 
 	if (colorname[0] == '#' && strlen(colorname) == 4) {
-		unsigned short r, g, b;
+		unsigned short r;
+		unsigned short g;
+		unsigned short b;
 
 		if (*vivid) {
 			jot_error(N_("Color '%s' takes no prefix"), colorname);
 			return BAD_COLOR;
 		}
 
-		if (sscanf(colorname, "#%1hX%1hX%1hX", &r, &g, &b) == 3)
+		if (isxdigit((unsigned char)colorname[1]) &&
+				isxdigit((unsigned char)colorname[2]) &&
+				isxdigit((unsigned char)colorname[3])) {
+			unsigned short *components[] = {&r, &g, &b};
+
+			for (int i = 1; i <= 3; i++) {
+				int digit = tolower((unsigned char)colorname[i]);
+
+				*components[i - 1] = (unsigned short)(digit >= 'a' ?
+						digit - 'a' + 10 : digit - '0');
+			}
+
 			return closest_index_color(r, g, b);
+		}
 	}
 
-	for (int index = 0; index < COLORCOUNT; index++)
+	for (int index = 0; index < COLORCOUNT; index++) {
 		if (strcmp(colorname, hues[index]) == 0) {
 			if (index > 7 && *vivid) {
 				jot_error(N_("Color '%s' takes no prefix"), colorname);
 				return BAD_COLOR;
-			} else if (index > 8 && COLORS < 255)
+			} if (index > 8 && COLORS < 255) { {
 				return THE_DEFAULT;
-			else
+			} } {
 				return indices[index];
+}
+
 		}
+}
 
 	jot_error(N_("Color \"%s\" not understood"), colorname);
 	return BAD_COLOR;
@@ -1172,28 +1255,37 @@ bool parse_combination(char *combotext, short *fg, short *bg, int *attributes)
 
 	comma = strchr(combotext, ',');
 
-	if (comma)
+	if (comma) {
 		*comma = '\0';
+}
 
 	if (!comma || comma > combotext) {
 		*fg = color_to_short(combotext, &vivid, &thick);
-		if (*fg == BAD_COLOR)
+		if (*fg == BAD_COLOR) {
 			return FALSE;
-		if (vivid && !thick && COLORS > 8)
+}
+		if (vivid && !thick && COLORS > 8) {
 			*fg += 8;
-		else if (vivid)
+		} else if (vivid) {
 			*attributes |= A_BOLD;
-	} else
+}
+	} else { {
 		*fg = THE_DEFAULT;
+}
+}
 
 	if (comma) {
 		*bg = color_to_short(comma + 1, &vivid, &thick);
-		if (*bg == BAD_COLOR)
+		if (*bg == BAD_COLOR) {
 			return FALSE;
-		if (vivid && COLORS > 8)
+}
+		if (vivid && COLORS > 8) {
 			*bg += 8;
-	} else
+}
+	} else { {
 		*bg = THE_DEFAULT;
+}
+}
 
 	return TRUE;
 }
@@ -1203,8 +1295,10 @@ bool parse_combination(char *combotext, short *fg, short *bg, int *attributes)
  * add a rule to the current syntax. */
 void parse_rule(char *ptr, int rex_flags)
 {
-	char *names, *regexstring;
-	short fg, bg;
+	char *names;
+	char *regexstring;
+	short fg;
+	short bg;
 	int attributes;
 
 	if (*ptr == '\0') {
@@ -1215,8 +1309,9 @@ void parse_rule(char *ptr, int rex_flags)
 	names = ptr;
 	ptr = parse_next_word(ptr);
 
-	if (!parse_combination(names, &fg, &bg, &attributes))
+	if (!parse_combination(names, &fg, &bg, &attributes)) {
 		return;
+}
 
 	if (*ptr == '\0') {
 		jot_error(N_("Missing regex string after '%s' command"), "color");
@@ -1224,7 +1319,8 @@ void parse_rule(char *ptr, int rex_flags)
 	}
 
 	while (*ptr) {
-		regex_t *start_rgx = NULL, *end_rgx = NULL;
+		regex_t *start_rgx = NULL;
+		regex_t *end_rgx = NULL;
 		/* Intermediate storage for compiled regular expressions. */
 		colortype *newcolor = NULL;
 		/* Container for compiled regex (pair) and the color it paints. */
@@ -1240,8 +1336,9 @@ void parse_rule(char *ptr, int rex_flags)
 		ptr = parse_next_regex(ptr);
 
 		/* When there is no regex, or it is invalid, skip this line. */
-		if (ptr == NULL || !compile(regexstring, rex_flags, &start_rgx))
+		if (ptr == NULL || !compile(regexstring, rex_flags, &start_rgx)) {
 			return;
+}
 
 		if (expectend) {
 			if (strncmp(ptr, "end=", 4) != 0) {
@@ -1272,10 +1369,11 @@ void parse_rule(char *ptr, int rex_flags)
 		newcolor->bg = bg;
 		newcolor->attributes = attributes;
 
-		if (lastcolor == NULL)
+		if (lastcolor == NULL) {
 			live_syntax->color = newcolor;
-		else
+		} else {
 			lastcolor->next = newcolor;
+}
 
 		newcolor->next = NULL;
 		lastcolor = newcolor;
@@ -1296,15 +1394,18 @@ void set_interface_color(int element, char *combotext)
 	if (parse_combination(combotext, &trio->fg, &trio->bg, &trio->attributes)) {
 		free(color_combo[element]);
 		color_combo[element] = trio;
-	} else
+	} else { {
 		free(trio);
+}
+}
 }
 
 /* Read regex strings enclosed in double quotes from the line pointed at
  * by ptr, and store them quoteless in the passed storage place. */
 void grab_and_store(const char *kind, char *ptr, regexlisttype **storage)
 {
-	regexlisttype *lastthing, *newthing;
+	regexlisttype *lastthing;
+	regexlisttype *newthing;
 	const char *regexstring;
 
 	if (!opensyntax) {
@@ -1326,8 +1427,9 @@ void grab_and_store(const char *kind, char *ptr, regexlisttype **storage)
 	lastthing = *storage;
 
 	/* If there was an earlier command, go to the last of those regexes. */
-	while (lastthing && lastthing->next)
+	while (lastthing && lastthing->next) {
 		lastthing = lastthing->next;
+}
 
 	/* Now gather any valid regexes and add them to the linked list. */
 	while (*ptr) {
@@ -1336,22 +1438,25 @@ void grab_and_store(const char *kind, char *ptr, regexlisttype **storage)
 		regexstring = ++ptr;
 		ptr = parse_next_regex(ptr);
 
-		if (ptr == NULL)
+		if (ptr == NULL) {
 			return;
+}
 
 		/* If the regex string is malformed, skip it. */
-		if (!compile(regexstring, NANO_REG_EXTENDED | REG_NOSUB, &packed_rgx))
+		if (!compile(regexstring, NANO_REG_EXTENDED | REG_NOSUB, &packed_rgx)) {
 			continue;
+}
 
 		/* Copy the regex into a struct, and hook this in at the end. */
 		newthing = nmalloc(sizeof(regexlisttype));
 		newthing->one_rgx = packed_rgx;
 		newthing->next = NULL;
 
-		if (lastthing == NULL)
+		if (lastthing == NULL) {
 			*storage = newthing;
-		else
+		} else {
 			lastthing->next = newthing;
+}
 
 		lastthing = newthing;
 	}
@@ -1387,11 +1492,11 @@ void pick_up_name(const char *kind, char *ptr, char **storage)
 /* Handle the six syntax-only commands. */
 bool parse_syntax_commands(char *keyword, char *ptr)
 {
-	if (strcmp(keyword, "color") == 0)
+	if (strcmp(keyword, "color") == 0) { {
 		parse_rule(ptr, NANO_REG_EXTENDED);
-	else if (strcmp(keyword, "icolor") == 0)
+	} } else if (strcmp(keyword, "icolor") == 0) { {
 		parse_rule(ptr, NANO_REG_EXTENDED | REG_ICASE);
-	else if (strcmp(keyword, "comment") == 0) {
+	} } else if (strcmp(keyword, "comment") == 0) {
 #ifdef ENABLE_COMMENT
 		pick_up_name("comment", ptr, &live_syntax->comment);
 #endif
@@ -1403,8 +1508,10 @@ bool parse_syntax_commands(char *keyword, char *ptr)
 	} else if (strcmp(keyword, "formatter") == 0) {
 		pick_up_name("formatter", ptr, &live_syntax->formatter);
 		strip_leading_blanks_from(live_syntax->formatter);
-	} else
+	} else { {
 		return FALSE;
+}
+}
 
 	return TRUE;
 }
@@ -1427,8 +1534,10 @@ static void check_vitals_mapped(void)
 							  f->tag, menu_to_name(inmenus[v]));
 					die(_("If needed, use nano with the -I option "
 						  "to adjust your nanorc settings.\n"));
-				} else
+				} else { {
 					break;
+}
+}
 			}
 		}
 	}
@@ -1438,18 +1547,19 @@ static void check_vitals_mapped(void)
 int find_index_of(char *name)
 {
 	int left = 0;
-	int right = sizeof(rcopts) / sizeof(rcopts[0]) - 1;
+	int right = (sizeof(rcopts) / sizeof(rcopts[0])) - 1;
 
 	while (left <= right) {
 		int middle = (left + right) / 2;
 		int value = strcmp(rcopts[middle].name, name);
 
-		if (value == 0)
+		if (value == 0) {
 			return middle;
-		else if (value < 0)
+		} if (value < 0) {
 			left = middle + 1;
-		else
+		} else {
 			right = middle - 1;
+}
 	}
 
 	return -1;
@@ -1465,7 +1575,10 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 	ssize_t length;
 
 	while ((length = getline(&buffer, &size, rcstream)) > 0) {
-		char *ptr, *keyword, *option, *argument;
+		char *ptr;
+		char *keyword;
+		char *option;
+		char *argument;
 #ifdef ENABLE_COLOR
 		bool drop_open = FALSE;
 #endif
@@ -1476,22 +1589,27 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 
 #ifdef ENABLE_COLOR
 		/* If doing a full parse, skip to after the 'syntax' command. */
-		if (just_syntax && !intros_only && lineno <= live_syntax->lineno)
+		if (just_syntax && !intros_only && lineno <= live_syntax->lineno) {
 			continue;
+}
 #endif
 		/* Strip the terminating newline and possibly a carriage return. */
-		if (buffer[length - 1] == '\n')
+		if (buffer[length - 1] == '\n') {
 			buffer[--length] = '\0';
-		if (length > 0 && buffer[length - 1] == '\r')
+}
+		if (length > 0 && buffer[length - 1] == '\r') {
 			buffer[--length] = '\0';
+}
 
 		ptr = buffer;
-		while (isblank((unsigned char)*ptr))
+		while (isblank((unsigned char)*ptr)) {
 			ptr++;
+}
 
 		/* If the line is empty or a comment, skip to next line. */
-		if (*ptr == '\0' || *ptr == '#')
+		if (*ptr == '\0' || *ptr == '#') {
 			continue;
+}
 
 		/* Otherwise, skip to the next space. */
 		keyword = ptr;
@@ -1500,7 +1618,8 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 #ifdef ENABLE_COLOR
 		/* Handle extending first... */
 		if (!just_syntax && strcmp(keyword, "extendsyntax") == 0) {
-			augmentstruct *newitem, *extra;
+			augmentstruct *newitem;
+			augmentstruct *extra;
 			char *syntaxname = ptr;
 			syntaxtype *sntx;
 
@@ -1508,9 +1627,11 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 
 			ptr = parse_next_word(ptr);
 
-			for (sntx = syntaxes; sntx != NULL; sntx = sntx->next)
-				if (!strcmp(sntx->name, syntaxname))
+			for (sntx = syntaxes; sntx != NULL; sntx = sntx->next) {
+				if (!strcmp(sntx->name, syntaxname)) {
 					break;
+}
+}
 
 			if (sntx == NULL) {
 				jot_error(N_("Could not find syntax \"%s\" to extend"), syntaxname);
@@ -1539,11 +1660,14 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 
 				if (sntx->augmentations) {
 					extra = sntx->augmentations;
-					while (extra->next)
+					while (extra->next) {
 						extra = extra->next;
+}
 					extra->next = newitem;
-				} else
+				} else { {
 					sntx->augmentations = newitem;
+}
+}
 
 				continue;
 			}
@@ -1554,11 +1678,14 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 			if (intros_only) {
 				check_for_nonempty_syntax();
 				begin_new_syntax(ptr);
-			} else
+			} else { {
 				break;
+}
+}
 		} else if (strcmp(keyword, "header") == 0) {
-			if (intros_only)
+			if (intros_only) {
 				grab_and_store("header", ptr, &live_syntax->headers);
+}
 		} else if (strcmp(keyword, "magic") == 0) {
 #ifdef HAVE_LIBMAGIC
 			if (intros_only)
@@ -1567,41 +1694,48 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 		} else if (just_syntax && (strcmp(keyword, "set") == 0 || strcmp(keyword, "unset") == 0 ||
 								   strcmp(keyword, "bind") == 0 || strcmp(keyword, "unbind") == 0 ||
 								   strcmp(keyword, "include") == 0 || strcmp(keyword, "extendsyntax") == 0)) {
-			if (intros_only)
+			if (intros_only) {
 				jot_error(N_("Command '%s' not allowed in included file"), keyword);
-			else
+			} else {
 				break;
+}
 		} else if (intros_only && (strcmp(keyword, "color") == 0 || strcmp(keyword, "icolor") == 0 ||
 								   strcmp(keyword, "comment") == 0 || strcmp(keyword, "tabgives") == 0 ||
 								   strcmp(keyword, "linter") == 0 || strcmp(keyword, "formatter") == 0)) {
-			if (!opensyntax)
+			if (!opensyntax) {
 				jot_error(N_("A '%s' command requires a preceding 'syntax' command"), keyword);
-			if (strstr("icolor", keyword))
+}
+			if (strstr("icolor", keyword)) {
 				seen_color_command = TRUE;
+}
 			continue;
-		} else if (parse_syntax_commands(keyword, ptr))
+		} else if (parse_syntax_commands(keyword, ptr)) { {
 			;
-		else if (strcmp(keyword, "include") == 0)
+		} } else if (strcmp(keyword, "include") == 0) { {
 			parse_includes(ptr);
-		else
+		} } else
 #endif /* ENABLE_COLOR */
-			if (strcmp(keyword, "set") == 0)
+			if (strcmp(keyword, "set") == 0) { {
 				set = 1;
-			else if (strcmp(keyword, "unset") == 0)
+			} } else if (strcmp(keyword, "unset") == 0) { {
 				set = -1;
-			else if (strcmp(keyword, "bind") == 0)
+			} } else if (strcmp(keyword, "bind") == 0) { {
 				parse_binding(ptr, TRUE);
-			else if (strcmp(keyword, "unbind") == 0)
+			} } else if (strcmp(keyword, "unbind") == 0) { {
 				parse_binding(ptr, FALSE);
-			else if (intros_only)
+			} } else if (intros_only) { {
 				jot_error(N_("Command '%s' not understood"), keyword);
+}
+}
 
 #ifdef ENABLE_COLOR
-		if (drop_open)
+		if (drop_open) {
 			opensyntax = FALSE;
+}
 #endif
-		if (set == 0)
+		if (set == 0) {
 			continue;
+}
 
 		check_for_nonempty_syntax();
 
@@ -1623,20 +1757,25 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 		/* If the option has a flag, set it or unset it, as requested. */
 		if (rcopts[index].flag && rcopts[index].flag < _FENCE_) {
 			if (rcopts[index].flag == MODERN_BINDINGS) {
-				if (seen_bind_command)
+				if (seen_bind_command) {
 					jot_error(N_("Put '%s %s' before first 'bind' command"), keyword, option);
+}
 				if (set < 0) {
-					if (first_old_binding)
+					if (first_old_binding) {
 						sclist = first_old_binding;
-					else
+					} else {
 						continue;
-				} else if (!ISSET(MODERN_BINDINGS))
+}
+				} else if (!ISSET(MODERN_BINDINGS)) { {
 					make_modern_bindings(TRUE);
+}
+}
 			}
-			if (set == 1)
+			if (set == 1) {
 				SET(rcopts[index].flag);
-			else
+			} else {
 				UNSET(rcopts[index].flag);
+}
 			continue;
 		}
 
@@ -1652,18 +1791,19 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 		}
 
 		argument = ptr;
-		if (*argument == '"')
+		if (*argument == '"') {
 			argument++;
+}
 		parse_argument(ptr);
 
-		if (FALSE) /* Start an if-else chain. */
+		if (FALSE) { { /* Start an if-else chain. */
 			;
 #ifdef ENABLE_COLOR
-		else if (rcopts[index].flag)
+		} } else if (rcopts[index].flag) { {
 			set_interface_color(rcopts[index].flag - _FENCE_, argument);
 #endif
 #ifdef ENABLED_WRAPORJUSTIFY
-		else if (strcmp(option, "fill") == 0) {
+		} } else if (strcmp(option, "fill") == 0) {
 			if (!parse_num(argument, &fill)) {
 				jot_error(N_("Requested fill size \"%s\" is invalid"), argument);
 				fill = -COLUMNS_FROM_EOL;
@@ -1671,11 +1811,11 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 		}
 #endif
 #ifdef ENABLE_SPELLER
-		else if (strcmp(option, "speller") == 0)
+		else if (strcmp(option, "speller") == 0) { {
 			alt_speller = reuse_with_copy(alt_speller, argument);
 #endif
 #ifndef NANO_TINY
-		else if (strcmp(option, "guidestripe") == 0) {
+		} } else if (strcmp(option, "guidestripe") == 0) {
 			if (!parse_num(argument, &stripe_column) || stripe_column <= 0) {
 				jot_error(N_("Guide column \"%s\" is invalid"), argument);
 				stripe_column = 0;
@@ -1686,42 +1826,45 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 				tabsize = -1;
 			}
 		} else if (strcmp(option, "matchbrackets") == 0) {
-			if (has_blank_char(argument))
+			if (has_blank_char(argument)) {
 				jot_error(N_("Non-blank characters required"));
-			else if (mbstrlen(argument) % 2 != 0)
+			} else if (mbstrlen(argument) % 2 != 0) {
 				jot_error(N_("Even number of characters required"));
-			else
+			} else {
 				matchbrackets = reuse_with_copy(matchbrackets, argument);
-		} else if (strcmp(option, "wordchars") == 0)
+}
+		} else if (strcmp(option, "wordchars") == 0) { {
 			word_chars = reuse_with_copy(word_chars, argument);
 #endif
 #ifdef ENABLE_JUSTIFY
-		else if (strcmp(option, "brackets") == 0) {
-			if (has_blank_char(argument))
+		} } else if (strcmp(option, "brackets") == 0) {
+			if (has_blank_char(argument)) {
 				jot_error(N_("Non-blank characters required"));
-			else
+			} else {
 				brackets = reuse_with_copy(brackets, argument);
+}
 		} else if (strcmp(option, "punct") == 0) {
-			if (has_blank_char(argument))
+			if (has_blank_char(argument)) {
 				jot_error(N_("Non-blank characters required"));
-			else
+			} else {
 				punct = reuse_with_copy(punct, argument);
-		} else if (strcmp(option, "quotestr") == 0)
+}
+		} else if (strcmp(option, "quotestr") == 0) { {
 			quotestr = reuse_with_copy(quotestr, argument);
 #endif
 #ifndef NANO_TINY
-		else if (strcmp(option, "backupdir") == 0)
+		} } else if (strcmp(option, "backupdir") == 0) { {
 			backup_dir = reuse_with_copy(backup_dir, argument);
 #endif
 #ifdef ENABLE_OPERATINGDIR
-		else if (strcmp(option, "operatingdir") == 0)
+		} } else if (strcmp(option, "operatingdir") == 0) { {
 			operating_dir = reuse_with_copy(operating_dir, argument);
 #endif
 #ifndef NANO_TINY
-		else if (strcmp(option, "whitespace") == 0) {
-			if (mbstrlen(argument) != 2 || breadth(argument) != 2)
+		} } else if (strcmp(option, "whitespace") == 0) {
+			if (mbstrlen(argument) != 2 || breadth(argument) != 2) { {
 				jot_error(N_("Two single-column characters required"));
-			else {
+			} } else {
 				whitespace = reuse_with_copy(whitespace, argument);
 				whitelen[0] = char_length(whitespace);
 				whitelen[1] = char_length(whitespace + whitelen[0]);
@@ -1730,15 +1873,15 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 #endif
 	}
 
-	if (intros_only)
+	if (intros_only) {
 		check_for_nonempty_syntax();
+}
 
 	fclose(rcstream);
 	free(buffer);
 	lineno = 0;
 
-	return;
-}
+	}
 
 /* Read and interpret one of the two nanorc files. */
 void parse_one_nanorc(void)
@@ -1747,17 +1890,19 @@ void parse_one_nanorc(void)
 
 	/* If opening the file succeeded, parse it.  Otherwise, only
 	 * complain if the file actually exists. */
-	if (rcstream)
+	if (rcstream) {
 		parse_rcfile(rcstream, FALSE, TRUE);
-	else if (errno != ENOENT)
+	} else if (errno != ENOENT) {
 		jot_error(N_("Error reading %s: %s"), nanorc, strerror(errno));
+}
 }
 
 /* Return TRUE when path-plus-name denotes a readable, normal file. */
 bool have_nanorc(const char *path, const char *name)
 {
-	if (path == NULL)
+	if (path == NULL) {
 		return FALSE;
+}
 
 	free(nanorc);
 	nanorc = concatenate(path, name);
@@ -1771,15 +1916,18 @@ void do_rcfiles(void)
 {
 	if (custom_nanorc) {
 		nanorc = get_full_path(custom_nanorc);
-		if (nanorc == NULL || access(nanorc, F_OK) < 0)
+		if (nanorc == NULL || access(nanorc, F_OK) < 0) {
 			die(_("Specified rcfile does not exist\n"));
-		if (is_good_file(nanorc))
+}
+		if (is_good_file(nanorc)) {
 			parse_one_nanorc();
+}
 	} else {
 		const char *xdgconfdir;
 
-		if (have_nanorc(SYSCONFDIR, "/nanorc"))
+		if (have_nanorc(SYSCONFDIR, "/nanorc")) {
 			parse_one_nanorc();
+}
 
 		get_homedir();
 		xdgconfdir = getenv("XDG_CONFIG_HOME");
@@ -1787,10 +1935,11 @@ void do_rcfiles(void)
 		/* Now try to find a nanorc file in the user's home directory or in the
 		 * XDG configuration directories, and process the first one found. */
 		if (have_nanorc(homedir, "/" HOME_RC_NAME) || have_nanorc(xdgconfdir, "/nano/" RCFILE_NAME) ||
-			have_nanorc(homedir, "/.config/nano/" RCFILE_NAME))
+			have_nanorc(homedir, "/.config/nano/" RCFILE_NAME)) {
 			parse_one_nanorc();
-		else if (homedir == NULL && xdgconfdir == NULL)
+		} else if (homedir == NULL && xdgconfdir == NULL) {
 			jot_error(N_("I can't find my home directory!  Wah!"));
+}
 	}
 
 	check_vitals_mapped();

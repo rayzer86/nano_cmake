@@ -1,9 +1,12 @@
+#ifndef HOME_RAYZER_MIKE_NANO_SRC_COMPAT_CURSES_H
+#define HOME_RAYZER_MIKE_NANO_SRC_COMPAT_CURSES_H
+
 #pragma once
 
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdarg.h>
 
 /* Se till att termbox2 körs med 24-bitars TrueColor och UTF-8 */
 #define TB_OPT_ATTR_W 32
@@ -15,14 +18,14 @@ typedef uint32_t chtype;
 typedef uint64_t attr_t;
 
 typedef struct {
-	int beg_y, beg_x;
-	int max_y, max_x;
-	int cur_y, cur_x;
-	uintattr_t fg;
-	uintattr_t bg;
-	attr_t attrs;
-	bool keypad_enabled;
-	bool nodelay_enabled;
+    int beg_y, beg_x;
+    int max_y, max_x;
+    int cur_y, cur_x;
+    uintattr_t fg;
+    uintattr_t bg;
+    attr_t attrs;
+    bool keypad_enabled;
+    bool nodelay_enabled;
 } NANO_WIN;
 
 #define WINDOW NANO_WIN
@@ -46,26 +49,28 @@ extern int COLOR_PAIRS;
 #endif
 
 /* Färgkonstanter */
-#define COLOR_BLACK 0
-#define COLOR_RED 1
-#define COLOR_GREEN 2
-#define COLOR_YELLOW 3
-#define COLOR_BLUE 4
-#define COLOR_MAGENTA 5
-#define COLOR_CYAN 6
-#define COLOR_WHITE 7
-
-/* Attribut-bitar (ligger i övre bitarna av attr_t) */
-#define A_NORMAL 0U
-#define A_CHARTEXT 0x001FFFFFU
-#define A_ATTRIBUTES 0x7FE00000U
-#define A_BOLD (1U << 26)
-#define A_UNDERLINE (1U << 27)
-#define A_REVERSE (1U << 28)
-#define A_BLINK (1U << 29)
-#define A_DIM (1U << 30)
-#define A_STANDOUT A_REVERSE
-#define A_ITALIC (1U << 25)
+enum {
+    COLOR_BLACK = 0,
+    COLOR_RED = 1,
+    COLOR_GREEN = 2,
+    COLOR_YELLOW = 3,
+    COLOR_BLUE = 4,
+    COLOR_MAGENTA = 5,
+    COLOR_CYAN = 6,
+    COLOR_WHITE = 7,
+};
+enum {
+    A_NORMAL = 0U,
+    A_CHARTEXT = 0x001FFFFFU,
+    A_ATTRIBUTES = 0x7FE00000U,
+    A_BOLD = (1U << 26),
+    A_UNDERLINE = (1U << 27),
+    A_REVERSE = (1U << 28),
+    A_BLINK = (1U << 29),
+    A_DIM = (1U << 30),
+    A_STANDOUT = A_REVERSE,
+    A_ITALIC = (1U << 25),
+};
 
 /* Färgpar packas in i bit 16..31 av attr_t */
 #define COLOR_PAIR(n) (((attr_t)(n) & 0x1FFU) << 16)
@@ -81,87 +86,89 @@ extern int COLOR_PAIRS;
 #define KEY_BACKSPACE 0x107
 #define KEY_F0 0x108
 #define KEY_F(n) (KEY_F0 + (n))
-#define KEY_DL 0x148
-#define KEY_IL 0x149
-#define KEY_DC 0x14A
-#define KEY_IC 0x14B
-#define KEY_EIC 0x14C
-#define KEY_CLEAR 0x14D
-#define KEY_EOS 0x14E
-#define KEY_EOL 0x14F
-#define KEY_SF 0x150
-#define KEY_SR 0x151
-#define KEY_NPAGE 0x152
-#define KEY_PPAGE 0x153
-#define KEY_STAB 0x154
-#define KEY_CTAB 0x155
-#define KEY_CATAB 0x156
-#define KEY_ENTER 0x157
-#define KEY_PRINT 0x15A
-#define KEY_LL 0x15B
-#define KEY_A1 0x15C
-#define KEY_A3 0x15D
-#define KEY_B2 0x15E
-#define KEY_C1 0x15F
-#define KEY_C3 0x160
-#define KEY_BTAB 0x161
-#define KEY_BEG 0x162
-#define KEY_CANCEL 0x163
-#define KEY_CLOSE 0x164
-#define KEY_COMMAND 0x165
-#define KEY_COPY 0x166
-#define KEY_CREATE 0x167
-#define KEY_END 0x168
-#define KEY_EXIT 0x169
-#define KEY_FIND 0x16A
-#define KEY_HELP 0x16B
-#define KEY_MARK 0x16C
-#define KEY_MESSAGE 0x16D
-#define KEY_MOVE 0x16E
-#define KEY_NEXT 0x16F
-#define KEY_OPEN 0x170
-#define KEY_OPTIONS 0x171
-#define KEY_PREVIOUS 0x172
-#define KEY_REDO 0x173
-#define KEY_REFERENCE 0x174
-#define KEY_REFRESH 0x175
-#define KEY_REPLACE 0x176
-#define KEY_RESTART 0x177
-#define KEY_RESUME 0x178
-#define KEY_SAVE 0x179
-#define KEY_SBEG 0x17A
-#define KEY_SCANCEL 0x17B
-#define KEY_SCOMMAND 0x17C
-#define KEY_SCOPY 0x17D
-#define KEY_SCREATE 0x17E
-#define KEY_SDC 0x17F
-#define KEY_SDL 0x180
-#define KEY_SELECT 0x181
-#define KEY_SEND 0x182
-#define KEY_SEOL 0x183
-#define KEY_SEXIT 0x184
-#define KEY_SFIND 0x185
-#define KEY_SHELP 0x186
-#define KEY_SHOME 0x187
-#define KEY_SIC 0x188
-#define KEY_SLEFT 0x189
-#define KEY_SMESSAGE 0x18A
-#define KEY_SMOVE 0x18B
-#define KEY_SNEXT 0x18C
-#define KEY_SOPTIONS 0x18D
-#define KEY_SPREVIOUS 0x18E
-#define KEY_SPRINT 0x18F
-#define KEY_SREDO 0x190
-#define KEY_SREPLACE 0x191
-#define KEY_SRIGHT 0x192
-#define KEY_SRSUME 0x193
-#define KEY_SSAVE 0x194
-#define KEY_SSUSPEND 0x195
-#define KEY_SUNDO 0x196
-#define KEY_SUSPEND 0x197
-#define KEY_UNDO 0x198
-#define KEY_MOUSE 0x199
-#define KEY_RESIZE 0x19A
+enum {
+KEY_DL = 0x148,
+KEY_IL = 0x149,
+KEY_DC = 0x14A,
+KEY_IC = 0x14B,
+KEY_EIC = 0x14C,
+KEY_CLEAR = 0x14D,
+KEY_EOS = 0x14E,
+KEY_EOL = 0x14F,
+KEY_SF = 0x150,
+KEY_SR = 0x151,
+KEY_NPAGE = 0x152,
+KEY_PPAGE = 0x153,
+KEY_STAB = 0x154,
+KEY_CTAB = 0x155,
+KEY_CATAB = 0x156,
+KEY_ENTER = 0x157,
+KEY_PRINT = 0x15A,
+KEY_LL = 0x15B,
+KEY_A1 = 0x15C,
+KEY_A3 = 0x15D,
+KEY_B2 = 0x15E,
+KEY_C1 = 0x15F,
+KEY_C3 = 0x160,
+KEY_BTAB = 0x161,
+KEY_BEG = 0x162,
+KEY_CANCEL = 0x163,
+KEY_CLOSE = 0x164,
+KEY_COMMAND = 0x165,
+KEY_COPY = 0x166,
+KEY_CREATE = 0x167,
+KEY_END = 0x168,
+KEY_EXIT = 0x169,
+KEY_FIND = 0x16A,
+KEY_HELP = 0x16B,
+KEY_MARK = 0x16C,
+KEY_MESSAGE = 0x16D,
+KEY_MOVE = 0x16E,
+KEY_NEXT = 0x16F,
+KEY_OPEN = 0x170,
+KEY_OPTIONS = 0x171,
+KEY_PREVIOUS = 0x172,
+KEY_REDO = 0x173,
+KEY_REFERENCE = 0x174,
+KEY_REFRESH = 0x175,
+KEY_REPLACE = 0x176,
+KEY_RESTART = 0x177,
+KEY_RESUME = 0x178,
+KEY_SAVE = 0x179,
+KEY_SBEG = 0x17A,
+KEY_SCANCEL = 0x17B,
+KEY_SCOMMAND = 0x17C,
+KEY_SCOPY = 0x17D,
+KEY_SCREATE = 0x17E,
+KEY_SDC = 0x17F,
+KEY_SDL = 0x180,
+KEY_SELECT = 0x181,
+KEY_SEND = 0x182,
+KEY_SEOL = 0x183,
+KEY_SEXIT = 0x184,
+KEY_SFIND = 0x185,
+KEY_SHELP = 0x186,
+KEY_SHOME = 0x187,
+KEY_SIC = 0x188,
+KEY_SLEFT = 0x189,
+KEY_SMESSAGE = 0x18A,
+KEY_SMOVE = 0x18B,
+KEY_SNEXT = 0x18C,
+KEY_SOPTIONS = 0x18D,
+KEY_SPREVIOUS = 0x18E,
+KEY_SPRINT = 0x18F,
+KEY_SREDO = 0x190,
+KEY_SREPLACE = 0x191,
+KEY_SRIGHT = 0x192,
+KEY_SRSUME = 0x193,
+KEY_SSAVE = 0x194,
+KEY_SSUSPEND = 0x195,
+KEY_SUNDO = 0x196,
+KEY_SUSPEND = 0x197,
+KEY_UNDO = 0x198,
+KEY_MOUSE = 0x199,
+KEY_RESIZE = 0x19A,
+};
 
 /* Mus-konstanter som nano använder i nano.c & winio.c */
 #define BUTTON1_RELEASED 0x0001L
@@ -177,9 +184,9 @@ extern int COLOR_PAIRS;
 typedef unsigned long mmask_t;
 
 typedef struct {
-	short id;
-	int x, y, z;
-	mmask_t bstate;
+    short id;
+    int x, y, z;
+    mmask_t bstate;
 } MEVENT;
 
 /* Initiering & Fönsterhantering */
@@ -208,8 +215,8 @@ void getmaxyx_impl(WINDOW *win, int *y, int *x);
 #define getmaxyx(win, y, x) getmaxyx_impl((win), &(y), &(x))
 
 /* Utskrift */
-int waddch(WINDOW *win, const chtype ch);
-int mvwaddch(WINDOW *win, int y, int x, const chtype ch);
+int waddch(WINDOW *win, chtype ch);
+int mvwaddch(WINDOW *win, int y, int x, chtype ch);
 int waddnstr(WINDOW *win, const char *str, int n);
 int waddstr(WINDOW *win, const char *str);
 int mvwaddnstr(WINDOW *win, int y, int x, const char *str, int n);
@@ -228,7 +235,8 @@ int wattroff(WINDOW *win, attr_t attrs);
 int wattrset(WINDOW *win, attr_t attrs);
 int wbkgdset(WINDOW *win, chtype ch);
 uint32_t compat_index_to_rgb(short idx);
-void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, uint32_t bg_rgb, bool bg_default);
+void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, uint32_t bg_rgb,
+                         bool bg_default);
 
 /* Terminal & Input */
 int raw(void);
@@ -256,26 +264,24 @@ bool wmouse_trafo(const WINDOW *win, int *pY, int *pX, bool to_screen);
 bool wenclose(const WINDOW *win, int y, int x);
 
 /* Terminfo / ncurses-tillägg som inte behövs med termbox2 */
-static inline char *tigetstr(const char *capname)
-{
-	(void)capname;
-	return (char *)-1;
+static inline char *tigetstr(const char *capname) {
+    (void)capname;
+    return (char *)-1;
 }
-static inline char *tgetstr(const char *id, char **area)
-{
-	(void)id;
-	(void)area;
-	return NULL;
+static inline char *tgetstr(const char *id, char **area) {
+    (void)id;
+    (void)area;
+    return NULL;
 }
 
-static inline int key_defined(const char *definition)
-{
-	(void)definition;
-	return 0;
+static inline int key_defined(const char *definition) {
+    (void)definition;
+    return 0;
 }
-static inline int define_key(const char *definition, int keycode)
-{
-	(void)definition;
-	(void)keycode;
-	return OK;
+static inline int define_key(const char *definition, int keycode) {
+    (void)definition;
+    (void)keycode;
+    return OK;
 }
+
+#endif

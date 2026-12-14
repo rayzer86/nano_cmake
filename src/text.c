@@ -55,14 +55,14 @@ void do_tab(void)
 {
 #ifndef NANO_TINY
 	/* When <Tab> is pressed while a region is marked, indent the region. */
-	if (openfile->mark && openfile->mark != openfile->current)
+	if (openfile->mark && openfile->mark != openfile->current) { {
 		do_indent();
-	else
+	} } else
 #endif
 #ifdef ENABLE_COLOR
-		if (openfile->syntax && openfile->syntax->tabstring)
+		if (openfile->syntax && openfile->syntax->tabstring) { {
 		inject(openfile->syntax->tabstring, strlen(openfile->syntax->tabstring));
-	else
+	} } else
 #endif
 #ifndef NANO_TINY
 		if (ISSET(TABS_TO_SPACES)) {
@@ -75,9 +75,11 @@ void do_tab(void)
 		inject(spaces, length);
 
 		free(spaces);
-	} else
+	} else { {
 #endif
 		inject((char *)"\t", 1);
+}
+}
 }
 
 #ifndef NANO_TINY
@@ -88,8 +90,9 @@ void indent_a_line(linestruct *line, char *indentation)
 	size_t indent_len = strlen(indentation);
 
 	/* If the requested indentation is empty, don't change the line. */
-	if (indent_len == 0)
+	if (indent_len == 0) {
 		return;
+}
 
 	/* Add the fabricated indentation to the beginning of the line. */
 	line->data = nrealloc(line->data, length + indent_len + 1);
@@ -99,8 +102,9 @@ void indent_a_line(linestruct *line, char *indentation)
 	openfile->totsize += indent_len;
 
 	/* Compensate for the change in the current line. */
-	if (line == openfile->mark && openfile->mark_x > 0)
+	if (line == openfile->mark && openfile->mark_x > 0) {
 		openfile->mark_x += indent_len;
+}
 	if (line == openfile->current && openfile->current_x > 0) {
 		openfile->current_x += indent_len;
 		openfile->placewewant = xplustabs();
@@ -112,26 +116,30 @@ void indent_a_line(linestruct *line, char *indentation)
  * depending on whether --tabstospaces is in effect. */
 void do_indent(void)
 {
-	linestruct *top, *bot, *line;
+	linestruct *top;
+	linestruct *bot;
+	linestruct *line;
 	char *indentation;
 
 	/* Use either all the marked lines or just the current line. */
 	get_range(&top, &bot);
 
 	/* Skip any leading empty lines. */
-	while (top != bot->next && top->data[0] == '\0')
+	while (top != bot->next && top->data[0] == '\0') {
 		top = top->next;
+}
 
 	/* If all lines are empty, there is nothing to do. */
-	if (top == bot->next)
+	if (top == bot->next) {
 		return;
+}
 
 	indentation = nmalloc(tabsize + 1);
 
 #ifdef ENABLE_COLOR
-	if (openfile->syntax && openfile->syntax->tabstring)
+	if (openfile->syntax && openfile->syntax->tabstring) { {
 		indentation = reuse_with_copy(indentation, openfile->syntax->tabstring);
-	else
+	} } else
 #endif
 		/* Set the indentation to either a bunch of spaces or a single tab. */
 		if (ISSET(TABS_TO_SPACES)) {
@@ -171,23 +179,28 @@ size_t length_of_white(const char *text)
 	if (openfile->syntax && openfile->syntax->tabstring) {
 		size_t thelength = strlen(openfile->syntax->tabstring);
 
-		while (text[white_count] == openfile->syntax->tabstring[white_count])
-			if (++white_count == thelength)
+		while (text[white_count] == openfile->syntax->tabstring[white_count]) {
+			if (++white_count == thelength) {
 				return thelength;
+}
+}
 
 		white_count = 0;
 	}
 #endif
 
 	while (TRUE) {
-		if (*text == '\t')
+		if (*text == '\t') {
 			return white_count + 1;
+}
 
-		if (*text != ' ')
+		if (*text != ' ') {
 			return white_count;
+}
 
-		if (++white_count == tabsize)
+		if (++white_count == tabsize) {
 			return tabsize;
+}
 
 		text++;
 	}
@@ -197,17 +210,19 @@ size_t length_of_white(const char *text)
 void compensate_leftward(linestruct *line, size_t leftshift)
 {
 	if (line == openfile->mark) {
-		if (openfile->mark_x < leftshift)
+		if (openfile->mark_x < leftshift) {
 			openfile->mark_x = 0;
-		else
+		} else {
 			openfile->mark_x -= leftshift;
+}
 	}
 
 	if (line == openfile->current) {
-		if (openfile->current_x < leftshift)
+		if (openfile->current_x < leftshift) {
 			openfile->current_x = 0;
-		else
+		} else {
 			openfile->current_x -= leftshift;
+}
 		openfile->placewewant = xplustabs();
 	}
 }
@@ -218,8 +233,9 @@ void unindent_a_line(linestruct *line, size_t indent_len)
 	size_t length = strlen(line->data);
 
 	/* If the indent is empty, don't change the line. */
-	if (indent_len == 0)
+	if (indent_len == 0) {
 		return;
+}
 
 	/* Remove the first tab's worth of whitespace from this line. */
 	memmove(line->data, line->data + indent_len, length - indent_len + 1);
@@ -234,18 +250,22 @@ void unindent_a_line(linestruct *line, size_t indent_len)
  * The removed indent can be a mixture of spaces plus at most one tab. */
 void do_unindent(void)
 {
-	linestruct *top, *bot, *line;
+	linestruct *top;
+	linestruct *bot;
+	linestruct *line;
 
 	/* Use either all the marked lines or just the current line. */
 	get_range(&top, &bot);
 
 	/* Skip any leading lines that cannot be unindented. */
-	while (top != bot->next && length_of_white(top->data) == 0)
+	while (top != bot->next && length_of_white(top->data) == 0) {
 		top = top->next;
+}
 
 	/* If none of the lines can be unindented, there is nothing to do. */
-	if (top == bot->next)
+	if (top == bot->next) {
 		return;
+}
 
 	add_undo(UNINDENT, NULL);
 
@@ -274,24 +294,27 @@ void handle_indent_action(undostruct *u, bool undoing, bool add_indent)
 	linestruct *line = line_from_number(group->top_line);
 
 	/* When redoing, reposition the cursor and let the indenter adjust it. */
-	if (!undoing)
+	if (!undoing) {
 		goto_line_posx(u->head_lineno, u->head_x);
+}
 
 	/* For each line in the group, add or remove the individual indent. */
 	while (line && line->lineno <= group->bottom_line) {
 		char *blanks = group->indentations[line->lineno - group->top_line];
 
-		if (undoing ^ add_indent)
+		if (undoing ^ add_indent) {
 			indent_a_line(line, blanks);
-		else
+		} else {
 			unindent_a_line(line, strlen(blanks));
+}
 
 		line = line->next;
 	}
 
 	/* When undoing, reposition the cursor to the recorded location. */
-	if (undoing)
+	if (undoing) {
 		goto_line_posx(u->head_lineno, u->head_x);
+}
 
 	refresh_needed = TRUE;
 }
@@ -312,8 +335,9 @@ bool comment_line(undo_type action, linestruct *line, const char *comment_seq)
 	/* Length of postfix. */
 	size_t line_len = strlen(line->data);
 
-	if (!ISSET(NO_NEWLINES) && line == openfile->filebot)
+	if (!ISSET(NO_NEWLINES) && line == openfile->filebot) {
 		return FALSE;
+}
 
 	if (action == COMMENT) {
 		/* Make room for the comment sequence(s), move the text right and
@@ -321,14 +345,16 @@ bool comment_line(undo_type action, linestruct *line, const char *comment_seq)
 		line->data = nrealloc(line->data, line_len + pre_len + post_len + 1);
 		memmove(line->data + pre_len, line->data, line_len + 1);
 		memmove(line->data, comment_seq, pre_len);
-		if (post_len > 0)
+		if (post_len > 0) {
 			memmove(line->data + pre_len + line_len, post_seq, post_len + 1);
+}
 
 		openfile->totsize += pre_len + post_len;
 
 		/* If needed, adjust the position of the mark and of the cursor. */
-		if (line == openfile->mark && openfile->mark_x > 0)
+		if (line == openfile->mark && openfile->mark_x > 0) {
 			openfile->mark_x += pre_len;
+}
 		if (line == openfile->current && openfile->current_x > 0) {
 			openfile->current_x += pre_len;
 			openfile->placewewant = xplustabs();
@@ -341,8 +367,9 @@ bool comment_line(undo_type action, linestruct *line, const char *comment_seq)
 	if (strncmp(line->data, comment_seq, pre_len) == 0 &&
 		(post_len == 0 || strcmp(line->data + line_len - post_len, post_seq) == 0)) {
 
-		if (action == PREFLIGHT)
+		if (action == PREFLIGHT) {
 			return TRUE;
+}
 
 		/* Erase the comment prefix by moving the non-comment part. */
 		memmove(line->data, line->data + pre_len, line_len - pre_len);
@@ -365,12 +392,15 @@ void do_comment(void)
 {
 	const char *comment_seq = GENERAL_COMMENT_CHARACTER;
 	undo_type action = UNCOMMENT;
-	linestruct *top, *bot, *line;
+	linestruct *top;
+	linestruct *bot;
+	linestruct *line;
 	bool empty, all_empty = TRUE;
 
 #ifdef ENABLE_COLOR
-	if (openfile->syntax)
+	if (openfile->syntax) {
 		comment_seq = openfile->syntax->comment;
+}
 
 	if (*comment_seq == '\0') {
 		statusline(AHEM, _("Commenting is not supported for this file type"));
@@ -396,7 +426,7 @@ void do_comment(void)
 			action = COMMENT;
 			break;
 		}
-		all_empty = all_empty && empty;
+		all_empty = ((all_empty && empty) != 0);
 	}
 
 	/* If all selected lines are blank, we comment them. */
@@ -410,9 +440,11 @@ void do_comment(void)
 
 	/* Comment/uncomment each of the selected lines when possible, and
 	 * store undo data when a line changed. */
-	for (line = top; line != bot->next; line = line->next)
-		if (comment_line(action, line, comment_seq))
+	for (line = top; line != bot->next; line = line->next) {
+		if (comment_line(action, line, comment_seq)) {
 			update_multiline_undo(line->lineno, "");
+}
+}
 
 	set_modified();
 	ensure_firstcolumn_is_aligned();
@@ -426,8 +458,9 @@ void handle_comment_action(undostruct *u, bool undoing, bool add_comment)
 	groupstruct *group = u->grouping;
 
 	/* When redoing, reposition the cursor and let the commenter adjust it. */
-	if (!undoing)
+	if (!undoing) {
 		goto_line_posx(u->head_lineno, u->head_x);
+}
 
 	while (group) {
 		linestruct *line = line_from_number(group->top_line);
@@ -441,8 +474,9 @@ void handle_comment_action(undostruct *u, bool undoing, bool add_comment)
 	}
 
 	/* When undoing, reposition the cursor to the recorded location. */
-	if (undoing)
+	if (undoing) {
 		goto_line_posx(u->head_lineno, u->head_x);
+}
 
 	refresh_needed = TRUE;
 }
@@ -458,19 +492,23 @@ void undo_cut(undostruct *u)
 	goto_line_posx(u->head_lineno, (u->xflags & WAS_WHOLE_LINE) ? 0 : u->head_x);
 
 	/* Clear an inherited anchor but not a user-placed one. */
-	if (!(u->xflags & HAD_ANCHOR_AT_START))
+	if (!(u->xflags & HAD_ANCHOR_AT_START)) {
 		openfile->current->has_anchor = FALSE;
+}
 
-	if (u->cutbuffer)
+	if (u->cutbuffer) {
 		copy_from_buffer(u->cutbuffer);
+}
 
 	/* If originally the last line was cut too, remove an extra magic line. */
 	if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES) && openfile->filebot != openfile->current &&
-		openfile->filebot->prev->data[0] == '\0')
+		openfile->filebot->prev->data[0] == '\0') {
 		remove_magicline();
+}
 
-	if (u->xflags & CURSOR_WAS_AT_HEAD)
+	if (u->xflags & CURSOR_WAS_AT_HEAD) {
 		goto_line_posx(u->head_lineno, u->head_x);
+}
 }
 
 /* Redo a cut, or undo a paste. */
@@ -495,9 +533,11 @@ void redo_cut(undostruct *u)
 void do_undo(void)
 {
 	undostruct *u = openfile->current_undo;
-	linestruct *oldcutbuffer, *intruder;
+	linestruct *oldcutbuffer;
+	linestruct *intruder;
 	linestruct *line = NULL;
-	size_t original_x, regain_from_x;
+	size_t original_x;
+	size_t regain_from_x;
 	char *undidmsg = NULL;
 	char *data;
 
@@ -506,16 +546,18 @@ void do_undo(void)
 		return;
 	}
 
-	if (u->type <= REPLACE)
+	if (u->type <= REPLACE) {
 		line = line_from_number(u->tail_lineno);
+}
 
 	switch (u->type) {
 	case ADD:
 		/* TRANSLATORS: The next thirteen strings describe actions
 		 * that are undone or redone.  They are all nouns, not verbs. */
 		undidmsg = _("addition");
-		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES))
+		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES)) {
 			remove_magicline();
+}
 		memmove(line->data + u->head_x, line->data + u->head_x + strlen(u->strdata),
 				strlen(line->data + u->head_x) - strlen(u->strdata) + 1);
 		goto_line_posx(u->head_lineno, u->head_x);
@@ -594,8 +636,9 @@ void do_undo(void)
 	case PASTE:
 		undidmsg = _("paste");
 		undo_paste(u);
-		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES) && openfile->filebot != openfile->current)
+		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES) && openfile->filebot != openfile->current) {
 			remove_magicline();
+}
 		break;
 	case INSERT:
 		undidmsg = _("insertion");
@@ -607,8 +650,9 @@ void do_undo(void)
 		cut_marked_region();
 		u->cutbuffer = cutbuffer;
 		cutbuffer = oldcutbuffer;
-		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES) && openfile->filebot != openfile->current)
+		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES) && openfile->filebot != openfile->current) {
 			remove_magicline();
+}
 		break;
 	case COUPLE_BEGIN:
 		undidmsg = u->strdata;
@@ -646,8 +690,9 @@ void do_undo(void)
 		break;
 	}
 
-	if (undidmsg && !ISSET(ZERO) && !pletion_line)
+	if (undidmsg && !ISSET(ZERO) && !pletion_line) {
 		statusline(HUSH, _("Undid %s"), undidmsg);
+}
 
 	openfile->current_undo = openfile->current_undo->next;
 	openfile->last_action = OTHER;
@@ -657,18 +702,21 @@ void do_undo(void)
 	openfile->totsize = u->wassize;
 
 #ifdef ENABLE_COLOR
-	if (u->type <= REPLACE)
+	if (u->type <= REPLACE) {
 		check_the_multis(openfile->current);
-	else if (u->type == INSERT || u->type == COUPLE_BEGIN)
+	} else if (u->type == INSERT || u->type == COUPLE_BEGIN) {
 		recook = TRUE;
+}
 #endif
 
 	/* When at the point where the buffer was last saved, unset "Modified". */
 	if (openfile->current_undo == openfile->last_saved) {
 		openfile->modified = FALSE;
 		titlebar(NULL);
-	} else
+	} else { {
 		set_modified();
+}
+}
 }
 
 /* Redo the last thing(s) we undid. */
@@ -687,17 +735,20 @@ void do_redo(void)
 	}
 
 	/* Find the item before the current one in the undo stack. */
-	while (u->next != openfile->current_undo)
+	while (u->next != openfile->current_undo) {
 		u = u->next;
+}
 
-	if (u->type <= REPLACE)
+	if (u->type <= REPLACE) {
 		line = line_from_number(u->tail_lineno);
+}
 
 	switch (u->type) {
 	case ADD:
 		redidmsg = _("addition");
-		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES))
+		if ((u->xflags & INCLUDED_LAST_LINE) && !ISSET(NO_NEWLINES)) {
 			new_magicline();
+}
 		data = nmalloc(strlen(line->data) + strlen(u->strdata) + 1);
 		strncpy(data, line->data, u->head_x);
 		strcpy(&data[u->head_x], u->strdata);
@@ -774,10 +825,11 @@ void do_redo(void)
 	case INSERT:
 		redidmsg = _("insertion");
 		goto_line_posx(u->head_lineno, u->head_x);
-		if (u->cutbuffer)
+		if (u->cutbuffer) {
 			copy_from_buffer(u->cutbuffer);
-		else
+		} else {
 			suppress_modification = TRUE;
+}
 		free_lines(u->cutbuffer);
 		u->cutbuffer = NULL;
 		break;
@@ -815,8 +867,9 @@ void do_redo(void)
 		break;
 	}
 
-	if (redidmsg && !ISSET(ZERO))
+	if (redidmsg && !ISSET(ZERO)) {
 		statusline(HUSH, _("Redid %s"), redidmsg);
+}
 
 	openfile->current_undo = u;
 	openfile->last_action = OTHER;
@@ -826,18 +879,21 @@ void do_redo(void)
 	openfile->totsize = u->newsize;
 
 #ifdef ENABLE_COLOR
-	if (u->type <= REPLACE)
+	if (u->type <= REPLACE) {
 		check_the_multis(openfile->current);
-	else if (u->type == INSERT || u->type == COUPLE_END)
+	} else if (u->type == INSERT || u->type == COUPLE_END) {
 		recook = TRUE;
+}
 #endif
 
 	/* When at the point where the buffer was last saved, unset "Modified". */
 	if (openfile->current_undo == openfile->last_saved) {
 		openfile->modified = FALSE;
 		titlebar(NULL);
-	} else if (!suppress_modification)
+	} else if (!suppress_modification) { {
 		set_modified();
+}
+}
 }
 #endif /* !NANO_TINY */
 
@@ -855,16 +911,18 @@ void do_enter(void)
 		/* When doing automatic long-line wrapping and the next line is
 		 * in this same paragraph, use its indentation as the model. */
 		if (ISSET(BREAK_LONG_LINES) && sampleline->next && inpar(sampleline->next) &&
-			!begpar(sampleline->next, 0))
+			!begpar(sampleline->next, 0)) {
 			sampleline = sampleline->next;
+}
 #endif
 		extra = indent_length(sampleline->data);
 
 		/* When breaking in the indentation, limit the automatic one. */
-		if (extra > openfile->current_x)
+		if (extra > openfile->current_x) {
 			extra = openfile->current_x;
-		else if (extra == openfile->current_x)
+		} else if (extra == openfile->current_x) {
 			allblanks = (indent_length(openfile->current->data) == extra);
+}
 	}
 #endif /* NANO_TINY */
 
@@ -882,10 +940,12 @@ void do_enter(void)
 		/* Copy the whitespace from the sample line to the new one. */
 		strncpy(newnode->data, sampleline->data, extra);
 		/* If there were only blanks before the cursor, trim them. */
-		if (allblanks)
+		if (allblanks) {
 			openfile->current_x = 0;
-		if (allblanks && openfile->mark == openfile->current)
+}
+		if (allblanks && openfile->mark == openfile->current) {
 			openfile->mark_x = 0;
+}
 	}
 #endif
 
@@ -909,8 +969,9 @@ void do_enter(void)
 	set_modified();
 
 #ifndef NANO_TINY
-	if (ISSET(AUTOINDENT) && !allblanks)
+	if (ISSET(AUTOINDENT) && !allblanks) {
 		openfile->totsize += extra;
+}
 	update_undo(ENTER);
 #endif
 
@@ -990,16 +1051,18 @@ void add_undo(undo_type action, const char *message)
 	switch (u->type) {
 	case ADD:
 		/* If a new magic line will be added, an undo should remove it. */
-		if (thisline == openfile->filebot)
+		if (thisline == openfile->filebot) {
 			u->xflags |= INCLUDED_LAST_LINE;
+}
 		break;
 	case ENTER:
 		break;
 	case BACK:
 		/* If the next line is the magic line, don't ever undo this
 		 * backspace, as it won't actually have deleted anything. */
-		if (thisline->next == openfile->filebot && thisline->data[0])
+		if (thisline->next == openfile->filebot && thisline->data[0]) {
 			u->xflags |= WAS_BACKSPACE_AT_EOF;
+}
 		/* Fall-through. */
 	case DEL:
 		/* When not at the end of a line, store the deleted character;
@@ -1008,8 +1071,9 @@ void add_undo(undo_type action, const char *message)
 			int charlen = char_length(thisline->data + u->head_x);
 
 			u->strdata = measured_copy(thisline->data + u->head_x, charlen);
-			if (u->type == BACK)
+			if (u->type == BACK) {
 				u->tail_x += charlen;
+}
 			break;
 		}
 		action = JOIN;
@@ -1032,8 +1096,9 @@ void add_undo(undo_type action, const char *message)
 #endif
 	case CUT_TO_EOF:
 		u->xflags |= (INCLUDED_LAST_LINE | CURSOR_WAS_AT_HEAD);
-		if (openfile->current->has_anchor)
+		if (openfile->current->has_anchor) {
 			u->xflags |= HAD_ANCHOR_AT_START;
+}
 		break;
 	case ZAP:
 	case CUT:
@@ -1047,24 +1112,29 @@ void add_undo(undo_type action, const char *message)
 				u->tail_x = openfile->mark_x;
 				u->xflags |= (MARK_WAS_SET | CURSOR_WAS_AT_HEAD);
 			}
-			if (u->tail_lineno == openfile->filebot->lineno)
+			if (u->tail_lineno == openfile->filebot->lineno) {
 				u->xflags |= INCLUDED_LAST_LINE;
+}
 		} else if (!ISSET(CUT_FROM_CURSOR)) {
 			/* The entire line is being cut regardless of the cursor position. */
 			u->xflags |= (WAS_WHOLE_LINE | CURSOR_WAS_AT_HEAD);
 			u->tail_x = 0;
-		} else
+		} else { {
 			u->xflags |= CURSOR_WAS_AT_HEAD;
+}
+}
 		if ((openfile->mark && mark_is_before_cursor() && openfile->mark->has_anchor) ||
-			((!openfile->mark || !mark_is_before_cursor()) && openfile->current->has_anchor))
+			((!openfile->mark || !mark_is_before_cursor()) && openfile->current->has_anchor)) {
 			u->xflags |= HAD_ANCHOR_AT_START;
+}
 		break;
 	case PASTE:
 		u->cutbuffer = copy_buffer(cutbuffer);
 		/* Fall-through. */
 	case INSERT:
-		if (thisline == openfile->filebot)
+		if (thisline == openfile->filebot) {
 			u->xflags |= INCLUDED_LAST_LINE;
+}
 		break;
 	case COUPLE_BEGIN:
 		u->tail_lineno = openfile->cursor_row;
@@ -1128,7 +1198,8 @@ void update_multiline_undo(ssize_t lineno, const char *indentation)
 void update_undo(undo_type action)
 {
 	undostruct *u = openfile->undotop;
-	size_t datalen, newlen;
+	size_t datalen;
+	size_t newlen;
 	char *textposition;
 	int charlen;
 
@@ -1168,9 +1239,11 @@ void update_undo(undo_type action)
 			memmove(u->strdata + charlen, u->strdata, datalen + 1);
 			strncpy(u->strdata, textposition, charlen);
 			u->head_x = openfile->current_x;
-		} else
+		} else { {
 			/* They deleted *elsewhere* on the line: start a new undo item. */
 			add_undo(u->type, NULL);
+}
+}
 		break;
 	case REPLACE:
 		break;
@@ -1182,13 +1255,15 @@ void update_undo(undo_type action)
 	case ZAP:
 	case CUT_TO_EOF:
 	case CUT:
-		if (u->type == ZAP)
+		if (u->type == ZAP) { {
 			u->cutbuffer = cutbuffer;
-		else if (cutbuffer) {
+		} } else if (cutbuffer) {
 			free_lines(u->cutbuffer);
 			u->cutbuffer = copy_buffer(cutbuffer);
-		} else
+		} else { {
 			break;
+}
+}
 		if (!(u->xflags & MARK_WAS_SET)) {
 			linestruct *bottomline = u->cutbuffer;
 			size_t count = 0;
@@ -1201,10 +1276,13 @@ void update_undo(undo_type action)
 			u->tail_lineno = u->head_lineno + count;
 			if (ISSET(CUT_FROM_CURSOR) || u->type == CUT_TO_EOF) {
 				u->tail_x = strlen(bottomline->data);
-				if (count == 0)
+				if (count == 0) {
 					u->tail_x += u->head_x;
-			} else if (openfile->current == openfile->filebot && ISSET(NO_NEWLINES))
+}
+			} else if (openfile->current == openfile->filebot && ISSET(NO_NEWLINES)) { {
 				u->tail_x = strlen(bottomline->data);
+}
+}
 		}
 		break;
 	case COUPLE_BEGIN:
@@ -1398,16 +1476,17 @@ ssize_t break_line(const char *textstart, ssize_t goal, bool snap_at_nl)
 	/* The column number that corresponds to the position of the pointer. */
 
 	/* Skip over leading whitespace, where a line should never be broken. */
-	while (*pointer && is_blank_char(pointer))
+	while (*pointer && is_blank_char(pointer)) {
 		pointer += advance_over(pointer, &column);
+}
 
 	/* Find the last blank that does not overshoot the target column.
 	 * When treating a help text, do not break in the keystrokes area. */
 	while (*pointer && ((ssize_t)column <= goal)) {
-		if (is_blank_char(pointer) && (!inhelp || column > 17 || goal < 40))
+		if (is_blank_char(pointer) && (!inhelp || column > 17 || goal < 40)) { {
 			lastblank = pointer;
 #ifdef ENABLE_HELP
-		else if (snap_at_nl && *pointer == '\n') {
+		} } else if (snap_at_nl && *pointer == '\n') {
 			lastblank = pointer;
 			break;
 		}
@@ -1416,24 +1495,28 @@ ssize_t break_line(const char *textstart, ssize_t goal, bool snap_at_nl)
 	}
 
 	/* If the whole line displays shorter than goal, we're done. */
-	if ((ssize_t)column <= goal)
+	if ((ssize_t)column <= goal) {
 		return (pointer - textstart);
+}
 
 #ifdef ENABLE_HELP
 	/* When wrapping a help text and no blank was found, force a line break. */
-	if (snap_at_nl && lastblank == NULL)
+	if (snap_at_nl && lastblank == NULL) {
 		return step_left(textstart, pointer - textstart);
+}
 #endif
 
 	/* If no blank was found within the goal width, seek one after it. */
 	while (lastblank == NULL) {
-		if (*pointer == '\0')
+		if (*pointer == '\0') {
 			return -1;
+}
 
-		if (is_blank_char(pointer))
+		if (is_blank_char(pointer)) {
 			lastblank = pointer;
-		else
+		} else {
 			pointer += char_length(pointer);
+}
 	}
 
 	pointer = lastblank + char_length(lastblank);
@@ -1455,8 +1538,9 @@ size_t indent_length(const char *line)
 {
 	const char *start = line;
 
-	while (*line && is_blank_char(line))
+	while (*line && is_blank_char(line)) {
 		line += char_length(line);
+}
 
 	return (line - start);
 }
@@ -1470,8 +1554,9 @@ size_t quote_length(const char *line)
 	regmatch_t matches;
 	int rc = regexec(&quotereg, line, 1, &matches, 0);
 
-	if (rc == REG_NOMATCH || matches.rm_so == (regoff_t)-1)
+	if (rc == REG_NOMATCH || matches.rm_so == (regoff_t)-1) {
 		return 0;
+}
 
 	return matches.rm_eo;
 }
@@ -1482,43 +1567,52 @@ size_t quote_length(const char *line)
 /* Return TRUE when the given line is the beginning of a paragraph (BOP). */
 bool begpar(const linestruct *const line, int depth)
 {
-	size_t quot_len, indent_len, prev_dent_len;
+	size_t quot_len;
+	size_t indent_len;
+	size_t prev_dent_len;
 
 	/* The very first line counts as a BOP, even when it contains no text. */
-	if (line->prev == NULL)
+	if (line->prev == NULL) {
 		return TRUE;
+}
 
 	/* If recursion is going too deep, just say it's not a BOP. */
-	if (depth > RECURSION_LIMIT)
+	if (depth > RECURSION_LIMIT) {
 		return FALSE;
+}
 
 	quot_len = quote_length(line->data);
 	indent_len = indent_length(line->data + quot_len);
 
 	/* If this line contains no text, it is not a BOP. */
-	if (line->data[quot_len + indent_len] == '\0')
+	if (line->data[quot_len + indent_len] == '\0') {
 		return FALSE;
+}
 
 	/* When requested, treat a line that starts with whitespace as a BOP. */
-	if (ISSET(BOOKSTYLE) && !ISSET(AUTOINDENT) && is_blank_char(line->data))
+	if (ISSET(BOOKSTYLE) && !ISSET(AUTOINDENT) && is_blank_char(line->data)) {
 		return TRUE;
+}
 
 	/* If the quote part of the preceding line differs, this is a BOP. */
-	if (quot_len != quote_length(line->prev->data) || strncmp(line->data, line->prev->data, quot_len) != 0)
+	if (quot_len != quote_length(line->prev->data) || strncmp(line->data, line->prev->data, quot_len) != 0) {
 		return TRUE;
+}
 
 	prev_dent_len = indent_length(line->prev->data + quot_len);
 
 	/* If the preceding line contains no text, this is a BOP. */
-	if (line->prev->data[quot_len + prev_dent_len] == '\0')
+	if (line->prev->data[quot_len + prev_dent_len] == '\0') {
 		return TRUE;
+}
 
 	/* If indentation of this and preceding line are equal, this is not a BOP. */
-	if (wideness(line->prev->data, quot_len + prev_dent_len) == wideness(line->data, quot_len + indent_len))
+	if (wideness(line->prev->data, quot_len + prev_dent_len) == wideness(line->data, quot_len + indent_len)) {
 		return FALSE;
+}
 
 	/* Otherwise, this is a BOP if the preceding line is not. */
-	return !begpar(line->prev, depth + 1);
+	return (!begpar(line->prev, depth + 1)) != 0;
 }
 
 /* Return TRUE when the given line is part of a paragraph: when it
@@ -1539,8 +1633,9 @@ bool find_paragraph(linestruct **firstline, size_t *const linecount)
 	linestruct *line = *firstline;
 
 	/* When not currently in a paragraph, move forward to a line that is. */
-	while (!inpar(line) && line->next)
+	while (!inpar(line) && line->next) {
 		line = line->next;
+}
 
 	*firstline = line;
 
@@ -1548,8 +1643,9 @@ bool find_paragraph(linestruct **firstline, size_t *const linecount)
 	do_para_end(&line);
 
 	/* When not in a paragraph now, there aren't any paragraphs left. */
-	if (!inpar(line))
+	if (!inpar(line)) {
 		return FALSE;
+}
 
 	/* We found a paragraph; determine its number of lines. */
 	*linecount = line->lineno - (*firstline)->lineno + 1;
@@ -1595,9 +1691,12 @@ void copy_character(char **from, char **to)
 	if (*from == *to) {
 		*from += charlen;
 		*to += charlen;
-	} else
-		while (--charlen >= 0)
+	} else { {
+		while (--charlen >= 0) {
 			*((*to)++) = *((*from)++);
+}
+}
+}
 }
 
 /* In the given line, replace any series of blanks with a single space,
@@ -1607,7 +1706,8 @@ void copy_character(char **from, char **to)
 void squeeze(linestruct *line, size_t skip)
 {
 	char *start = line->data + skip;
-	char *from = start, *to = start;
+	char *from = start;
+	char *to = start;
 
 	/* For each character, 1) when a blank, change it to a space, and pass over
 	 * all blanks after it; 2) if it is punctuation, copy it plus a possible
@@ -1618,13 +1718,15 @@ void squeeze(linestruct *line, size_t skip)
 			from += char_length(from);
 			*(to++) = ' ';
 
-			while (*from && is_blank_char(from))
+			while (*from && is_blank_char(from)) {
 				from += char_length(from);
+}
 		} else if (mbstrchr(punct, from)) {
 			copy_character(&from, &to);
 
-			if (*from && mbstrchr(brackets, from))
+			if (*from && mbstrchr(brackets, from)) {
 				copy_character(&from, &to);
+}
 
 			if (*from && is_blank_char(from)) {
 				from += char_length(from);
@@ -1635,15 +1737,19 @@ void squeeze(linestruct *line, size_t skip)
 				*(to++) = ' ';
 			}
 
-			while (*from && is_blank_char(from))
+			while (*from && is_blank_char(from)) {
 				from += char_length(from);
-		} else
+}
+		} else { {
 			copy_character(&from, &to);
+}
+}
 	}
 
 	/* If there are spaces at the end of the line, remove them. */
-	while (to > start && *(to - 1) == ' ')
+	while (to > start && *(to - 1) == ' ') {
 		to--;
+}
 
 	*to = '\0';
 }
@@ -1654,6 +1760,9 @@ void rewrap_paragraph(linestruct **line, char *lead_string, size_t lead_len)
 {
 	ssize_t break_pos;
 	/* The x-coordinate where the current line is to be broken. */
+	if (lead_string == NULL) {
+		lead_len = 0;
+}
 
 	while (breadth((*line)->data) > wrap_at) {
 		size_t line_len = strlen((*line)->data);
@@ -1662,8 +1771,9 @@ void rewrap_paragraph(linestruct **line, char *lead_string, size_t lead_len)
 		break_pos = break_line((*line)->data + lead_len, wrap_at - wideness((*line)->data, lead_len), FALSE);
 
 		/* If we can't break the line, or don't need to, we're done. */
-		if (break_pos < 0 || lead_len + break_pos == line_len)
+		if (break_pos < 0 || lead_len + break_pos == line_len) {
 			break;
+}
 
 		/* Adjust the breaking position for the leading part and
 		 * move it beyond the found whitespace character. */
@@ -1673,13 +1783,16 @@ void rewrap_paragraph(linestruct **line, char *lead_string, size_t lead_len)
 		 * plus the text after the breaking point into it. */
 		splice_node(*line, make_new_node(*line));
 		(*line)->next->data = nmalloc(lead_len + line_len - break_pos + 1);
-		strncpy((*line)->next->data, lead_string, lead_len);
+		if (lead_len > 0) {
+			strncpy((*line)->next->data, lead_string, lead_len);
+}
 		strcpy((*line)->next->data + lead_len, (*line)->data + break_pos);
 
 		/* When requested, snip the one or two trailing spaces. */
 		if (ISSET(TRIM_BLANKS)) {
-			while (break_pos > 0 && (*line)->data[break_pos - 1] == ' ')
+			while (break_pos > 0 && (*line)->data[break_pos - 1] == ' ') {
 				break_pos--;
+}
 		}
 
 		/* Now actually break the current line, and go to the next. */
@@ -1689,13 +1802,15 @@ void rewrap_paragraph(linestruct **line, char *lead_string, size_t lead_len)
 
 #ifdef ENABLE_COLOR
 	/* If the new paragraph exceeds the viewport, recalculate the multidata. */
-	if ((*line)->lineno >= editwinrows)
+	if ((*line)->lineno >= editwinrows) {
 		recook = TRUE;
+}
 #endif
 
 	/* When possible, go to the line after the rewrapped paragraph. */
-	if ((*line)->next)
+	if ((*line)->next) {
 		*line = (*line)->next;
+}
 }
 
 /* Justify the lines of the given paragraph (that starts at *line, and consists
@@ -1767,14 +1882,17 @@ void justify_text(bool whole_buffer)
 	/* The length of that later lead. */
 	ssize_t was_the_linenumber = openfile->current->lineno;
 	/* The line to return to after a full justification. */
-	bool marked_backward = (openfile->mark && !mark_is_before_cursor());
+	bool marked_backward = (openfile->mark && !mark_is_before_cursor()) != 0;
 
 	/* TRANSLATORS: This one goes with Undid/Redid messages. */
 	add_undo(COUPLE_BEGIN, N_("justification"));
 
 	/* If the mark is on, do as Pico: treat all marked text as one paragraph. */
 	if (openfile->mark) {
-		size_t quot_len, fore_len, other_quot_len, other_white_len;
+		size_t quot_len;
+		size_t fore_len;
+		size_t other_quot_len;
+		size_t other_white_len;
 		linestruct *sampleline;
 
 		get_region(&startline, &start_x, &endline, &end_x);
@@ -1790,42 +1908,49 @@ void justify_text(bool whole_buffer)
 		fore_len = quot_len + indent_length(startline->data + quot_len);
 
 		/* When the region starts IN the lead, take the whole lead. */
-		if (start_x <= fore_len)
+		if (start_x <= fore_len) {
 			start_x = 0;
+}
 
 		/* Recede over blanks before the region.  This effectively snips
 		 * trailing blanks from what will become the preceding paragraph. */
-		while (start_x > 0 && is_blank_char(&startline->data[start_x - 1]))
+		while (start_x > 0 && is_blank_char(&startline->data[start_x - 1])) {
 			start_x = step_left(startline->data, start_x);
+}
 
 		quot_len = quote_length(endline->data);
 		fore_len = quot_len + indent_length(endline->data + quot_len);
 
 		/* When the region ends IN the lead, take the whole lead. */
-		if (0 < end_x && end_x < fore_len)
+		if (0 < end_x && end_x < fore_len) {
 			end_x = fore_len;
+}
 
 		/* When not at the left edge, advance over blanks after the region. */
-		while (end_x > 0 && is_blank_char(&endline->data[end_x]))
+		while (end_x > 0 && is_blank_char(&endline->data[end_x])) {
 			end_x = step_right(endline->data, end_x);
+}
 
 		sampleline = startline;
 
 		/* Find the first line of the paragraph in which the region starts. */
-		while (sampleline->prev && inpar(sampleline) && !begpar(sampleline, 0))
+		while (sampleline->prev && inpar(sampleline) && !begpar(sampleline, 0)) {
 			sampleline = sampleline->prev;
+}
 
 		/* Ignore lines that contain no text. */
-		while (sampleline->next && !inpar(sampleline))
+		while (sampleline->next && !inpar(sampleline)) {
 			sampleline = sampleline->next;
+}
 
 		/* Store the leading part that is to be used for the new paragraph. */
 		quot_len = quote_length(sampleline->data);
 		primary_len = quot_len + indent_length(sampleline->data + quot_len);
 		primary_lead = measured_copy(sampleline->data, primary_len);
 
-		if (sampleline->next && startline != endline)
+		if (sampleline->next && startline != endline) {
 			sampleline = sampleline->next;
+}
 
 		/* Copy the leading part that is to be used for the new paragraph after
 		 * its first line (if any): the quoting of the first line, plus the
@@ -1855,10 +1980,11 @@ void justify_text(bool whole_buffer)
 	{
 		/* When justifying the entire buffer, start at the top.  Otherwise, when
 		 * in a paragraph but not at its beginning, move back to its first line. */
-		if (whole_buffer)
+		if (whole_buffer) {
 			openfile->current = openfile->filetop;
-		else if (inpar(openfile->current) && !begpar(openfile->current, 0))
+		} else if (inpar(openfile->current) && !begpar(openfile->current, 0)) {
 			do_para_begin(&openfile->current);
+}
 
 		/* Find the first line of the paragraph(s) to be justified.  If the
 		 * search fails, there is nothing to justify, and we will be on the
@@ -1870,28 +1996,33 @@ void justify_text(bool whole_buffer)
 #endif
 			refresh_needed = TRUE;
 			return;
-		} else
+		}  { {
 			openfile->current_x = 0;
+}
+}
 
 		/* Set the starting point of the paragraph. */
 		startline = openfile->current;
 		start_x = 0;
 
 		/* Set the end point of the paragraph. */
-		if (whole_buffer)
+		if (whole_buffer) { {
 			endline = openfile->filebot;
-		else {
+		} } else {
 			endline = startline;
-			for (size_t count = linecount; count > 1; count--)
+			for (size_t count = linecount; count > 1; count--) {
 				endline = endline->next;
+}
 		}
 
 		/* When possible, step one line further; otherwise, to line's end. */
 		if (endline->next) {
 			endline = endline->next;
 			end_x = 0;
-		} else
+		} else { {
 			end_x = strlen(endline->data);
+}
+}
 	}
 
 #ifndef NANO_TINY
@@ -1910,8 +2041,9 @@ void justify_text(bool whole_buffer)
 		size_t text_len = strlen(line->data) - fore_len;
 
 		/* If the extracted region begins with any leading part, trim it. */
-		if (fore_len > 0)
+		if (fore_len > 0) {
 			memmove(line->data, line->data + fore_len, text_len + 1);
+}
 
 		/* Then copy back in the leading part that it should have. */
 		if (primary_len > 0) {
@@ -1960,16 +2092,18 @@ void justify_text(bool whole_buffer)
 			while (find_paragraph(&jusline, &linecount)) {
 				justify_paragraph(&jusline, linecount);
 
-				if (jusline->next == NULL)
+				if (jusline->next == NULL) {
 					break;
+}
 			}
 		}
 	}
 
 #ifndef NANO_TINY
 	/* Wipe an anchor on the first paragraph if it was only inherited. */
-	if (whole_buffer && !openfile->mark && !cutbuffer->has_anchor)
+	if (whole_buffer && !openfile->mark && !cutbuffer->has_anchor) {
 		openfile->current->has_anchor = FALSE;
+}
 
 	add_undo(PASTE, NULL);
 #endif
@@ -1987,20 +2121,23 @@ void justify_text(bool whole_buffer)
 		openfile->current_x = openfile->mark_x;
 		openfile->mark = bottom;
 		openfile->mark_x = bottom_x;
-	} else if (whole_buffer && !openfile->mark)
+	} else if (whole_buffer && !openfile->mark) { {
 		goto_line_posx(was_the_linenumber, 0);
+}
+}
 
 	add_undo(COUPLE_END, N_("justification"));
 
 	/* Report on the status bar what we justified. */
-	if (openfile->mark)
+	if (openfile->mark) {
 		statusline(REMARK, _("Justified selection"));
-	else
+	} else
 #endif
-		if (whole_buffer)
+		if (whole_buffer) {
 		statusline(REMARK, _("Justified file"));
-	else
+	} else {
 		statusbar(_("Justified paragraph"));
+}
 
 	/* We're done justifying.  Restore the cutbuffer. */
 	cutbuffer = was_cutbuffer;
@@ -2041,6 +2178,7 @@ void construct_argument_list(char ***arguments, char *command, char *filename)
 		element = strtok(NULL, " ");
 	}
 
+	*arguments = nrealloc(*arguments, count * sizeof(char *));
 	(*arguments)[count - 2] = filename;
 	(*arguments)[count - 1] = NULL;
 }
@@ -2057,8 +2195,9 @@ bool replace_buffer(const char *filename, undo_type action, const char *operatio
 
 	descriptor = open_file(filename, FALSE, &stream);
 
-	if (descriptor < 0)
+	if (descriptor < 0) {
 		return FALSE;
+}
 
 #ifndef NANO_TINY
 	add_undo(COUPLE_BEGIN, operation);
@@ -2068,6 +2207,7 @@ bool replace_buffer(const char *filename, undo_type action, const char *operatio
 	if (action == CUT_TO_EOF) {
 		openfile->current = openfile->filetop;
 		openfile->current_x = 0;
+		openfile->mark = NULL;
 	}
 
 	cutbuffer = NULL;
@@ -2107,7 +2247,8 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 	long timestamp_nsec = 0;
 	static char **arguments = NULL;
 	pid_t thepid;
-	int program_status, errornumber;
+	int program_status;
+	int errornumber;
 	bool replaced = FALSE;
 
 	/* Stat the temporary file.  If that succeeds and its size is zero,
@@ -2115,11 +2256,12 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 	if (stat(tempfile_name, &fileinfo) == 0) {
 		if (fileinfo.st_size == 0) {
 #ifndef NANO_TINY
-			if (spelling && openfile->mark)
+			if (spelling && openfile->mark) {
 				statusline(AHEM, _("Selection is empty"));
-			else
+			} else {
 #endif
 				statusline(AHEM, _("Buffer is empty"));
+}
 			return;
 		}
 
@@ -2128,10 +2270,11 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 	}
 
 	/* The spell checker needs the screen, so exit from curses mode. */
-	if (spelling)
+	if (spelling) {
 		endwin();
-	else
+	} else {
 		statusbar(_("Invoking formatter..."));
+}
 
 	construct_argument_list(&arguments, theprogram, tempfile_name);
 
@@ -2141,7 +2284,7 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 
 		/* Terminate the child if the program is not found. */
 		exit(9);
-	} else if (thepid > 0) {
+	} if (thepid > 0) {
 		/* Block SIGWINCHes while waiting for the forked program to end,
 		 * so nano doesn't get pushed past the wait(). */
 		block_sigwinch(TRUE);
@@ -2157,31 +2300,45 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 		terminal_init();
 		doupdate();
 #ifndef NANO_TINY
-		if (the_window_resized)
+		if (the_window_resized) {
 			regenerate_screen();
+}
 #endif
-	} else
+	} else { {
 		full_refresh();
+}
+}
 
 	if (thepid < 0) {
 		statusline(ALERT, _("Could not fork: %s"), strerror(errornumber));
-		free(arguments[0]);
+		if (arguments[0] != tempfile_name) {
+			free(arguments[0]);
+}
 		return;
-	} else if (!WIFEXITED(program_status) || WEXITSTATUS(program_status) > 2) {
+	} if (!WIFEXITED(program_status) || WEXITSTATUS(program_status) > 2) {
 		statusline(ALERT, _("Error invoking '%s'"), arguments[0]);
-		free(arguments[0]);
+		if (arguments[0] != tempfile_name) {
+			free(arguments[0]);
+}
 		return;
-	} else if (WEXITSTATUS(program_status) != 0)
+	} if (WEXITSTATUS(program_status) != 0) { {
 		statusline(ALERT, _("Program '%s' complained"), arguments[0]);
-
-	free(arguments[0]);
+}
+}
 
 	/* When the temporary file wasn't touched, say so and leave. */
 	if (timestamp_sec > 0 && stat(tempfile_name, &fileinfo) == 0 &&
 		(long)fileinfo.st_mtim.tv_sec == timestamp_sec && (long)fileinfo.st_mtim.tv_nsec == timestamp_nsec) {
+		if (arguments[0] != tempfile_name) {
+			free(arguments[0]);
+}
 		statusline(REMARK, _("Nothing changed"));
 		return;
 	}
+
+	if (arguments[0] != tempfile_name) {
+		free(arguments[0]);
+}
 
 #ifndef NANO_TINY
 	/* Replace the marked text (or entire text) with the corrected text. */
@@ -2190,26 +2347,32 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 		bool upright = mark_is_before_cursor();
 
 		replaced = replace_buffer(tempfile_name, CUT, "spelling correction");
+		/* The marked line may have been freed while replacing the selection. */
+		openfile->mark = NULL;
 
 		/* Adjust the end point of the marked region for any change in
 		 * length of the region's last line. */
-		if (upright)
+		if (upright) {
 			was_x = openfile->current_x;
-		else
+		} else {
 			openfile->mark_x = openfile->current_x;
+}
 
 		/* Restore the mark. */
 		openfile->mark = line_from_number(was_mark_lineno);
-	} else
+	} else { {
 #endif
 		replaced = replace_buffer(tempfile_name, CUT_TO_EOF,
 								  /* TRANSLATORS: The next two go with Undid/Redid messages. */
 								  spelling ? N_("spelling correction") : N_("formatting"));
+}
+}
 
 	/* Go back to the old position. */
 	goto_line_posx(was_lineno, was_x);
-	if (was_at_eol || openfile->current_x > strlen(openfile->current->data))
+	if (was_at_eol || openfile->current_x > strlen(openfile->current->data)) {
 		openfile->current_x = strlen(openfile->current->data);
+}
 
 	if (replaced) {
 #ifndef NANO_TINY
@@ -2221,10 +2384,11 @@ void treat(char *tempfile_name, char *theprogram, bool spelling)
 	openfile->placewewant = was_pww;
 	adjust_viewport(STATIONARY);
 
-	if (spelling)
+	if (spelling) {
 		statusline(REMARK, _("Finished checking spelling"));
-	else
+	} else {
 		statusline(REMARK, _("Buffer has been processed"));
+}
 #endif
 }
 #endif /* ENABLE_SPELLER || ENABLE_FORMATTER */
@@ -2240,9 +2404,12 @@ bool fix_spello(const char *word)
 	bool proceed = FALSE;
 	int result;
 #ifndef NANO_TINY
-	bool right_side_up = (openfile->mark && mark_is_before_cursor());
-	linestruct *top, *bot;
-	size_t top_x, bot_x;
+	bool had_mark = (openfile->mark != NULL);
+	bool right_side_up = (openfile->mark && mark_is_before_cursor()) != 0;
+	linestruct *top = openfile->filetop;
+	linestruct *bot;
+	size_t top_x = 0;
+	size_t bot_x = 0;
 
 	/* If the mark is on, start at the beginning of the marked region. */
 	if (openfile->mark) {
@@ -2306,11 +2473,11 @@ bool fix_spello(const char *word)
 	}
 
 #ifndef NANO_TINY
-	if (openfile->mark) {
+	if (had_mark && openfile->mark) {
 		/* Restore the (compensated) end points of the marked region. */
 		if (right_side_up) {
 			openfile->current = openfile->mark;
-			openfile->current_x = openfile->mark_x;
+			openfile->current_x = bot_x;
 			openfile->mark = top;
 			openfile->mark_x = top_x;
 		} else {
@@ -2337,14 +2504,24 @@ bool fix_spello(const char *word)
 void spell_check(const char *tempfile_name)
 {
 #if defined(HAVE_FORK) && defined(HAVE_WAITPID)
-	char *misspellings, *pointer, *oneword;
+	char *misspellings;
+	char *pointer;
+	char *oneword;
 	long pipesize;
-	size_t buffersize, totalread;
+	size_t buffersize;
+	size_t totalread;
 	ssize_t bytesread;
 	int errornumber;
-	int spell_fd[2], sort_fd[2], uniq_fd[2], tempfile_fd = -1;
-	pid_t pid_spell, pid_sort, pid_uniq;
-	int spell_status, sort_status, uniq_status;
+	int spell_fd[2];
+	int sort_fd[2];
+	int uniq_fd[2];
+	int tempfile_fd = -1;
+	pid_t pid_spell;
+	pid_t pid_sort;
+	pid_t pid_uniq;
+	int spell_status;
+	int sort_status;
+	int uniq_status;
 	unsigned stash[sizeof(flags) / sizeof(flags[0])];
 
 	/* Create all three pipes up front. */
@@ -2358,16 +2535,19 @@ void spell_check(const char *tempfile_name)
 	/* Fork a process to run spell in. */
 	if ((pid_spell = fork()) == 0) {
 		/* Child: open the temporary file that holds the text to be checked. */
-		if ((tempfile_fd = open(tempfile_name, O_RDONLY)) < 0)
+		if ((tempfile_fd = open(tempfile_name, O_RDONLY)) < 0) {
 			exit(6);
+}
 
 		/* Connect standard input to the temporary file. */
-		if (dup2(tempfile_fd, STDIN_FILENO) < 0)
+		if (dup2(tempfile_fd, STDIN_FILENO) < 0) {
 			exit(7);
+}
 
 		/* Connect standard output to the write end of the first pipe. */
-		if (dup2(spell_fd[1], STDOUT_FILENO) < 0)
+		if (dup2(spell_fd[1], STDOUT_FILENO) < 0) {
 			exit(8);
+}
 
 		close(tempfile_fd);
 		close(spell_fd[0]);
@@ -2387,12 +2567,14 @@ void spell_check(const char *tempfile_name)
 	/* Fork a process to run sort in. */
 	if ((pid_sort = fork()) == 0) {
 		/* Connect standard input to the read end of the first pipe. */
-		if (dup2(spell_fd[0], STDIN_FILENO) < 0)
+		if (dup2(spell_fd[0], STDIN_FILENO) < 0) {
 			exit(7);
+}
 
 		/* Connect standard output to the write end of the second pipe. */
-		if (dup2(sort_fd[1], STDOUT_FILENO) < 0)
+		if (dup2(sort_fd[1], STDOUT_FILENO) < 0) {
 			exit(8);
+}
 
 		close(spell_fd[0]);
 		close(sort_fd[0]);
@@ -2409,11 +2591,13 @@ void spell_check(const char *tempfile_name)
 
 	/* Fork a process to run uniq in. */
 	if ((pid_uniq = fork()) == 0) {
-		if (dup2(sort_fd[0], STDIN_FILENO) < 0)
+		if (dup2(sort_fd[0], STDIN_FILENO) < 0) {
 			exit(7);
+}
 
-		if (dup2(uniq_fd[1], STDOUT_FILENO) < 0)
+		if (dup2(uniq_fd[1], STDOUT_FILENO) < 0) {
 			exit(8);
+}
 
 		close(sort_fd[0]);
 		close(uniq_fd[0]);
@@ -2472,8 +2656,9 @@ void spell_check(const char *tempfile_name)
 	doupdate();
 
 	/* When reading from the pipe went wrong, skip the spell fixes. */
-	if (bytesread < 0)
+	if (bytesread < 0) {
 		goto finale;
+}
 
 	/* Save the settings of the global flags. */
 	memcpy(stash, flags, sizeof(flags));
@@ -2490,20 +2675,21 @@ void spell_check(const char *tempfile_name)
 	while (*pointer) {
 		if ((*pointer == '\r') || (*pointer == '\n')) {
 			*pointer = '\0';
-			if (oneword != pointer) {
-				if (!fix_spello(oneword)) {
+			if ((oneword != pointer) && (!fix_spello(oneword))) 
+				{
 					oneword = pointer;
 					break;
 				}
-			}
+			
 			oneword = pointer + 1;
 		}
 		pointer++;
 	}
 
 	/* Special case: the last word doesn't end with '\r' or '\n'. */
-	if (oneword != pointer)
+	if (oneword != pointer) {
 		fix_spello(oneword);
+}
 
 	/* Restore the settings of the global flags. */
 	memcpy(flags, stash, sizeof(flags));
@@ -2517,16 +2703,17 @@ finale:
 	waitpid(pid_sort, &sort_status, 0);
 	waitpid(pid_uniq, &uniq_status, 0);
 
-	if (!WIFEXITED(uniq_status) || WEXITSTATUS(uniq_status))
+	if (!WIFEXITED(uniq_status) || WEXITSTATUS(uniq_status)) {
 		statusline(ALERT, _("Error invoking '%s'"), "uniq");
-	else if (!WIFEXITED(sort_status) || WEXITSTATUS(sort_status))
+	} else if (!WIFEXITED(sort_status) || WEXITSTATUS(sort_status)) {
 		statusline(ALERT, _("Error invoking '%s'"), "sort");
-	else if (!WIFEXITED(spell_status) || WEXITSTATUS(spell_status))
+	} else if (!WIFEXITED(spell_status) || WEXITSTATUS(spell_status)) {
 		statusline(ALERT, _("Error invoking '%s'"), "spell");
-	else if (bytesread < 0)
+	} else if (bytesread < 0) {
 		statusline(ALERT, _("Error reading pipe: %s"), strerror(errornumber));
-	else
+	} else {
 		statusline(REMARK, _("Finished checking spelling"));
+}
 #endif
 }
 
@@ -2540,32 +2727,37 @@ void do_spell(void)
 
 	ran_a_tool = TRUE;
 
-	if (in_restricted_mode())
+	if (in_restricted_mode()) {
 		return;
+}
 
 	temp_name = safe_tempfile(&stream);
 
 #ifndef NANO_TINY
-	if (temp_name && openfile->mark)
+	if (temp_name && openfile->mark) {
 		okay = write_region_to_file(temp_name, stream, SPECIAL);
-	else
+	} else
 #endif
-		if (temp_name)
+		if (temp_name) {
 		okay = write_file(temp_name, stream, SPECIAL, NONOTES);
+}
 
 	if (!okay) {
 		statusline(ALERT, _("Error writing temp file: %s"), strerror(errno));
-		unlink(temp_name);
+		if (temp_name) {
+			unlink(temp_name);
+}
 		free(temp_name);
 		return;
 	}
 
 	blank_bottombars();
 
-	if (alt_speller && *alt_speller)
+	if (alt_speller && *alt_speller) {
 		treat(temp_name, alt_speller, TRUE);
-	else
+	} else {
 		spell_check(temp_name);
+}
 
 	unlink(temp_name);
 	free(temp_name);
@@ -2593,12 +2785,17 @@ lintstruct *free_one_lint(lintstruct *thisone)
 void do_linter(void)
 {
 #if defined(HAVE_FORK) && defined(HAVE_WAITPID)
-	char *lintings, *pointer, *onelint;
-	size_t buffersize, totalread;
+	char *lintings;
+	char *pointer;
+	char *onelint;
+	size_t buffersize;
+	size_t totalread;
 	ssize_t bytesread;
 	long pipesize;
 	pid_t thepid;
-	int lint_fd[2], lint_status, errornumber;
+	int lint_fd[2];
+	int lint_status;
+	int errornumber;
 	;
 	bool helpless = ISSET(NO_HELP);
 	lintstruct *curlint = NULL;
@@ -2609,8 +2806,9 @@ void do_linter(void)
 
 	ran_a_tool = TRUE;
 
-	if (in_restricted_mode())
+	if (in_restricted_mode()) {
 		return;
+}
 
 	if (!openfile->syntax || !openfile->syntax->linter || !*openfile->syntax->linter) {
 		statusline(AHEM, _("No linter is defined for this type of file"));
@@ -2628,8 +2826,10 @@ void do_linter(void)
 		if (choice == CANCEL) {
 			statusbar(_("Cancelled"));
 			return;
-		} else if (choice == YES && (write_it_out(FALSE, FALSE) != 1))
+		} if (choice == YES && (write_it_out(FALSE, FALSE) != 1)) { {
 			return;
+}
+}
 	}
 
 	/* Create a pipe up front. */
@@ -2647,10 +2847,12 @@ void do_linter(void)
 		char **lintargs = NULL;
 
 		/* Redirect standard output and standard error into the pipe. */
-		if (dup2(lint_fd[1], STDOUT_FILENO) < 0)
+		if (dup2(lint_fd[1], STDOUT_FILENO) < 0) {
 			exit(7);
-		if (dup2(lint_fd[1], STDERR_FILENO) < 0)
+}
+		if (dup2(lint_fd[1], STDERR_FILENO) < 0) {
 			exit(8);
+}
 
 		close(lint_fd[0]);
 		close(lint_fd[1]);
@@ -2706,8 +2908,9 @@ void do_linter(void)
 	block_sigwinch(FALSE);
 
 	/* When reading from the pipe went wrong, skip the linting. */
-	if (bytesread < 0)
+	if (bytesread < 0) {
 		goto epilog;
+}
 
 	pointer = lintings;
 	onelint = lintings;
@@ -2717,15 +2920,17 @@ void do_linter(void)
 		if ((*pointer == '\r') || (*pointer == '\n')) {
 			*pointer = '\0';
 			if (onelint != pointer) {
-				char *filename, *linestring, *colstring;
+				char *filename;
+				char *linestring;
+				char *colstring;
 				char *complaint = copy_of(onelint);
 				char *spacer = strstr(complaint, " ");
 
 				/* The recognized format is "filename:line:column: message",
 				 * where ":column" may be absent or be ",column" instead. */
-				if ((filename = strtok(onelint, ":")) && spacer) {
-					if ((linestring = strtok(NULL, ":"))) {
-						if ((colstring = strtok(NULL, " "))) {
+				if (((filename = strtok(onelint, ":")) && spacer) && (linestring = strtok(NULL, ":")) && (colstring = strtok(NULL, " "))) 
+					
+						{
 							ssize_t linenumber = strtol(linestring, NULL, 10);
 							ssize_t colnumber = strtol(colstring, NULL, 10);
 
@@ -2738,8 +2943,9 @@ void do_linter(void)
 							if (colnumber <= 0) {
 								colnumber = 1;
 								strtok(linestring, ",");
-								if ((colstring = strtok(NULL, ",")))
+								if ((colstring = strtok(NULL, ","))) {
 									colnumber = strtol(colstring, NULL, 10);
+}
 							}
 
 							lastone = curlint;
@@ -2751,13 +2957,14 @@ void do_linter(void)
 							curlint->colno = colnumber;
 							curlint->msg = copy_of(spacer + 1);
 
-							if (lints == NULL)
+							if (lints == NULL) {
 								lints = curlint;
-							else
+							} else {
 								lastone->next = curlint;
+}
 						}
-					}
-				}
+					
+				
 				free(complaint);
 			}
 			onelint = pointer + 1;
@@ -2773,10 +2980,11 @@ epilog:
 
 	if (!WIFEXITED(lint_status) || WEXITSTATUS(lint_status) > 2) {
 		statusline(ALERT, _("Error invoking '%s'"), openfile->syntax->linter);
-		for (curlint = lints; curlint != NULL;)
+		for (curlint = lints; curlint != NULL;) {
 			curlint = free_one_lint(curlint);
+}
 		return;
-	} else if (bytesread < 0) {
+	} if (bytesread < 0) {
 		statusline(ALERT, _("Error reading pipe: %s"), strerror(errornumber));
 		return;
 	}
@@ -2826,7 +3034,7 @@ epilog:
 				if (choice == CANCEL) {
 					statusbar(_("Cancelled"));
 					break;
-				} else if (choice == YES) {
+				} if (choice == YES) {
 					open_buffer(curlint->filename, TRUE);
 					prepare_for_display();
 				} else {
@@ -2837,16 +3045,19 @@ epilog:
 					/* Discard the messages for an unwanted file. */
 					while (curlint) {
 						if (strcmp(curlint->filename, unwantedfile) == 0) {
-							if (curlint == lints)
+							if (curlint == lints) {
 								lints = curlint->next;
-							else
+							} else {
 								curlint->prev->next = curlint->next;
-							if (curlint->next)
+}
+							if (curlint->next) {
 								curlint->next->prev = curlint->prev;
+}
 							curlint = free_one_lint(curlint);
 						} else {
-							if (restlint == NULL)
+							if (restlint == NULL) {
 								restlint = curlint;
+}
 							curlint = curlint->next;
 						}
 					}
@@ -2856,10 +3067,10 @@ epilog:
 					if (restlint == NULL) {
 						statusline(REMARK, _("No messages for this file"));
 						break;
-					} else {
+					} 
 						curlint = restlint;
 						continue;
-					}
+					
 #ifdef ENABLE_MULTIBUFFER
 				}
 			}
@@ -2888,8 +3099,9 @@ epilog:
 		kbinput = get_kbinput(footwin, VISIBLE);
 
 #ifndef NANO_TINY
-		if (kbinput == THE_WINDOW_RESIZED)
+		if (kbinput == THE_WINDOW_RESIZED) {
 			continue;
+}
 #endif
 		function = func_from_key(kbinput);
 		lastone = curlint;
@@ -2897,13 +3109,13 @@ epilog:
 		if (function == do_cancel || function == do_enter) {
 			wipe_statusbar();
 			break;
-		} else if (function == do_help) {
+		} if (function == do_help) {
 			lastone = NULL;
 			do_help();
 		} else if (function == do_page_up || function == to_prev_block) {
-			if (curlint->prev)
+			if (curlint->prev) { {
 				curlint = curlint->prev;
-			else if (last_wait != time(NULL)) {
+			} } else if (last_wait != time(NULL)) {
 				statusbar(_("At first message"));
 				beep();
 				napms(600);
@@ -2911,23 +3123,26 @@ epilog:
 				statusline(NOTICE, "%s", curlint->msg);
 			}
 		} else if (function == do_page_down || function == to_next_block) {
-			if (curlint->next)
+			if (curlint->next) { {
 				curlint = curlint->next;
-			else if (last_wait != time(NULL)) {
+			} } else if (last_wait != time(NULL)) {
 				statusbar(_("At last message"));
 				beep();
 				napms(600);
 				last_wait = time(NULL);
 				statusline(NOTICE, "%s", curlint->msg);
 			}
-		} else
+		} else { {
 			beep();
+}
+}
 	}
 
 	free(fullname);
 
-	for (curlint = lints; curlint != NULL;)
+	for (curlint = lints; curlint != NULL;) {
 		curlint = free_one_lint(curlint);
+}
 
 	if (helpless) {
 		SET(NO_HELP);
@@ -2952,8 +3167,9 @@ void do_formatter(void)
 
 	ran_a_tool = TRUE;
 
-	if (in_restricted_mode())
+	if (in_restricted_mode()) {
 		return;
+}
 
 	if (!openfile->syntax || !openfile->syntax->formatter || !*openfile->syntax->formatter) {
 		statusline(AHEM, _("No formatter is defined for this type of file"));
@@ -2966,13 +3182,23 @@ void do_formatter(void)
 
 	temp_name = safe_tempfile(&stream);
 
-	if (temp_name)
-		okay = write_file(temp_name, stream, SPECIAL, NONOTES);
+	if (temp_name == NULL) {
+		char *error_message = copy_of(strerror(errno));
+		statusline(ALERT, _("Error writing temp file: %s"), error_message);
+		free(error_message);
+		return;
+	}
 
-	if (!okay)
-		statusline(ALERT, _("Error writing temp file: %s"), strerror(errno));
-	else
+	okay = write_file(temp_name, stream, SPECIAL, NONOTES);
+
+	if (!okay) {
+		char *error_message = copy_of(strerror(errno));
+		statusline(ALERT, _("Error writing temp file: %s"), error_message);
+		free(error_message);
+	} else { {
 		treat(temp_name, openfile->syntax->formatter, FALSE);
+}
+}
 
 	unlink(temp_name);
 	free(temp_name);
@@ -2986,8 +3212,10 @@ void count_lines_words_and_characters(void)
 {
 	linestruct *was_current = openfile->current;
 	size_t was_x = openfile->current_x;
-	linestruct *topline, *botline;
-	size_t top_x, bot_x;
+	linestruct *topline;
+	linestruct *botline;
+	size_t top_x;
+	size_t bot_x;
 	ssize_t lines = 0;
 	size_t words = 0;
 	size_t chars = 0;
@@ -2997,8 +3225,9 @@ void count_lines_words_and_characters(void)
 	if (openfile->mark) {
 		get_region(&topline, &top_x, &botline, &bot_x);
 
-		if (topline != botline)
+		if (topline != botline) {
 			chars = number_of_characters_in(topline->next, botline) + 1;
+}
 
 		chars += mbstrlen(topline->data + top_x) - mbstrlen(botline->data + bot_x);
 	} else {
@@ -3022,8 +3251,9 @@ void count_lines_words_and_characters(void)
 	 * incrementing the word count for each successful step. */
 	while (openfile->current->lineno < botline->lineno ||
 		   (openfile->current == botline && openfile->current_x < bot_x)) {
-		if (do_next_word(FALSE))
+		if (do_next_word(FALSE)) {
 			words++;
+}
 	}
 
 	/* Restore where we were. */
@@ -3060,22 +3290,27 @@ void do_verbatim_input(void)
 	/* When something valid was obtained, unsuppress cursor-position display,
 	 * insert the bytes into the edit buffer, and blank the status bar. */
 	if (count > 0) {
-		if (ISSET(CONSTANT_SHOW) || ISSET(MINIBAR))
+		if (ISSET(CONSTANT_SHOW) || ISSET(MINIBAR)) {
 			lastmessage = VACUUM;
+}
 
-		if (count < 999)
+		if (count < 999) {
 			inject(bytes, count);
+}
 
 #ifndef NANO_TINY
 		/* Ensure that the feedback will be overwritten, or clear it. */
-		if (ISSET(ZERO) && currmenu == MMAIN)
+		if (ISSET(ZERO) && currmenu == MMAIN) {
 			wredrawln(midwin, editwinrows - 1, 1);
-		else
+		} else {
 #endif
 			wipe_statusbar();
-	} else
+}
+	} else { {
 		/* TRANSLATORS: An invalid verbatim Unicode code was typed. */
 		statusline(AHEM, _("Invalid code"));
+}
+}
 
 	free(bytes);
 }
@@ -3089,13 +3324,15 @@ char *copy_completion(char *text)
 	char *word;
 
 	/* Find the end of the candidate word to get its length. */
-	while (is_word_char(&text[length], FALSE))
+	while (is_word_char(&text[length], FALSE)) {
 		length = step_right(text, length);
+}
 
 	/* Now copy this candidate to a new string. */
 	word = nmalloc(length + 1);
-	while (index < length)
+	while (index < length) {
 		word[index++] = *(text++);
+}
 	word[index] = '\0';
 
 	return word;
@@ -3154,8 +3391,9 @@ void complete_a_word(void)
 	while (start_of_shard > 0) {
 		size_t oneleft = step_left(openfile->current->data, start_of_shard);
 
-		if (!is_word_char(&openfile->current->data[oneleft], FALSE))
+		if (!is_word_char(&openfile->current->data[oneleft], FALSE)) {
 			break;
+}
 		start_of_shard = oneleft;
 	}
 
@@ -3170,8 +3408,9 @@ void complete_a_word(void)
 	shard = nmalloc(openfile->current_x - start_of_shard + 1);
 
 	/* Copy the fragment that has to be searched for. */
-	while (start_of_shard < openfile->current_x)
+	while (start_of_shard < openfile->current_x) {
 		shard[shard_length++] = openfile->current->data[start_of_shard++];
+}
 	shard[shard_length] = '\0';
 
 	/* Run through all of the lines in the buffer, looking for shard. */
@@ -3180,41 +3419,50 @@ void complete_a_word(void)
 		/* The point where we can stop searching for shard. */
 		completionstruct *some_word;
 		char *completion;
-		size_t i, j;
+		size_t i;
+		size_t j;
 
 		/* Traverse the whole line, looking for shard. */
 		for (i = pletion_x; (ssize_t)i < threshold; i++) {
 			/* If the first byte doesn't match, run on. */
-			if (pletion_line->data[i] != shard[0])
+			if (pletion_line->data[i] != shard[0]) {
 				continue;
+}
 
 			/* Compare the rest of the bytes in shard. */
-			for (j = 1; j < shard_length; j++)
-				if (pletion_line->data[i + j] != shard[j])
+			for (j = 1; j < shard_length; j++) {
+				if (pletion_line->data[i + j] != shard[j]) {
 					break;
+}
+}
 
 			/* If not all of the bytes matched, continue searching. */
-			if (j < shard_length)
+			if (j < shard_length) {
 				continue;
+}
 
 			/* If the found match is not /longer/ than shard, skip it. */
-			if (!is_word_char(&pletion_line->data[i + j], FALSE))
+			if (!is_word_char(&pletion_line->data[i + j], FALSE)) {
 				continue;
+}
 
 			/* If the match is not a separate word, skip it. */
-			if (i > 0 && is_word_char(&pletion_line->data[step_left(pletion_line->data, i)], FALSE))
+			if (i > 0 && is_word_char(&pletion_line->data[step_left(pletion_line->data, i)], FALSE)) {
 				continue;
+}
 
 			/* If this match is the shard itself, ignore it. */
-			if (pletion_line == openfile->current && i == openfile->current_x - shard_length)
+			if (pletion_line == openfile->current && i == openfile->current_x - shard_length) {
 				continue;
+}
 
 			completion = copy_completion(pletion_line->data + i);
 
 			/* Look among earlier attempted completions for a duplicate. */
 			some_word = list_of_completions;
-			while (some_word && strcmp(some_word->word, completion) != 0)
+			while (some_word && strcmp(some_word->word, completion) != 0) {
 				some_word = some_word->next;
+}
 
 			/* If we've already tried this word, skip it. */
 			if (some_word) {
@@ -3254,7 +3502,8 @@ void complete_a_word(void)
 
 #ifdef ENABLE_MULTIBUFFER
 		/* When at end of buffer and there is another, search that one. */
-		if (pletion_line == NULL && scouring->next != openfile) {
+		if (pletion_line == NULL && scouring != NULL && scouring->next != NULL &&
+				scouring->next != openfile) {
 			scouring = scouring->next;
 			pletion_line = scouring->filetop;
 		}
@@ -3265,9 +3514,11 @@ void complete_a_word(void)
 	if (list_of_completions) {
 		edit_refresh();
 		statusline(AHEM, _("No further matches"));
-	} else
+	} else { {
 		/* TRANSLATORS: Shown when there are zero possible completions. */
 		statusline(AHEM, _("No matches"));
+}
+}
 
 	free(shard);
 }

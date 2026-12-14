@@ -53,6 +53,7 @@ dkms.conf
 
 # debug information files
 *.dwo
+build/
 llvm-22*
 CMakeUserPresets.json
 compile_commands.json
@@ -60,3 +61,4 @@ compile_commands.json
 FIXES
 .clang-format
 .clang-tidy
+.clangd
