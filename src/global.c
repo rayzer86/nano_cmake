@@ -506,6 +506,9 @@ void add_to_sclist(int menus, const char *scstring, const int keycode, void (*fu
 #ifndef NANO_TINY
 	sc->toggle = 0;
 #endif
+#ifdef ENABLE_NANORC
+	sc->expansion = NULL;
+#endif
 	sc->next = NULL;
 
 	tailsc = sc;

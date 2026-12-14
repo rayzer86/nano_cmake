@@ -192,10 +192,64 @@ static const rcoption rcopts[] = {
 #endif
 };
 
+#ifdef ENABLE_MULTIBUFFER
+const rcoption *get_rc_options(size_t *count)
+{
+	*count = sizeof(rcopts) / sizeof(rcopts[0]);
+	return rcopts;
+}
+#endif
+
 static size_t lineno = 0;
 /* The line number of the last encountered error. */
 static char *nanorc = NULL;
 /* The path to the rcfile we're parsing. */
+#ifdef ENABLE_MULTIBUFFER
+typedef struct rcdebugstruct {
+	char *source;
+	size_t line;
+	char *directive;
+	struct rcdebugstruct *next;
+} rcdebugstruct;
+
+static rcdebugstruct *rcdebug_head = NULL;
+static rcdebugstruct *rcdebug_tail = NULL;
+
+static void remember_rcfile_directive(const char *directive)
+{
+	for (rcdebugstruct *item = rcdebug_head; item != NULL; item = item->next) {
+		if (item->line == lineno && strcmp(item->source, nanorc) == 0) {
+			return;
+		}
+	}
+
+	rcdebugstruct *item = nmalloc(sizeof(rcdebugstruct));
+	item->source = copy_of(nanorc);
+	item->line = lineno;
+	item->directive = copy_of(directive);
+	item->next = NULL;
+
+	if (rcdebug_tail == NULL) {
+		rcdebug_head = item;
+	} else {
+		rcdebug_tail->next = item;
+	}
+	rcdebug_tail = item;
+}
+
+void append_rcfile_directives_to_buffer(void)
+{
+	if (rcdebug_head == NULL) {
+		append_global_line("  (No rcfile directives were loaded.)");
+		return;
+	}
+
+	for (rcdebugstruct *item = rcdebug_head; item != NULL; item = item->next) {
+		append_global_line("%s:%zu: %s", item->source, item->line, item->directive);
+	}
+}
+#endif
+
 static bool seen_bind_command = FALSE;
 /* Whether a `bind` command was encountered. */
 #ifdef ENABLE_COLOR
@@ -291,6 +345,7 @@ keystruct *strtosc(const char *input)
 {
 	keystruct *s = nmalloc(sizeof(keystruct));
 
+	s->expansion = NULL;
 #ifndef NANO_TINY
 	s->toggle = 0;
 #endif
@@ -1605,6 +1660,12 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 		while (isblank((unsigned char)*ptr)) {
 			ptr++;
 }
+
+#ifdef ENABLE_MULTIBUFFER
+		if (*ptr != '\0' && *ptr != '#' && nanorc != NULL) {
+			remember_rcfile_directive(ptr);
+		}
+#endif
 
 		/* If the line is empty or a comment, skip to next line. */
 		if (*ptr == '\0' || *ptr == '#') {

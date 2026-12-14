@@ -2439,6 +2439,7 @@ int main(int argc, char **argv)
 		die(_("Bad quoting regex \"%s\": %s\n"), quotestr, message);
 	} else { {
 		free(quotestr);
+		quotestr = NULL;
 }
 }
 #endif

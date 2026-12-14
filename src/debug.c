@@ -9,25 +9,18 @@
 #include <string.h>
 
 #ifdef ENABLE_MULTIBUFFER
-static void append_global_line(const char *format, ...)
+void append_global_line(const char *format, ...)
 {
 	va_list args;
-	int length;
 	char *text;
 	linestruct *line;
 
 	va_start(args, format);
-	length = vsnprintf(NULL, 0, format, args);
-	va_end(args);
-
-	if (length < 0) {
+	if (vasprintf(&text, format, args) < 0) {
+		va_end(args);
 		statusline(ALERT, _("Could not format global-variable value"));
 		return;
 	}
-
-	text = nmalloc((size_t)length + 1);
-	va_start(args, format);
-	vsnprintf(text, (size_t)length + 1, format, args);
 	va_end(args);
 
 	if (openfile->filebot == openfile->filetop && openfile->filetop->data[0] == '\0') {
@@ -59,9 +52,14 @@ static void append_global_string(const char *name, const char *value)
 	length = strlen(value);
 	for (size_t i = 0; i < length; i++) {
 		unsigned char character = (unsigned char)value[i];
-		capacity += (character == '\\' || character == '"' || character == '\n' ||
-					 character == '\r' || character == '\t') ? 2 :
-					(character < 0x20 || character == 0x7F) ? 4 : 1;
+		if (character == '\\' || character == '"' || character == '\n' ||
+				character == '\r' || character == '\t') {
+			capacity += 2;
+		} else if (character < 0x20 || character == 0x7F) {
+			capacity += 4;
+		} else {
+			capacity++;
+		}
 	}
 
 	escaped = nmalloc(capacity);
@@ -72,10 +70,21 @@ static void append_global_string(const char *name, const char *value)
 			escaped[position++] = '\\';
 			escaped[position++] = (char)character;
 		} else if (character == '\n' || character == '\r' || character == '\t') {
+			char escaped_character = 't';
+
+			if (character == '\n') {
+				escaped_character = 'n';
+			} else if (character == '\r') {
+				escaped_character = 'r';
+			}
 			escaped[position++] = '\\';
-			escaped[position++] = (character == '\n') ? 'n' : (character == '\r') ? 'r' : 't';
+			escaped[position++] = escaped_character;
 		} else if (character < 0x20 || character == 0x7F) {
-			position += (size_t)snprintf(escaped + position, capacity - position, "\\x%02X", character);
+			static const char digits[] = "0123456789ABCDEF";
+			escaped[position++] = '\\';
+			escaped[position++] = 'x';
+			escaped[position++] = digits[character >> 4];
+			escaped[position++] = digits[character & 0x0F];
 		} else {
 			escaped[position++] = (char)character;
 		}
@@ -85,6 +94,145 @@ static void append_global_string(const char *name, const char *value)
 	append_global_line("%s = \"%s\"", name, escaped);
 	free(escaped);
 }
+
+static const char *function_name(void (*function)(void))
+{
+	for (funcstruct *item = allfuncs; item != NULL; item = item->next) {
+		if (item->func == function) {
+			return item->tag;
+		}
+	}
+
+	return "(unassigned)";
+}
+
+static void append_shortcuts(void)
+{
+	static const struct {
+		int menu;
+		const char *name;
+	} menus[] = {
+		{MMAIN, "Main"}, {MWHEREIS, "Where Is"}, {MREPLACE, "Replace"},
+		{MREPLACEWITH, "Replace With"}, {MGOTOLINE, "Go To Line"},
+		{MWRITEFILE, "Write File"}, {MINSERTFILE, "Insert File"},
+		{MEXECUTE, "Execute"}, {MHELP, "Help"}, {MSPELL, "Spell"},
+		{MBROWSER, "Browser"}, {MWHEREISFILE, "Where Is File"},
+		{MGOTODIR, "Go To Directory"}, {MYESNO, "Yes/No"},
+		{MLINTER, "Linter"}, {MFINDINHELP, "Find in Help"},
+	};
+
+	append_global_line("");
+	append_global_line("Keyboard shortcuts (key -> action; menus where available):");
+
+	for (keystruct *shortcut = sclist; shortcut != NULL; shortcut = shortcut->next) {
+		append_global_line("%s -> %s", shortcut->keystr ? shortcut->keystr : "(no key)",
+						   function_name(shortcut->func));
+		for (size_t i = 0; i < sizeof(menus) / sizeof(menus[0]); i++) {
+			if (shortcut->menus & menus[i].menu) {
+				append_global_line("  Menu: %s", menus[i].name);
+			}
+		}
+#ifdef ENABLE_NANORC
+		if (shortcut->expansion != NULL) {
+			append_global_line("  Expands to: %s", shortcut->expansion);
+		}
+#endif
+	}
+}
+
+#ifdef ENABLE_NANORC
+static void append_rcfile_options(void)
+{
+	size_t count;
+	const rcoption *options = get_rc_options(&count);
+
+	append_global_line("");
+	append_global_line("Effective .nanorc options:");
+
+	for (size_t i = 0; i < count; i++) {
+		const rcoption *option = &options[i];
+		long flag = option->flag;
+
+		if (flag > 0 && flag < _FENCE_) {
+			append_global_line("%s = %s", option->name, ISSET(flag) ? "set" : "unset");
+			continue;
+		}
+
+#ifdef ENABLE_COLOR
+		if (flag >= _FENCE_) {
+			int element = (int)(flag - _FENCE_);
+			colortype *color = color_combo[element];
+
+			if (color == NULL) {
+				append_global_line("%s = (not configured)", option->name);
+			} else {
+				append_global_line("%s = foreground %d, background %d, attributes %d",
+								   option->name, color->fg, color->bg, color->attributes);
+			}
+			continue;
+		}
+#endif
+
+		if (strcmp(option->name, "backupdir") == 0) {
+			append_global_string(option->name, backup_dir);
+		}
+#ifdef ENABLE_JUSTIFY
+		else if (strcmp(option->name, "brackets") == 0) {
+			append_global_string(option->name, brackets);
+		}
+		else if (strcmp(option->name, "punct") == 0) {
+			append_global_string(option->name, punct);
+		}
+		else if (strcmp(option->name, "quotestr") == 0) {
+			append_global_line("%s = (compiled regex; source is shown in parsed directives)",
+							   option->name);
+		}
+#endif
+#ifdef ENABLED_WRAPORJUSTIFY
+		else if (strcmp(option->name, "fill") == 0) {
+			append_global_line("%s = %zd", option->name, fill);
+		}
+#endif
+#ifndef NANO_TINY
+		else if (strcmp(option->name, "guidestripe") == 0) {
+			append_global_line("%s = %zd", option->name, stripe_column);
+		}
+		else if (strcmp(option->name, "matchbrackets") == 0) {
+			append_global_string(option->name, matchbrackets);
+		}
+		else if (strcmp(option->name, "tabsize") == 0) {
+			append_global_line("%s = %zd", option->name, tabsize);
+		}
+		else if (strcmp(option->name, "whitespace") == 0) {
+			append_global_string(option->name, whitespace);
+		}
+		else if (strcmp(option->name, "wordchars") == 0) {
+			append_global_string(option->name, word_chars);
+		}
+#endif
+#ifdef ENABLE_OPERATINGDIR
+		else if (strcmp(option->name, "operatingdir") == 0) {
+			append_global_string(option->name, operating_dir);
+		}
+#endif
+#ifdef ENABLE_SPELLER
+		else if (strcmp(option->name, "speller") == 0) {
+			append_global_string(option->name, alt_speller);
+		}
+#endif
+		else {
+			append_global_line("%s = (value not exposed)", option->name);
+		}
+	}
+}
+
+static void append_rcfile_directives(void)
+{
+	append_global_line("");
+	append_global_line("Parsed .nanorc directives (file:line: directive):");
+	append_rcfile_directives_to_buffer();
+}
+#endif
 
 #define GLOBAL_BOOL(variable) \
 	append_global_line(#variable " = %s", (variable) ? "true" : "false")
@@ -196,9 +344,7 @@ void show_global_variables(void)
 	GLOBAL_POINTER(cutbottom);
 	GLOBAL_BOOL(keep_cutbuffer);
 	GLOBAL_POINTER(openfile);
-#ifdef ENABLE_MULTIBUFFER
 	GLOBAL_POINTER(startfile);
-#endif
 
 #ifndef NANO_TINY
 	GLOBAL_STRING(matchbrackets);
@@ -209,7 +355,7 @@ void show_global_variables(void)
 #ifdef ENABLE_JUSTIFY
 	GLOBAL_STRING(punct);
 	GLOBAL_STRING(brackets);
-	GLOBAL_STRING(quotestr);
+	append_global_line("quotestr = (compiled regex; source string freed after compilation)");
 	append_global_line("quotereg = %p", (void *)&quotereg);
 #endif
 	GLOBAL_STRING(word_chars);
@@ -280,6 +426,12 @@ void show_global_variables(void)
 	GLOBAL_SIZE(light_to_col);
 	GLOBAL_STRING(exit_tag);
 	GLOBAL_STRING(close_tag);
+
+	append_shortcuts();
+#ifdef ENABLE_NANORC
+	append_rcfile_directives();
+	append_rcfile_options();
+#endif
 
 	openfile->current = openfile->filetop;
 	openfile->edittop = openfile->filetop;

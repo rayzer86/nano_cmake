@@ -304,6 +304,11 @@ void switch_to_prev_buffer(void);
 void switch_to_next_buffer(void);
 void close_buffer(void);
 void show_global_variables(void);
+void append_global_line(const char *format, ...);
+#ifdef ENABLE_NANORC
+const rcoption *get_rc_options(size_t *count);
+void append_rcfile_directives_to_buffer(void);
+#endif
 #endif
 void read_file(FILE *stream, int fd, const char *filename, bool undoable);
 int open_file(const char *filename, bool new_one, FILE **stream);
