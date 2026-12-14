@@ -345,6 +345,11 @@ keystruct *strtosc(const char *input)
 {
 	keystruct *s = nmalloc(sizeof(keystruct));
 
+	s->keystr = NULL;
+	s->keycode = 0;
+	s->menus = 0;
+	s->func = NULL;
+	s->next = NULL;
 	s->expansion = NULL;
 #ifndef NANO_TINY
 	s->toggle = 0;
@@ -885,6 +890,20 @@ void parse_binding(char *ptr, bool dobind)
 	if (*ptr == '\0') {
 		jot_error(N_("Missing key name"));
 		return;
+	}
+
+	if (!dobind) {
+		size_t length = strlen(ptr);
+
+		while (length > 0 && isblank((unsigned char)ptr[length - 1])) {
+			length--;
+		}
+
+		if (length == 3 && memcmp(ptr, "all", 3) == 0) {
+			unbind_all_shortcuts();
+			seen_bind_command = TRUE;
+			return;
+		}
 	}
 
 	keyptr = ptr;

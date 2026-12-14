@@ -7,25 +7,36 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
-static lua_State *L = NULL;
+static lua_State *lua_state = NULL;
 
-/* Enkel lista för tangentbindningar i Lua */
 typedef struct lua_keybind {
     char *keystr;
     int func_ref;
+    /* This shortcut record outlives the Lua binding and must be detached on cleanup. */
+    keystruct *shortcut;
     struct lua_keybind *next;
 } lua_keybind;
 
-static lua_keybind *lua_bindings = NULL;
+typedef struct lua_hook {
+    char *event;
+    int func_ref;
+    struct lua_hook *next;
+} lua_hook;
 
+static lua_keybind *lua_bindings = NULL;
+static lua_hook *lua_hooks = NULL;
+
+/* Editor buffer and cursor APIs. */
 /* nano.filename() -> string */
 static int l_get_filename(lua_State *L) {
     if (openfile && openfile->filename && openfile->filename[0] != '\0') {
         lua_pushstring(L, openfile->filename);
     } else {
         lua_pushstring(L, "New Buffer");
-}
+    }
     return 1;
 }
 
@@ -60,15 +71,16 @@ static int l_get_line(lua_State *L) {
         lua_pushstring(L, openfile->current->data);
     } else {
         lua_pushstring(L, "");
-}
+    }
     return 1;
 }
 
 /* nano.set_line(str) -> ersätter texten på nuvarande rad (med Undo-stöd!) */
 static int l_set_line(lua_State *L) {
     const char *new_text = luaL_checkstring(L, 1);
-    if (!openfile || !openfile->current) { return 0;
-}
+    if (!openfile || !openfile->current) {
+        return 0;
+    }
 
     add_undo(REPLACE, NULL);
 
@@ -79,8 +91,9 @@ static int l_set_line(lua_State *L) {
     openfile->current->data = copy_of(new_text);
 
     openfile->totsize = openfile->totsize - old_len + new_len;
-    if (openfile->current_x > new_len) { openfile->current_x = new_len;
-}
+    if (openfile->current_x > new_len) {
+        openfile->current_x = new_len;
+    }
     openfile->placewewant = xplustabs();
 
     update_undo(REPLACE);
@@ -92,27 +105,34 @@ static int l_set_line(lua_State *L) {
 /* nano.insert(str) -> infogar text vid nuvarande markörposition */
 static int l_insert_text(lua_State *L) {
     const char *ins = luaL_checkstring(L, 1);
-    if (!openfile || !openfile->current || !ins) { return 0;
-}
+    if (!openfile || !openfile->current || !ins) {
+        return 0;
+    }
 
     size_t ins_len = strlen(ins);
-    if (ins_len == 0) { return 0;
-}
+    if (ins_len == 0) {
+        return 0;
+    }
 
     add_undo(REPLACE, NULL);
 
     char *old = openfile->current->data;
     size_t old_len = strlen(old);
     size_t pos = openfile->current_x;
-    if (pos > old_len) { pos = old_len; }
+    if (pos > old_len) {
+        pos = old_len;
+    }
 
     char *combined = nmalloc(old_len + ins_len + 1);
-    for (size_t i = 0; i < pos; i++)
+    for (size_t i = 0; i < pos; i++) {
         combined[i] = old[i];
-    for (size_t i = 0; i < ins_len; i++)
+    }
+    for (size_t i = 0; i < ins_len; i++) {
         combined[pos + i] = ins[i];
-    for (size_t i = pos; i <= old_len; i++)
+    }
+    for (size_t i = pos; i <= old_len; i++) {
         combined[i + ins_len] = old[i];
+    }
 
     free(old);
     openfile->current->data = combined;
@@ -126,6 +146,7 @@ static int l_insert_text(lua_State *L) {
     return 0;
 }
 
+/* Key binding API. */
 /* nano.bind("M-L", function() ... end) */
 static int l_bind_key(lua_State *L) {
     const char *key = luaL_checkstring(L, 1);
@@ -141,20 +162,22 @@ static int l_bind_key(lua_State *L) {
     kb->next = lua_bindings;
     lua_bindings = kb;
     add_to_sclist(MMAIN, kb->keystr, 0, do_nothing);
+    kb->shortcut = tailsc;
     return 0;
 }
 
 /* Kallas från C när en tangent trycks i huvudloopen */
 bool lua_try_execute_key(const char *keystr) {
-    if (!L || !keystr) { return false;
-}
+    if (!lua_state || !keystr) {
+        return false;
+    }
 
     for (lua_keybind *kb = lua_bindings; kb != NULL; kb = kb->next) {
         if (strcasecmp(kb->keystr, keystr) == 0) {
-            lua_rawgeti(L, LUA_REGISTRYINDEX, kb->func_ref);
-            if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
-                statusline(ALERT, "Lua error: %s", lua_tostring(L, -1));
-                lua_pop(L, 1);
+            lua_rawgeti(lua_state, LUA_REGISTRYINDEX, kb->func_ref);
+            if (lua_pcall(lua_state, 0, 0, 0) != LUA_OK) {
+                statusline(ALERT, "Lua error: %s", lua_tostring(lua_state, -1));
+                lua_pop(lua_state, 1);
             }
             return true;
         }
@@ -164,8 +187,9 @@ bool lua_try_execute_key(const char *keystr) {
 
 static int l_get_lines(lua_State *L) {
     lua_newtable(L);
-    if (!openfile || !openfile->filetop) { return 1;
-}
+    if (!openfile || !openfile->filetop) {
+        return 1;
+    }
 
     int index = 1;
     for (linestruct *line = openfile->filetop; line != NULL; line = line->next) {
@@ -185,10 +209,12 @@ static int l_get_text(lua_State *L) {
     luaL_buffinit(L, &b);
 
     for (linestruct *line = openfile->filetop; line != NULL; line = line->next) {
-        if (line->data) { luaL_addstring(&b, line->data);
-}
-        if (line->next != NULL) { luaL_addchar(&b, '\n');
-}
+        if (line->data) {
+            luaL_addstring(&b, line->data);
+        }
+        if (line->next != NULL) {
+            luaL_addchar(&b, '\n');
+        }
     }
 
     luaL_pushresult(&b);
@@ -196,16 +222,19 @@ static int l_get_text(lua_State *L) {
 }
 /* nano.goto_line(lineno [, col]) -> hoppar till angiven rad och kolumn */
 static int l_goto_line(lua_State *L) {
-    if (!openfile) { return 0;
-}
+    if (!openfile) {
+        return 0;
+    }
 
     ssize_t target_line = (ssize_t)luaL_checkinteger(L, 1);
     ssize_t target_col = (ssize_t)luaL_optinteger(L, 2, 1);
 
-    if (target_line < 1) { target_line = 1;
-}
-    if (target_col < 1) { target_col = 1;
-}
+    if (target_line < 1) {
+        target_line = 1;
+    }
+    if (target_col < 1) {
+        target_col = 1;
+    }
 
     goto_line_and_column(target_line, target_col, TRUE);
     refresh_needed = TRUE;
@@ -215,8 +244,9 @@ static int l_goto_line(lua_State *L) {
 /* nano.set_lines(table) -> ersätter hela filens rader med en Lua-tabell */
 static int l_set_lines(lua_State *L) {
     luaL_checktype(L, 1, LUA_TTABLE);
-    if (!openfile) { return 0;
-}
+    if (!openfile) {
+        return 0;
+    }
 
     size_t count = lua_rawlen(L, 1);
     linestruct *new_top = NULL;
@@ -238,7 +268,7 @@ static int l_set_lines(lua_State *L) {
                 prev->next = node;
             } else {
                 new_top = node;
-}
+            }
 
             prev = node;
             new_totsize += strlen(str) + 1;
@@ -278,6 +308,7 @@ static int l_set_lines(lua_State *L) {
     return 0;
 }
 
+/* Color configuration API. */
 static bool parse_lua_color(const char *str, uint32_t *out_rgb, bool *out_default, bool *out_bold) {
     *out_default = false;
     *out_bold = false;
@@ -298,14 +329,15 @@ static bool parse_lua_color(const char *str, uint32_t *out_rgb, bool *out_defaul
     }
     bool vivid = false;
     short idx = color_to_short(str, &vivid, out_bold);
-    if (idx == BAD_COLOR) { return false;
-}
+    if (idx == BAD_COLOR) {
+        return false;
+    }
     if (idx < 0) {
         *out_default = true;
         return true;
     }
     /* Standard 0..255 index hanteras av compat_curses */
-    
+
     *out_rgb = (uint32_t)idx;
     return true;
 }
@@ -343,7 +375,7 @@ static int l_set_color(lua_State *L) {
         element = FUNCTION_TAG;
     } else {
         return luaL_error(L, "Okänt UI-element: %s", elem_name);
-}
+    }
 
     uint32_t fg_rgb = 0;
     uint32_t bg_rgb = 0;
@@ -351,10 +383,10 @@ static int l_set_color(lua_State *L) {
 
     if (!parse_lua_color(fg_str, &fg_rgb, &fg_def, &fg_bold)) {
         return luaL_error(L, "Ogiltig förgrundsfärg: %s", fg_str);
-}
+    }
     if (!parse_lua_color(bg_str, &bg_rgb, &bg_def, &bg_bold)) {
         return luaL_error(L, "Ogiltig bakgrundsfärg: %s", bg_str);
-}
+    }
 
     short pair_id = (short)(200 + element);
     if (fg_str[0] == '#' || bg_str[0] == '#') {
@@ -368,7 +400,7 @@ static int l_set_color(lua_State *L) {
             compat_set_rgb_pair(pair_id, fg_rgb, fg_def, bg_rgb, bg_def);
         } else {
             compat_set_rgb_pair(pair_id, fg_rgb, fg_def, bg_rgb, bg_def);
-}
+        }
     } else {
         init_pair(pair_id, fg_def ? -1 : (short)fg_rgb, bg_def ? -1 : (short)bg_rgb);
     }
@@ -377,18 +409,18 @@ static int l_set_color(lua_State *L) {
 
     if (we_are_running) {
         refresh_needed = TRUE;
-        if (topwin) { titlebar(NULL);
-}
-        if (footwin) { bottombars(currmenu);
-}
+        if (topwin) {
+            titlebar(NULL);
+        }
+        if (footwin) {
+            bottombars(currmenu);
+        }
     }
 #endif
     return 0;
 }
 
-#include <sys/wait.h>
-#include <unistd.h>
-
+/* Shell command API. */
 /* nano.exec(cmd [, stdin_str]) -> output_str, exit_code */
 static int l_exec(lua_State *L) {
     const char *cmd = luaL_checkstring(L, 1);
@@ -397,8 +429,9 @@ static int l_exec(lua_State *L) {
 
     int in_pipe[2];
     int out_pipe[2];
-    if (pipe(in_pipe) < 0 || pipe(out_pipe) < 0) { return luaL_error(L, "Kunde inte skapa pipe");
-}
+    if (pipe(in_pipe) < 0 || pipe(out_pipe) < 0) {
+        return luaL_error(L, "Kunde inte skapa pipe");
+    }
 
     pid_t pid = fork();
     if (pid < 0) {
@@ -432,8 +465,9 @@ static int l_exec(lua_State *L) {
         size_t written = 0;
         while (written < in_len) {
             ssize_t n = write(in_pipe[1], in_data + written, in_len - written);
-            if (n <= 0) { break;
-}
+            if (n <= 0) {
+                break;
+            }
             written += (size_t)n;
         }
     }
@@ -458,6 +492,7 @@ static int l_exec(lua_State *L) {
     lua_pushinteger(L, exit_code);
     return 2;
 }
+/* Buffer management and state API. */
 /* nano.new_buffer() -> öppnar en ny tom buffert (kräver ENABLE_MULTIBUFFER) */
 static int l_new_buffer(lua_State *L) {
 #ifdef ENABLE_MULTIBUFFER
@@ -532,24 +567,24 @@ static int l_get_flags(lua_State *L) {
 
     return 1;
 }
-/* Hjälpfunktion: rensa alla gamla Lua-tangentbindningar före omladdning */
-static void clear_lua_bindings(lua_State *L) {
+/* Key binding cleanup and event hooks. */
+static void clear_lua_bindings(lua_State *state) {
     while (lua_bindings != NULL) {
-        lua_keybind *next = lua_bindings->next;
-        luaL_unref(L, LUA_REGISTRYINDEX, lua_bindings->func_ref);
-        free(lua_bindings->keystr);
-        free(lua_bindings);
-        lua_bindings = next;
+        lua_keybind *binding = lua_bindings;
+        lua_bindings = binding->next;
+
+        if (binding->shortcut) {
+            /* The shortcut list outlives Lua, so clear its reference before freeing the key. */
+            binding->shortcut->menus &= ~MMAIN;
+            binding->shortcut->keystr = NULL;
+        }
+        if (state) {
+            luaL_unref(state, LUA_REGISTRYINDEX, binding->func_ref);
+        }
+        free(binding->keystr);
+        free(binding);
     }
 }
-
-typedef struct lua_hook {
-    char *event;
-    int func_ref;
-    struct lua_hook *next;
-} lua_hook;
-
-static lua_hook *lua_hooks = NULL;
 
 static int l_on_event(lua_State *L) {
     const char *event = luaL_checkstring(L, 1);
@@ -566,11 +601,12 @@ static int l_on_event(lua_State *L) {
     return 0;
 }
 
-static void clear_lua_hooks(lua_State *L) {
+static void clear_lua_hooks(lua_State *state) {
     while (lua_hooks != NULL) {
         lua_hook *next = lua_hooks->next;
-        if (L) { luaL_unref(L, LUA_REGISTRYINDEX, lua_hooks->func_ref);
-}
+        if (state) {
+            luaL_unref(state, LUA_REGISTRYINDEX, lua_hooks->func_ref);
+        }
         free(lua_hooks->event);
         free(lua_hooks);
         lua_hooks = next;
@@ -578,20 +614,22 @@ static void clear_lua_hooks(lua_State *L) {
 }
 
 bool lua_trigger_event(const char *event) {
-    if (!L || !event) { return true;
-}
+    if (!lua_state || !event) {
+        return true;
+    }
 
     bool allow = true;
     for (lua_hook *hk = lua_hooks; hk != NULL; hk = hk->next) {
         if (strcasecmp(hk->event, event) == 0) {
-            lua_rawgeti(L, LUA_REGISTRYINDEX, hk->func_ref);
-            if (lua_pcall(L, 0, 1, 0) != LUA_OK) {
-                statusline(ALERT, "Lua hook-fel (%s): %s", event, lua_tostring(L, -1));
-                lua_pop(L, 1);
+            lua_rawgeti(lua_state, LUA_REGISTRYINDEX, hk->func_ref);
+            if (lua_pcall(lua_state, 0, 1, 0) != LUA_OK) {
+                statusline(ALERT, "Lua hook-fel (%s): %s", event, lua_tostring(lua_state, -1));
+                lua_pop(lua_state, 1);
             } else {
-                if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) { allow = false;
-}
-                lua_pop(L, 1);
+                if (lua_isboolean(lua_state, -1) && !lua_toboolean(lua_state, -1)) {
+                    allow = false;
+                }
+                lua_pop(lua_state, 1);
             }
         }
     }
@@ -601,8 +639,9 @@ bool lua_trigger_event(const char *event) {
 /* nano.reload() -> laddar om ~/.nanorc.lua i realtid */
 static int l_reload(lua_State *L) {
     const char *home = getenv("HOME");
-    if (!home) { return 0;
-}
+    if (!home) {
+        return 0;
+    }
 
     /* 1. Rensa gamla bindningar så de inte staplas på hög */
     clear_lua_bindings(L);
@@ -635,25 +674,30 @@ static int l_reload(lua_State *L) {
 
     /* 4. Rita om titelrad och redigeringsfönster direkt */
     refresh_needed = TRUE;
-    if (topwin) { titlebar(NULL);
-}
+    if (topwin) {
+        titlebar(NULL);
+    }
 
     statusline(HUSH, "Laddade om ~/.nanorc.lua!");
     return 0;
 }
+/* Selection, spotlight, and prompt APIs. */
 /* nano.spotlight(lineno, from_col, to_col) -> hoppar till raden och lyser upp ett spann */
 static int l_spotlight(lua_State *L) {
-    if (!openfile) { return 0;
-}
+    if (!openfile) {
+        return 0;
+    }
 
     ssize_t target_line = (ssize_t)luaL_checkinteger(L, 1);
     size_t from_col = (size_t)luaL_optinteger(L, 2, 1);
     size_t to_col = (size_t)luaL_optinteger(L, 3, 0);
 
-    if (target_line < 1) { target_line = 1;
-}
-    if (from_col < 1) { from_col = 1;
-}
+    if (target_line < 1) {
+        target_line = 1;
+    }
+    if (from_col < 1) {
+        from_col = 1;
+    }
 
     /* Hoppa till raden och startkolumnen */
     goto_line_and_column(target_line, from_col, TRUE);
@@ -699,8 +743,9 @@ static int l_get_selection(lua_State *L) {
     luaL_buffinit(L, &b);
 
     if (top == bot) {
-        if (bot_x > top_x) { luaL_addlstring(&b, top->data + top_x, bot_x - top_x);
-}
+        if (bot_x > top_x) {
+            luaL_addlstring(&b, top->data + top_x, bot_x - top_x);
+        }
     } else {
         luaL_addstring(&b, top->data + top_x);
         luaL_addchar(&b, '\n');
@@ -735,10 +780,12 @@ static int l_prompt(lua_State *L) {
     refresh_needed = TRUE;
     return 1;
 }
+/* Terminal drawing and popup APIs. */
 /* Hjälpfunktion: parsa #RRGGBB till uint32_t för termbox2 */
 static uint32_t hex_to_tb_color(const char *hex, uint32_t fallback) {
-    if (!hex || hex[0] != '#' || strlen(hex) != 7) { return fallback;
-}
+    if (!hex || hex[0] != '#' || strlen(hex) != 7) {
+        return fallback;
+    }
     char *end = NULL;
     unsigned long val = strtoul(hex + 1, &end, 16);
     return (end && *end == '\0') ? (uint32_t)val : fallback;
@@ -746,8 +793,9 @@ static uint32_t hex_to_tb_color(const char *hex, uint32_t fallback) {
 
 /* Hjälpfunktion: rita en UTF-8-sträng i termbox2 med maxbredd */
 static void tb_draw_utf8(int x, int y, int max_w, const char *str, uintattr_t fg, uintattr_t bg) {
-    if (!str || max_w <= 0) { return;
-}
+    if (!str || max_w <= 0) {
+        return;
+    }
     int col = 0;
     size_t off = 0;
     while (str[off] != '\0' && col < max_w) {
@@ -758,10 +806,12 @@ static void tb_draw_utf8(int x, int y, int max_w, const char *str, uintattr_t fg
             len = 1;
         }
         int w = tb_wcwidth(uc);
-        if (w < 1) { w = 1;
-}
-        if (col + w > max_w) { break;
-}
+        if (w < 1) {
+            w = 1;
+        }
+        if (col + w > max_w) {
+            break;
+        }
         tb_set_cell(x + col, y, uc, fg, bg);
         col += w;
         off += (size_t)len;
@@ -785,8 +835,9 @@ static int l_draw_text(lua_State *L) {
     uint32_t bg = hex_to_tb_color(luaL_optstring(L, 5, ""), TB_DEFAULT);
     bool bold = lua_toboolean(L, 6) != 0;
 
-    if (x < 0 || y < 0 || x >= tb_width() || y >= tb_height()) { return 0;
-}
+    if (x < 0 || y < 0 || x >= tb_width() || y >= tb_height()) {
+        return 0;
+    }
 
     uintattr_t attr_fg = fg | (bold ? TB_BOLD : 0);
     tb_draw_utf8(x, y, tb_width() - x, str, attr_fg, bg);
@@ -805,15 +856,18 @@ static int l_draw_box(lua_State *L) {
 
     int sw = tb_width();
     int sh = tb_height();
-    if (w <= 0 || h <= 0 || x >= sw || y >= sh) { return 0;
-}
+    if (w <= 0 || h <= 0 || x >= sw || y >= sh) {
+        return 0;
+    }
 
     for (int r = 0; r < h; r++) {
-        if (y + r < 0 || y + r >= sh) { continue;
-}
+        if (y + r < 0 || y + r >= sh) {
+            continue;
+        }
         for (int c = 0; c < w; c++) {
-            if (x + c < 0 || x + c >= sw) { continue;
-}
+            if (x + c < 0 || x + c >= sw) {
+                continue;
+            }
             tb_set_cell(x + c, y + r, ' ', fg, bg);
         }
     }
@@ -860,40 +914,46 @@ static int l_popup(lua_State *L) {
 
     if (lua_istable(L, 2)) {
         lua_getfield(L, 2, "title");
-        if (lua_isstring(L, -1)) { title = lua_tostring(L, -1);
-}
+        if (lua_isstring(L, -1)) {
+            title = lua_tostring(L, -1);
+        }
         lua_pop(L, 1);
 
         lua_getfield(L, 2, "bg");
-        if (lua_isstring(L, -1)) { bg = hex_to_tb_color(lua_tostring(L, -1), bg);
-}
+        if (lua_isstring(L, -1)) {
+            bg = hex_to_tb_color(lua_tostring(L, -1), bg);
+        }
         lua_pop(L, 1);
 
         lua_getfield(L, 2, "fg");
-        if (lua_isstring(L, -1)) { fg = hex_to_tb_color(lua_tostring(L, -1), fg);
-}
+        if (lua_isstring(L, -1)) {
+            fg = hex_to_tb_color(lua_tostring(L, -1), fg);
+        }
         lua_pop(L, 1);
 
         lua_getfield(L, 2, "border");
-        if (lua_isstring(L, -1)) { border = hex_to_tb_color(lua_tostring(L, -1), border);
-}
+        if (lua_isstring(L, -1)) {
+            border = hex_to_tb_color(lua_tostring(L, -1), border);
+        }
         lua_pop(L, 1);
 
         lua_getfield(L, 2, "sel_bg");
-        if (lua_isstring(L, -1)) { sel_bg = hex_to_tb_color(lua_tostring(L, -1), sel_bg);
-}
+        if (lua_isstring(L, -1)) {
+            sel_bg = hex_to_tb_color(lua_tostring(L, -1), sel_bg);
+        }
         lua_pop(L, 1);
 
         lua_getfield(L, 2, "sel_fg");
-        if (lua_isstring(L, -1)) { sel_fg = hex_to_tb_color(lua_tostring(L, -1), sel_fg);
-}
+        if (lua_isstring(L, -1)) {
+            sel_fg = hex_to_tb_color(lua_tostring(L, -1), sel_fg);
+        }
         lua_pop(L, 1);
         lua_getfield(L, 2, "on_select");
         if (lua_isfunction(L, -1)) {
             on_select_ref = luaL_ref(L, LUA_REGISTRYINDEX);
         } else {
             lua_pop(L, 1);
-}
+        }
     }
 
     /* Läs in alla strängar från Lua-tabellen */
@@ -917,43 +977,53 @@ static int l_popup(lua_State *L) {
         /* Filtrera listan baserat på söksträngen (skiftlägesokänsligt) */
         int fcount = 0;
         for (int i = 0; i < total_items; i++) {
-            if (qlen == 0 || strcasestr(items[i], query) != NULL) { filtered[fcount++] = i;
-}
+            if (qlen == 0 || strcasestr(items[i], query) != NULL) {
+                filtered[fcount++] = i;
+            }
         }
-        if (selected >= fcount) { selected = (fcount > 0) ? (fcount - 1) : 0;
-}
-        if (selected < scroll_offset) { scroll_offset = selected;
-}
+        if (selected >= fcount) {
+            selected = (fcount > 0) ? (fcount - 1) : 0;
+        }
+        if (selected < scroll_offset) {
+            scroll_offset = selected;
+        }
 
         /* Beräkna storlek och centrering på skärmen */
         int sw = tb_width();
         int sh = tb_height();
         int box_w = (sw * 65) / 100;
-        if (box_w < 36) { box_w = sw - 4;
-}
-        if (box_w > 90) { box_w = 90;
-}
-        if (box_w < 10) { box_w = sw;
-}
+        if (box_w < 36) {
+            box_w = sw - 4;
+        }
+        if (box_w > 90) {
+            box_w = 90;
+        }
+        if (box_w < 10) {
+            box_w = sw;
+        }
 
         int max_visible = sh - 8;
-        if (max_visible < 3) { max_visible = 3;
-}
-        if (max_visible > 18) { max_visible = 18;
-}
+        if (max_visible < 3) {
+            max_visible = 3;
+        }
+        if (max_visible > 18) {
+            max_visible = 18;
+        }
         int list_rows = max_visible;
         if (fcount < max_visible) {
             list_rows = (fcount > 0) ? fcount : 1;
         }
         int box_h = list_rows + 4; /* Ram topp/botten + sökfält + separator */
-        if (box_h > sh - 2) { box_h = sh - 2;
-}
+        if (box_h > sh - 2) {
+            box_h = sh - 2;
+        }
 
         int x0 = (sw - box_w) / 2;
         int y0 = (sh - box_h) / 2;
 
-        if (selected >= scroll_offset + list_rows) { scroll_offset = selected - list_rows + 1;
-}
+        if (selected >= scroll_offset + list_rows) {
+            scroll_offset = selected - list_rows + 1;
+        }
 
         int current_orig = (fcount > 0) ? filtered[selected] : -1;
         if (on_select_ref != LUA_NOREF && current_orig >= 0 && current_orig != last_previewed) {
@@ -1019,7 +1089,7 @@ static int l_popup(lua_State *L) {
 
                 for (int c = 1; c < box_w - 1; c++) {
                     tb_set_cell(x0 + c, y0 + 3 + r, ' ', row_fg, row_bg);
-}
+                }
 
                 tb_draw_utf8(x0 + 2, y0 + 3 + r, box_w - 4, items[filtered[idx]], row_fg, row_bg);
             }
@@ -1029,31 +1099,39 @@ static int l_popup(lua_State *L) {
 
         /* Vänta på tangenttryckning */
         struct tb_event ev;
-        if (tb_poll_event(&ev) != TB_OK) { break;
-}
-        if (ev.type != TB_EVENT_KEY) { continue;
-}
+        if (tb_poll_event(&ev) != TB_OK) {
+            break;
+        }
+        if (ev.type != TB_EVENT_KEY) {
+            continue;
+        }
 
         if (ev.key == TB_KEY_ESC || ev.key == TB_KEY_CTRL_C) {
             break;
-        } if (ev.key == TB_KEY_ENTER) {
-            if (fcount > 0) { chosen_orig_idx = filtered[selected];
-}
+        }
+        if (ev.key == TB_KEY_ENTER) {
+            if (fcount > 0) {
+                chosen_orig_idx = filtered[selected];
+            }
             break;
-        } if (ev.key == TB_KEY_ARROW_UP || ev.key == TB_KEY_CTRL_P) {
-            if (selected > 0) { selected--;
-}
+        }
+        if (ev.key == TB_KEY_ARROW_UP || ev.key == TB_KEY_CTRL_P) {
+            if (selected > 0) {
+                selected--;
+            }
         } else if (ev.key == TB_KEY_ARROW_DOWN || ev.key == TB_KEY_CTRL_N) {
-            if (selected + 1 < fcount) { selected++;
-}
+            if (selected + 1 < fcount) {
+                selected++;
+            }
         } else if (ev.key == TB_KEY_BACKSPACE || ev.key == TB_KEY_BACKSPACE2) {
             if (qlen > 0) {
                 /* Stega bakåt över hel UTF-8-karaktär */
                 while (qlen > 0 && (query[qlen - 1] & 0xC0) == 0x80) {
                     qlen--;
-}
-                if (qlen > 0) { qlen--;
-}
+                }
+                if (qlen > 0) {
+                    qlen--;
+                }
                 query[qlen] = '\0';
                 selected = 0;
                 scroll_offset = 0;
@@ -1073,8 +1151,9 @@ static int l_popup(lua_State *L) {
 
     free(items);
     free(filtered);
-    if (on_select_ref != LUA_NOREF) { luaL_unref(L, LUA_REGISTRYINDEX, on_select_ref);
-}
+    if (on_select_ref != LUA_NOREF) {
+        luaL_unref(L, LUA_REGISTRYINDEX, on_select_ref);
+    }
     /* Återställ editorn och markören */
     curs_set(1);
     refresh_needed = TRUE;
@@ -1091,6 +1170,7 @@ static int l_popup(lua_State *L) {
 
 /* nano.open(filepath [, new_buffer]) -> boolean
  * Öppnar en fil (eller byter till den om den redan är öppen i multibuffer-läge) */
+/* File, buffer-list, and keyboard input APIs. */
 static int l_open_file(lua_State *L) {
     const char *raw_path = luaL_checkstring(L, 1);
     bool new_buf = lua_isnone(L, 2) ? true : lua_toboolean(L, 2);
@@ -1105,8 +1185,9 @@ static int l_open_file(lua_State *L) {
 
     if (ok) {
 #ifdef ENABLE_HISTORIES
-        if (ISSET(POSITIONLOG) && openfile->filename[0]) { restore_cursor_position_if_any();
-}
+        if (ISSET(POSITIONLOG) && openfile->filename[0]) {
+            restore_cursor_position_if_any();
+        }
 #endif
         titlebar(NULL);
         refresh_needed = TRUE;
@@ -1120,8 +1201,9 @@ static int l_open_file(lua_State *L) {
 /* nano.buffers() -> returnerar en lista med alla öppna buffertars filnamn */
 static int l_get_buffers(lua_State *L) {
     lua_newtable(L);
-    if (!openfile) { return 1;
-}
+    if (!openfile) {
+        return 1;
+    }
 
 #ifdef ENABLE_MULTIBUFFER
     openfilestruct *start = openfile;
@@ -1170,7 +1252,7 @@ static int l_read_key(lua_State *L) {
             lua_pushstring(L, "WHEEL_DOWN");
         } else {
             lua_pushstring(L, "MOUSE_OTHER");
-}
+        }
         lua_pushnil(L);
         lua_pushinteger(L, ev.x);
         lua_pushinteger(L, ev.y);
@@ -1227,82 +1309,62 @@ static int l_redraw(lua_State *L) {
     return 0;
 }
 
+/* Public Lua API registration. */
+static const luaL_Reg nano_api[] = {
+    /* Buffer inspection and editing. */
+    {"filename", l_get_filename},
+    {"lineno", l_get_lineno},
+    {"col", l_get_col},
+    {"modified", l_get_modified},
+    {"line", l_get_line},
+    {"set_line", l_set_line},
+    {"insert", l_insert_text},
+    {"lines", l_get_lines},
+    {"text", l_get_text},
+    {"goto_line", l_goto_line},
+    {"set_lines", l_set_lines},
+    {"selection", l_get_selection},
+    {"set_modified", l_set_modified},
+
+    /* Key bindings, events, and editor state. */
+    {"bind", l_bind_key},
+    {"bindings", l_get_bindings},
+    {"on", l_on_event},
+    {"reload", l_reload},
+    {"flags", l_get_flags},
+
+    /* Buffer and command helpers. */
+    {"open", l_open_file},
+    {"buffers", l_get_buffers},
+    {"new_buffer", l_new_buffer},
+    {"exec", l_exec},
+    {"prompt", l_prompt},
+    {"status", l_set_status},
+
+    /* Colors, highlighting, and terminal UI. */
+    {"set_color", l_set_color},
+    {"spotlight", l_spotlight},
+    {"clear_spotlight", l_clear_spotlight},
+    {"screen_size", l_screen_size},
+    {"draw_text", l_draw_text},
+    {"draw_box", l_draw_box},
+    {"popup", l_popup},
+    {"read_key", l_read_key},
+    {"redraw", l_redraw},
+    {NULL, NULL},
+};
+
 void init_lua(void) {
-    L = luaL_newstate();
-    luaL_openlibs(L);
+    lua_state = luaL_newstate();
+    if (!lua_state) {
+        fprintf(stderr, "Lua error: could not create Lua state\n");
+        return;
+    }
 
-    lua_newtable(L);
-
-    lua_pushcfunction(L, l_popup);
-    lua_setfield(L, -2, "popup");
-
-    lua_pushcfunction(L, l_redraw);
-    lua_setfield(L, -2, "redraw");
-    lua_pushcfunction(L, l_screen_size);
-    lua_setfield(L, -2, "screen_size");
-    lua_pushcfunction(L, l_draw_text);
-    lua_setfield(L, -2, "draw_text");
-    lua_pushcfunction(L, l_draw_box);
-    lua_setfield(L, -2, "draw_box");
-    lua_pushcfunction(L, l_read_key);
-    lua_setfield(L, -2, "read_key");
-
-    lua_pushcfunction(L, l_open_file);
-    lua_setfield(L, -2, "open");
-    lua_pushcfunction(L, l_get_buffers);
-    lua_setfield(L, -2, "buffers");
-    lua_pushcfunction(L, l_on_event);
-    lua_setfield(L, -2, "on");
-    lua_pushcfunction(L, l_get_selection);
-    lua_setfield(L, -2, "selection");
-    lua_pushcfunction(L, l_prompt);
-    lua_setfield(L, -2, "prompt");
-    lua_pushcfunction(L, l_reload);
-    lua_setfield(L, -2, "reload");
-    lua_pushcfunction(L, l_get_flags);
-    lua_setfield(L, -2, "flags");
-    lua_pushcfunction(L, l_spotlight);
-    lua_setfield(L, -2, "spotlight");
-    lua_pushcfunction(L, l_clear_spotlight);
-    lua_setfield(L, -2, "clear_spotlight");
-    lua_pushcfunction(L, l_new_buffer);
-    lua_setfield(L, -2, "new_buffer");
-    lua_pushcfunction(L, l_set_modified);
-    lua_setfield(L, -2, "set_modified");
-    lua_pushcfunction(L, l_get_bindings);
-    lua_setfield(L, -2, "bindings");
-    lua_pushcfunction(L, l_exec);
-    lua_setfield(L, -2, "exec");
-    lua_pushcfunction(L, l_set_color);
-    lua_setfield(L, -2, "set_color");
-    lua_pushcfunction(L, l_goto_line);
-    lua_setfield(L, -2, "goto_line");
-    lua_pushcfunction(L, l_set_lines);
-    lua_setfield(L, -2, "set_lines");
-    lua_pushcfunction(L, l_get_filename);
-    lua_setfield(L, -2, "filename");
-    lua_pushcfunction(L, l_get_lineno);
-    lua_setfield(L, -2, "lineno");
-    lua_pushcfunction(L, l_get_col);
-    lua_setfield(L, -2, "col");
-    lua_pushcfunction(L, l_get_modified);
-    lua_setfield(L, -2, "modified");
-    lua_pushcfunction(L, l_set_status);
-    lua_setfield(L, -2, "status");
-    lua_pushcfunction(L, l_get_line);
-    lua_setfield(L, -2, "line");
-    lua_pushcfunction(L, l_set_line);
-    lua_setfield(L, -2, "set_line");
-    lua_pushcfunction(L, l_insert_text);
-    lua_setfield(L, -2, "insert");
-    lua_pushcfunction(L, l_bind_key);
-    lua_setfield(L, -2, "bind");
-    lua_pushcfunction(L, l_get_lines);
-    lua_setfield(L, -2, "lines");
-    lua_pushcfunction(L, l_get_text);
-    lua_setfield(L, -2, "text");
-
-    lua_setglobal(L, "nano");
+    luaL_openlibs(lua_state);
+    lua_newtable(lua_state);
+    luaL_setfuncs(lua_state, nano_api, 0);
+    lua_setglobal(lua_state, "nano");
 
     const char *home = getenv("HOME");
     if (home) {
@@ -1312,55 +1374,53 @@ void init_lua(void) {
         if (home_len <= sizeof(path) - sizeof(suffix)) {
             memcpy(path, home, home_len);
             memcpy(path + home_len, suffix, sizeof(suffix));
-            if (luaL_dofile(L, path) != LUA_OK) {
-                const char *err = lua_tostring(L, -1);
-                if (err && strstr(err, "No such file") == NULL) { fprintf(stderr, "Lua error: %s\n", err);
+            if (luaL_dofile(lua_state, path) != LUA_OK) {
+                const char *err = lua_tostring(lua_state, -1);
+                if (err && strstr(err, "No such file") == NULL) {
+                    fprintf(stderr, "Lua error: %s\n", err);
                 }
-                lua_pop(L, 1);
-}
+                lua_pop(lua_state, 1);
+            }
         }
     }
 }
 
 void close_lua(void) {
-    while (lua_bindings) {
-        lua_keybind *next = lua_bindings->next;
-        free(lua_bindings->keystr);
-        free(lua_bindings);
-        lua_bindings = next;
-        clear_lua_hooks(L);
-    }
-    if (L) {
-        lua_close(L);
-        L = NULL;
+    clear_lua_bindings(lua_state);
+    clear_lua_hooks(lua_state);
+
+    if (lua_state) {
+        lua_close(lua_state);
+        lua_state = NULL;
     }
 }
 
 const char *lua_get_custom_title(void) {
     static char title_buf[512];
-    if (!L) { return NULL;
-}
-
-    lua_getglobal(L, "nano");
-    if (!lua_istable(L, -1)) {
-        lua_pop(L, 1);
+    if (!lua_state) {
         return NULL;
     }
 
-    lua_getfield(L, -1, "title");
-    if (!lua_isfunction(L, -1)) {
-        lua_pop(L, 2);
+    lua_getglobal(lua_state, "nano");
+    if (!lua_istable(lua_state, -1)) {
+        lua_pop(lua_state, 1);
         return NULL;
     }
 
-    if (lua_pcall(L, 0, 1, 0) != LUA_OK) {
-        lua_pop(L, 2);
+    lua_getfield(lua_state, -1, "title");
+    if (!lua_isfunction(lua_state, -1)) {
+        lua_pop(lua_state, 2);
+        return NULL;
+    }
+
+    if (lua_pcall(lua_state, 0, 1, 0) != LUA_OK) {
+        lua_pop(lua_state, 2);
         return NULL;
     }
 
     const char *res = NULL;
-    if (lua_isstring(L, -1)) {
-        const char *title = lua_tostring(L, -1);
+    if (lua_isstring(lua_state, -1)) {
+        const char *title = lua_tostring(lua_state, -1);
         size_t title_len = strlen(title);
         if (title_len >= sizeof(title_buf)) {
             title_len = sizeof(title_buf) - 1;
@@ -1372,7 +1432,7 @@ const char *lua_get_custom_title(void) {
         res = title_buf;
     }
 
-    lua_pop(L, 2);
+    lua_pop(lua_state, 2);
     return res;
 }
 #endif

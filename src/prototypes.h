@@ -356,6 +356,9 @@ void shortcut_init(void);
 const char *epithet_of_flag(int flag);
 
 void add_to_sclist(int menus, const char *scstring, int keycode, void (*function)(void));
+#ifdef ENABLE_NANORC
+void unbind_all_shortcuts(void);
+#endif
 
 /* Some functions in help.c. */
 #ifdef ENABLE_HELP

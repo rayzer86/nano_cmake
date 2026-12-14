@@ -514,6 +514,15 @@ void add_to_sclist(int menus, const char *scstring, const int keycode, void (*fu
 	tailsc = sc;
 }
 
+#ifdef ENABLE_NANORC
+void unbind_all_shortcuts(void)
+{
+	for (keystruct *shortcut = sclist; shortcut != NULL; shortcut = shortcut->next) {
+		shortcut->menus = 0;
+	}
+}
+#endif
+
 #ifndef NANO_TINY
 #define ALMOST_ALL ((MMOST | MBROWSER | MYESNO) & ~MFINDINHELP)
 
