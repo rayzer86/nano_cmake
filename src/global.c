@@ -229,7 +229,10 @@ bool perturbed = FALSE;
 bool recook = FALSE;
 /* Whether the multidata should be recalculated. */
 #endif
-
+/* try to read these, we prob skip lua, for now
+we need real debugging capabilities so preferably 
+put all ints in a buffer and a shortcut mapped to these. 
+reminder to my self */
 int currmenu = MMOST;
 /* The currently active menu, initialized to a dummy value. */
 keystruct *sclist = NULL;
