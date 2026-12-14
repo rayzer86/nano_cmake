@@ -61,8 +61,9 @@ enum {
 };
 enum {
     A_NORMAL = 0U,
-    A_CHARTEXT = 0x001FFFFFU,
-    A_ATTRIBUTES = 0x7FE00000U,
+    /* chtype keeps the glyph in one byte; UTF-8 text is drawn through waddstr(). */
+    A_CHARTEXT = 0x000000FFU,
+    A_ATTRIBUTES = 0x7FFF0000U,
     A_BOLD = (1U << 26),
     A_UNDERLINE = (1U << 27),
     A_REVERSE = (1U << 28),

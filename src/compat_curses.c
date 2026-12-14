@@ -363,9 +363,19 @@ int waddch(WINDOW *win, const chtype ch)
 		return ERR;
 }
 	uint32_t uc = (uint32_t)(ch & A_CHARTEXT);
+	attr_t saved_attrs = win->attrs;
+	attr_t char_attrs = (attr_t)(ch & A_ATTRIBUTES);
+	attr_t pair_mask = COLOR_PAIR(0x1FF);
+
+	if (PAIR_NUMBER(char_attrs) != 0) {
+		win->attrs = (win->attrs & ~pair_mask) | (char_attrs & pair_mask);
+}
+	win->attrs |= char_attrs & ~pair_mask;
+
 	uintattr_t fg;
 	uintattr_t bg;
 	apply_win_attrs(win, &fg, &bg);
+	win->attrs = saved_attrs;
 
 	if (win->cur_y >= 0 && win->cur_y < win->max_y && win->cur_x >= 0 && win->cur_x < win->max_x) {
 		tb_set_cell(win->beg_x + win->cur_x, win->beg_y + win->cur_y, uc, fg, bg);
