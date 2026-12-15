@@ -63,3 +63,4 @@ FIXES
 .clang-tidy
 .clangd
 .github
+CMakePresets.json
