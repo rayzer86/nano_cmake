@@ -30,15 +30,13 @@
 #include <string.h>
 
 static bool defaults_allowed = FALSE;
-/* Whether ncurses accepts -1 to mean "default color". */
+/* Whether the terminal backend accepts -1 to mean "default color". */
 
 /* Initialize the color pairs for nano's interface. */
 void set_interface_colorpairs(void)
 {
-#ifdef HAVE_USE_DEFAULT_COLORS
-	/* Ask ncurses to allow -1 to mean "default color". */
+	/* Ask the terminal backend to allow -1 to mean "default color". */
 	defaults_allowed = (use_default_colors() == OK);
-#endif
 
 	/* Initialize the color pairs for nano's interface elements. */
 	for (size_t index = 0; index < NUMBER_OF_ELEMENTS; index++) {
@@ -118,7 +116,7 @@ void prepare_palette(void)
 {
 	short number = NUMBER_OF_ELEMENTS;
 
-	/* For each unique pair number, tell ncurses the combination of colors. */
+	/* For each unique pair number, store the combination of colors. */
 	for (colortype *ink = openfile->syntax->color; ink != NULL; ink = ink->next) {
 		if (ink->pairnum > number) {
 			init_pair(ink->pairnum, ink->fg, ink->bg);

@@ -1070,8 +1070,7 @@ void regenerate_screen(void)
 	/* Reset the trigger. */
 	the_window_resized = FALSE;
 
-	/* Leave and immediately reenter curses mode, so that ncurses notices
-	 * the new screen dimensions and sets LINES and COLS accordingly. */
+	/* Refresh the termbox2 screen dimensions after a resize. */
 	compat_handle_resize();
 	sidebar = (ISSET(INDICATOR) && LINES > 5 && COLS > 9) ? 1 : 0;
 	bardata = nrealloc(bardata, LINES * sizeof(int));
@@ -1266,23 +1265,6 @@ void terminal_init(void)
 	printf("\x1B[?2004h");
 	fflush(stdout);
 #endif
-}
-
-/* Ask ncurses for a keycode, or assign a default one. */
-int get_keycode(const char *keyname, const int standard)
-{
-#ifdef HAVE_KEY_DEFINED
-	const char *keyvalue = tigetstr(keyname);
-
-	if (keyvalue != 0 && keyvalue != (char *)-1 && key_defined(keyvalue)) {
-		return key_defined(keyvalue);
-}
-#endif
-#ifdef DEBUG
-	if (!ISSET(RAW_SEQUENCES))
-		fprintf(stderr, "Using fallback keycode for %s\n", keyname);
-#endif
-	return standard;
 }
 
 #ifdef ENABLE_LINENUMBERS
@@ -2235,7 +2217,7 @@ int main(int argc, char **argv)
 	set_up_sigwinch_handler();
 
 #ifdef ENABLE_COLOR
-	/* If the terminal can do colors, tell ncurses to switch them on. */
+	/* Initialize color support in the terminal backend. */
 	if (has_colors()) {
 		start_color();
 }
@@ -2538,69 +2520,46 @@ int main(int argc, char **argv)
 	mouse_init();
 #endif
 
-	/* Ask ncurses for the key codes for most modified editing keys. */
-	controlleft = get_keycode("kLFT5", CONTROL_LEFT);
-	controlright = get_keycode("kRIT5", CONTROL_RIGHT);
-	controlup = get_keycode("kUP5", CONTROL_UP);
-	controldown = get_keycode("kDN5", CONTROL_DOWN);
-
-	controlhome = get_keycode("kHOM5", CONTROL_HOME);
-	controlend = get_keycode("kEND5", CONTROL_END);
+	/* Termbox2 reports modified keys as nano's key codes directly. */
+	controlleft = CONTROL_LEFT;
+	controlright = CONTROL_RIGHT;
+	controlup = CONTROL_UP;
+	controldown = CONTROL_DOWN;
+	controlhome = CONTROL_HOME;
+	controlend = CONTROL_END;
 #ifndef NANO_TINY
-	controldelete = get_keycode("kDC5", CONTROL_DELETE);
-	controlshiftdelete = get_keycode("kDC6", CONTROL_SHIFT_DELETE);
+	controldelete = CONTROL_DELETE;
+	controlshiftdelete = CONTROL_SHIFT_DELETE;
 
-	shiftup = get_keycode("kUP", SHIFT_UP);
-	shiftdown = get_keycode("kDN", SHIFT_DOWN);
+	shiftup = SHIFT_UP;
+	shiftdown = SHIFT_DOWN;
 
-	shiftcontrolleft = get_keycode("kLFT6", SHIFT_CONTROL_LEFT);
-	shiftcontrolright = get_keycode("kRIT6", SHIFT_CONTROL_RIGHT);
-	shiftcontrolup = get_keycode("kUP6", SHIFT_CONTROL_UP);
-	shiftcontroldown = get_keycode("kDN6", SHIFT_CONTROL_DOWN);
+	shiftcontrolleft = SHIFT_CONTROL_LEFT;
+	shiftcontrolright = SHIFT_CONTROL_RIGHT;
+	shiftcontrolup = SHIFT_CONTROL_UP;
+	shiftcontroldown = SHIFT_CONTROL_DOWN;
 
-	shiftcontrolhome = get_keycode("kHOM6", SHIFT_CONTROL_HOME);
-	shiftcontrolend = get_keycode("kEND6", SHIFT_CONTROL_END);
+	shiftcontrolhome = SHIFT_CONTROL_HOME;
+	shiftcontrolend = SHIFT_CONTROL_END;
 
-	altleft = get_keycode("kLFT3", ALT_LEFT);
-	altright = get_keycode("kRIT3", ALT_RIGHT);
-	altup = get_keycode("kUP3", ALT_UP);
-	altdown = get_keycode("kDN3", ALT_DOWN);
+	altleft = ALT_LEFT;
+	altright = ALT_RIGHT;
+	altup = ALT_UP;
+	altdown = ALT_DOWN;
 
-	althome = get_keycode("kHOM3", ALT_HOME);
-	altend = get_keycode("kEND3", ALT_END);
-	altpageup = get_keycode("kPRV3", ALT_PAGEUP);
-	altpagedown = get_keycode("kNXT3", ALT_PAGEDOWN);
-	altinsert = get_keycode("kIC3", ALT_INSERT);
-	altdelete = get_keycode("kDC3", ALT_DELETE);
+	althome = ALT_HOME;
+	altend = ALT_END;
+	altpageup = ALT_PAGEUP;
+	altpagedown = ALT_PAGEDOWN;
+	altinsert = ALT_INSERT;
+	altdelete = ALT_DELETE;
 
-	shiftaltleft = get_keycode("kLFT4", SHIFT_ALT_LEFT);
-	shiftaltright = get_keycode("kRIT4", SHIFT_ALT_RIGHT);
-	shiftaltup = get_keycode("kUP4", SHIFT_ALT_UP);
-	shiftaltdown = get_keycode("kDN4", SHIFT_ALT_DOWN);
+	shiftaltleft = SHIFT_ALT_LEFT;
+	shiftaltright = SHIFT_ALT_RIGHT;
+	shiftaltup = SHIFT_ALT_UP;
+	shiftaltdown = SHIFT_ALT_DOWN;
 
-#ifdef HAVE_DEFINE_KEY
-	/* Tell ncurses to transform bracketed-paste sequences into keycodes. */
-	define_key("\e[200~", START_OF_PASTE);
-	define_key("\e[201~", END_OF_PASTE);
-#endif
 #endif /* NANO_TINY */
-
-#if (NCURSES_VERSION_PATCH > 20230506) && (NCURSES_VERSION_PATCH < 20231028)
-	mousefocusin = get_keycode("kxIN", ERR);
-	mousefocusout = get_keycode("kxOUT", ERR);
-#endif
-	operatorslash = get_keycode("kpDIV", ERR);
-	operatorstar = get_keycode("kpMUL", ERR);
-	operatorminus = get_keycode("kpSUB", ERR);
-	operatorplus = get_keycode("kpADD", ERR);
-
-	/* Disable the type-ahead checking that ncurses normally does. */
-	typeahead(-1);
-
-#ifdef HAVE_SET_ESCDELAY
-	/* Tell ncurses to pass the Esc key quickly. */
-	set_escdelay(50);
-#endif
 
 	/* Read the files mentioned on the command line into new buffers. */
 	while (optind < argc && (!openfile || read_them_all)) {

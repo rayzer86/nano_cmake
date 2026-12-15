@@ -40,7 +40,6 @@ extern int COLOR_PAIRS;
 /* Returkoder */
 #define ERR (-1)
 #define OK (0)
-#define NCURSES_MOUSE_VERSION 2
 #ifndef TRUE
 #define TRUE 1
 #endif
@@ -245,8 +244,6 @@ int nonl(void);
 int noecho(void);
 int keypad(WINDOW *win, bool bf);
 int nodelay(WINDOW *win, bool bf);
-int typeahead(int fd);
-int set_escdelay(int size);
 int beep(void);
 int napms(int ms);
 int ungetch(int ch);
@@ -263,26 +260,5 @@ int mouseinterval(int erval);
 int getmouse(MEVENT *event);
 bool wmouse_trafo(const WINDOW *win, int *pY, int *pX, bool to_screen);
 bool wenclose(const WINDOW *win, int y, int x);
-
-/* Terminfo / ncurses-tillägg som inte behövs med termbox2 */
-static inline char *tigetstr(const char *capname) {
-    (void)capname;
-    return (char *)-1;
-}
-static inline char *tgetstr(const char *id, char **area) {
-    (void)id;
-    (void)area;
-    return NULL;
-}
-
-static inline int key_defined(const char *definition) {
-    (void)definition;
-    return 0;
-}
-static inline int define_key(const char *definition, int keycode) {
-    (void)definition;
-    (void)keycode;
-    return OK;
-}
 
 #endif

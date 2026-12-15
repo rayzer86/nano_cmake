@@ -55,7 +55,7 @@ static int digit_count = 0;
 static bool reveal_cursor = FALSE;
 /* Whether the cursor should be shown when waiting for input. */
 static bool linger_after_escape = FALSE;
-/* Whether to give ncurses some time to get the next code. */
+/* Whether to give the input backend time to receive the next code. */
 static int countdown = 0;
 /* The number of keystrokes left before we blank the status bar. */
 static size_t from_x = 0;
@@ -166,8 +166,8 @@ void reserve_space_for(size_t newsize)
  * xterm assumes it's running on a VT320 and generates Ctrl-? for Backspace
  * and Esc [ 3 ~ for Delete.  This causes problems for VT100-derived terminals
  * such as the FreeBSD console, which expect Ctrl-H for Backspace and Ctrl-?
- * for Delete, and on which ncurses translates the VT320 sequences to KEY_DC
- * and [nothing].  We work around this conflict via the REBIND_DELETE flag:
+ * for Delete, and whose Delete/Backspace sequences the input backend may
+ * interpret differently.  We work around this conflict via the REBIND_DELETE flag:
  * if it's set, we assume VT100 compatibility, and VT320 otherwise.
  *
  * Escape sequence compatibility:
@@ -297,8 +297,7 @@ void read_keys_from(WINDOW *frame)
 	/* Read in any remaining key codes using non-blocking input. */
 	nodelay(frame, TRUE);
 
-	/* After an ESC, when ncurses does not translate escape sequences,
-	 * give the keyboard some time to bring the next code to ncurses. */
+	/* After an ESC, give the terminal time to send the rest of the sequence. */
 	if (input == ESC_CODE && (linger_after_escape || ISSET(RAW_SEQUENCES))) {
 		napms(20);
 }
@@ -1457,13 +1456,6 @@ int parse_kbinput(WINDOW *frame)
 		return ERR; /* Ignore this keystroke. */
 
 	default:
-#if (NCURSES_VERSION_PATCH > 20230506) && (NCURSES_VERSION_PATCH < 20231028)
-		/* Two spurious codes -- see https://sv.gnu.org/bugs/?64578. */
-		if (keycode == mousefocusin)
-			return ERR;
-		if (keycode == mousefocusout)
-			return ERR;
-#endif
 		if (keycode == operatorslash) {
 			return '/';
 }
@@ -1816,7 +1808,6 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 }
 }
 	}
-#if NCURSES_MOUSE_VERSION >= 2
 	/* Handle "presses" of the fourth and fifth mouse buttons
 	 * (upward and downward rolls of the mouse wheel). */
 	else if (event.bstate & (BUTTON4_PRESSED | BUTTON5_PRESSED)) {
@@ -1840,7 +1831,6 @@ int get_mouseinput(int *mouse_y, int *mouse_x)
 }
 }
 	}
-#endif
 	/* Ignore all other mouse events. */
 	return 2;
 }
@@ -2735,10 +2725,6 @@ void place_the_cursor(void)
 	} else {
 		statusline(ALERT, "Misplaced cursor -- please report a bug");
 }
-#endif
-
-#ifdef _CURSES_H_
-	wnoutrefresh(midwin); /* Only needed for NetBSD curses. */
 #endif
 
 	openfile->cursor_row = row;

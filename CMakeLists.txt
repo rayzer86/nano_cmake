@@ -45,7 +45,6 @@ option(ENABLE_WRAPPING "Enable all hard-wrapping of text" OFF)
 option(NANO_TINY "Enable features for the sake of size" OFF)
 option(ENABLE_DEBUG "Enable Debug" OFF)
 option(ENABLE_LUA "Aktivera Lua-skriptstöd (nanorc.lua)" ON)
-option(USE_TERMBOX2 "Ersätt ncurses med inbyggd termbox2" ON)
 
 # Maps ENABLE_DEBUG -> DEBUG (which nano uses in code)
 if(ENABLE_DEBUG)
@@ -58,8 +57,6 @@ if(RCFILE_NAME STREQUAL "")
 endif()
 
 # deps
-#set(CURSES_NEED_WIDE TRUE)
-#find_package(Curses REQUIRED)
 find_package(ZLIB REQUIRED)
 
 if(ENABLE_LUA)
@@ -71,13 +68,6 @@ if(ENABLE_LIBMAGIC)
   find_path(MAGIC_INC magic.h REQUIRED)
   set(HAVE_LIBMAGIC 1)
   set(HAVE_MAGIC_H 1)
-endif()
-
-if(USE_TERMBOX2)
-  set(USE_TERMBOX2 1)
-else()
-  set(CURSES_NEED_WIDE TRUE)
-  find_package(Curses REQUIRED)
 endif()
 
 # generate build/config.h
@@ -94,7 +84,7 @@ target_include_directories(
   nano
   PRIVATE
     ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/cmake_deps ${CMAKE_SOURCE_DIR}/src
-    ${CURSES_INCLUDE_DIRS} ${LUA_INCLUDE_DIR} ${MAGIC_INC})
+    ${LUA_INCLUDE_DIR} ${MAGIC_INC})
 
 target_compile_definitions(
   nano
@@ -104,7 +94,7 @@ target_compile_definitions(
 
 target_link_libraries(
   nano
-  PRIVATE ${CURSES_LIBRARIES} ZLIB::ZLIB ${LUA_LIBRARIES} ${MAGIC_LIB})
+  PRIVATE ZLIB::ZLIB ${LUA_LIBRARIES} ${MAGIC_LIB})
 
 if(NOT MSVC AND CMAKE_BUILD_TYPE STREQUAL "Release")
   add_custom_command(

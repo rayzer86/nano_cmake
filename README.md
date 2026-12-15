@@ -4,15 +4,16 @@ A streamlined, standalone fork of **GNU nano** built with **CMake**—completely
 
 ## Features
 - **Fast builds:** Compiles in ~1–2 seconds with CMake + Ninja/Make instead of running `autogen.sh` and `configure`.
-- **Zero Gnulib overhead:** Uses native `glibc` and `ncursesw` headers directly.
+- **Termbox2 backend:** Uses the vendored termbox2 implementation without an ncurses dependency.
+- **Curses-style interface:** Retains nano's existing drawing/input calls behind an in-tree adapter implemented with termbox2; this is not a second ncurses backend.
 - **LSP / `clangd` ready:** Automatically exports `compile_commands.json` out of the box.
 - **Configurable via CMake options:** Toggle features (mouse, color, line numbers, tiny mode, custom rcfile name, etc.) with `-D` flags or `ccmake`.
 
 ## Dependencies
 - C compiler (GCC or Clang)
 - CMake (>= 3.16)
-- `ncursesw` development headers (e.g. `libncurses-dev` on Debian/Ubuntu)
 - `zlib` development headers (e.g. `zlib1g-dev`)
+- Lua 5.4 development headers (required by the default `ENABLE_LUA=ON` build; disable with `-DENABLE_LUA=OFF`)
 - *(Optional)* `libmagic` (`libmagic-dev`) if building with `-DENABLE_LIBMAGIC=ON`
 
 ## Build & Install

@@ -679,16 +679,6 @@ int nodelay(WINDOW *win, bool bf)
 }
 	return OK;
 }
-int typeahead(int fd)
-{
-	(void)fd;
-	return OK;
-}
-int set_escdelay(int size)
-{
-	(void)size;
-	return OK;
-}
 int beep(void) { return OK; }
 
 int napms(int ms)

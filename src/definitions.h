@@ -83,12 +83,6 @@
 #define gettext_noop(string) (string)
 #define N_(string) gettext_noop(string)
 
-/* If we aren't using an ncurses with mouse support, then
- * exclude the mouse routines, as they are useless then. */
-#ifndef NCURSES_MOUSE_VERSION
-#undef ENABLE_MOUSE
-#endif
-
 #if defined(ENABLE_WRAPPING) || defined(ENABLE_JUSTIFY)
 #define ENABLED_WRAPORJUSTIFY 1
 #endif
@@ -177,7 +171,7 @@ JUSTONTHIS = (1 << 5),
 /* Basic control codes. */
 enum { ESC_CODE = 0x1B, DEL_CODE = 0x7F };
 
-/* Codes for "modified" Arrow keys, beyond KEY_MAX of ncurses. */
+/* Codes for modified arrow keys beyond the terminal backend's base key range. */
 enum {
 	CONTROL_LEFT = 0x401,
 	CONTROL_RIGHT = 0x402,

@@ -41,18 +41,7 @@
 #cmakedefine HAVE_MAGIC_H 1
 #cmakedefine NANO_TINY 1
 #cmakedefine RCFILE_NAME "@RCFILE_NAME@"
-#cmakedefine USE_TERMBOX2 1
-
-
-#ifndef USE_TERMBOX2
-#define HAVE_SET_ESCDELAY 1
-#define HAVE_TERM_H 1
-#define HAVE_USE_DEFAULT_COLORS 1
-#define HAVE_DEFINE_KEY 1
-#define HAVE_KEY_DEFINED 1
-#endif
-
-/* Linux / glibc / ncursesw */
+/* Linux / glibc */
 #define _GNU_SOURCE 1
 #define STDC_HEADERS 1
 #define HAVE_ALLOCA 1
@@ -90,7 +79,6 @@
 #define HAVE_PIPE 1
 #define HAVE_PWD_H 1
 #define HAVE_REALPATH 1
-#define HAVE_SET_ESCDELAY 1
 #define HAVE_SIGACTION 1
 #define HAVE_SNPRINTF 1
 #define HAVE_STDBOOL_H 1
@@ -113,11 +101,9 @@
 #define HAVE_SYS_TYPES_H 1
 #define HAVE_SYS_WAIT_H 1
 #define HAVE_TERMIOS_H 1
-#define HAVE_TERM_H 1
 #define HAVE_TOWLOWER 1
 #define HAVE_UCHAR_H 1
 #define HAVE_UNISTD_H 1
-#define HAVE_USE_DEFAULT_COLORS 1
 #define HAVE_UTIME 1
 #define HAVE_UTIMENSAT 1
 #define HAVE_UTIME_H 1
@@ -130,7 +116,4 @@
 #define HAVE_WCWIDTH 1
 #define HAVE_WINT_T 1
 #define HAVE_ZLIB_H 1
-#define HAVE_DEFINE_KEY 1
-#define HAVE_KEY_DEFINED 1
-
 #define PKGDATADIR "@CMAKE_INSTALL_FULL_DATADIR@/nano"

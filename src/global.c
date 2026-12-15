@@ -24,9 +24,6 @@
 #include <ctype.h>
 #include <string.h>
 #include <strings.h>
-#ifdef HAVE_TERM_H
-#include <term.h>
-#endif
 
 /* Global variables. */
 #ifndef NANO_TINY
@@ -122,9 +119,8 @@ int althome, altend, altpageup, altpagedown;
 int altinsert, altdelete;
 int shiftaltleft, shiftaltright, shiftaltup, shiftaltdown;
 #endif
-int mousefocusin, mousefocusout;
-int operatorslash, operatorstar;
-int operatorminus, operatorplus;
+int operatorslash = ERR, operatorstar = ERR;
+int operatorminus = ERR, operatorplus = ERR;
 
 #ifdef ENABLED_WRAPORJUSTIFY
 ssize_t fill = -COLUMNS_FROM_EOL;
@@ -477,15 +473,6 @@ int keycode_from_string(const char *keystring)
 	return -1;
 }
 
-#if defined(ENABLE_EXTRA) && defined(NCURSES_VERSION_PATCH)
-/* Report the version of ncurses that nano was built against. */
-void show_curses_version(void)
-{
-	statusline(NOTICE, "ncurses-%i.%i, patch %li", NCURSES_VERSION_MAJOR, NCURSES_VERSION_MINOR,
-			   NCURSES_VERSION_PATCH);
-}
-#endif
-
 /* Add a key combo to the linked list of shortcuts. */
 void add_to_sclist(int menus, const char *scstring, const int keycode, void (*function)(void))
 {
@@ -697,13 +684,8 @@ void make_classic_bindings(void)
 /* Make the bindings that are different from the classic ones. */
 void make_modern_bindings(bool putathead)
 {
-#ifdef HAVE_TERM_H
-	/* If Backspace is not ^H, then ^H can be used for Help. */
-	const char *bsp_string = tgetstr("kb", NULL);
-	bool hokay = (bsp_string && *bsp_string != 0x08) != 0;
-#else
+	/* Termbox2 normalizes both Backspace key codes. */
 	bool hokay = FALSE;
-#endif
 	keystruct *was_tail = tailsc;
 
 	add_to_sclist((MMOST | MBROWSER) & ~MFINDINHELP, hokay ? "^H" : "^N", 0, do_help);
@@ -1617,9 +1599,6 @@ void shortcut_init(void)
 	add_to_sclist(MMAIN, "F11", KEY_F(11), report_cursor_position);
 #ifdef ENABLE_SPELLER
 	add_to_sclist(MMAIN, "F12", KEY_F(12), do_spell);
-#endif
-#if defined(ENABLE_EXTRA) && defined(NCURSES_VERSION_PATCH)
-	add_to_sclist(MMAIN, "M-&", 0, show_curses_version);
 #endif
 #ifndef NANO_TINY
 	add_to_sclist((MMOST & ~MMAIN) | MYESNO, "", KEY_CANCEL, do_cancel);

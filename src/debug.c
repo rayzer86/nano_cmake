@@ -317,8 +317,6 @@ void show_global_variables(void)
 	GLOBAL_INT(shiftaltup);
 	GLOBAL_INT(shiftaltdown);
 #endif
-	GLOBAL_INT(mousefocusin);
-	GLOBAL_INT(mousefocusout);
 	GLOBAL_INT(operatorslash);
 	GLOBAL_INT(operatorstar);
 	GLOBAL_INT(operatorminus);
