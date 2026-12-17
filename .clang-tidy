@@ -1,0 +1,17 @@
+---
+Checks:          'llvm-*,clang-diagnostic-*,clang-analyzer-*,modernize-*,-*.osx.*,-clang-analyzer-osx*,-*-ios*,-*cplusplus.*,-*webkit*,-*c23*,-*.insecureAPI.*'
+WarningsAsErrors: false
+HeaderFileExtensions: ['h']
+ExcludeHeaderFilterRegex: 'lua-5.[0-9]*'
+ImplementationFileExtensions: ['c']
+FormatStyle: 'file'
+SystemHeaders: false
+CheckOptions:
+  - key:             modernize-loop-convert.MinConfidence
+    value:           reasonable
+  - key:             modernize-loop-convert.NamingStyle
+    value:           CamelCase
+  - key:             modernize-use-nullptr.NullMacros
+    value:           'NULL'
+...
+
