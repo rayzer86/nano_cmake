@@ -1,3 +1,4 @@
+// NOLINT
 #pragma once
 
 #define PACKAGE "@PROJECT_NAME@"

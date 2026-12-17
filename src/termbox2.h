@@ -2815,14 +2815,7 @@ int tb_sendf(const char *fmt, ...)
 	/* C99's vsnprintf is the portable bounded fallback when Annex K is unavailable. */
 	/* This call is bounded by sizeof(buf); silence Clang's generic unsafe-API
 	 * warning, which does not account for the supplied destination size. */
-#ifdef __clang__
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wsecurity.insecureAPI.DeprecatedOrUnsafeBufferHandling"
-#endif
 	rv = vsnprintf(buf, sizeof(buf), fmt, vl);
-#ifdef __clang__
-#pragma clang diagnostic pop
-#endif
 #endif
 	va_end(vl);
 	if (rv < 0 || rv >= (int)sizeof(buf)) {

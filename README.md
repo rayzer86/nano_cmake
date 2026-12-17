@@ -13,8 +13,8 @@ A streamlined, standalone fork of **GNU nano** built with **CMake**—completely
 - C compiler (GCC or Clang)
 - CMake (>= 3.16)
 - `zlib` development headers (e.g. `zlib1g-dev`)
-- Lua 5.4 development headers (required by the default `ENABLE_LUA=ON` build; disable with `-DENABLE_LUA=OFF`)
-- *(Optional)* `libmagic` (`libmagic-dev`) if building with `-DENABLE_LIBMAGIC=ON`
+- Lua 5.5.1 is built statically from the vendored sources when `ENABLE_LUA=ON`; no system Lua headers or library are required
+- *(Optional)* Bundled libmagic 5.48 is built statically with `-DENABLE_LIBMAGIC=ON`; its compiled magic database is installed under `share/misc`
 
 ## Build & Install
 

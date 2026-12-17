@@ -1,11 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(
-  nano
-  VERSION 9.3.0
-  DESCRIPTION "Custom CMake fork of GNU nano"
-  HOMEPAGE_URL "https://github.com"
-  LANGUAGES C)
+project(nano LANGUAGES C)
 
 set(NANO_VERSION_SUFFIX "-custom" CACHE STRING "version suffix")
 set(FULL_VERSION "${PROJECT_VERSION}${NANO_VERSION_SUFFIX}")
@@ -59,16 +54,6 @@ endif()
 # deps
 find_package(ZLIB REQUIRED)
 
-if(ENABLE_LUA)
-  find_package(Lua 5.4 REQUIRED)
-endif()
-
-if(ENABLE_LIBMAGIC)
-  find_library(MAGIC_LIB magic REQUIRED)
-  find_path(MAGIC_INC magic.h REQUIRED)
-  set(HAVE_LIBMAGIC 1)
-  set(HAVE_MAGIC_H 1)
-endif()
 
 # generate build/config.h
 configure_file(${CMAKE_SOURCE_DIR}/cmake_deps/config.h.in
@@ -80,11 +65,27 @@ set_target_properties(
   nano
   PROPERTIES OUTPUT_NAME "${PROGRAM_PREFIX}nano${PROGRAM_SUFFIX}")
 
-target_include_directories(
-  nano
-  PRIVATE
-    ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/cmake_deps ${CMAKE_SOURCE_DIR}/src
-    ${LUA_INCLUDE_DIR} ${MAGIC_INC})
+if(ENABLE_LUA)
+  set(LUA_SOURCE_DIR "${CMAKE_SOURCE_DIR}/cmake_deps/lua-5.5.1/src")
+  file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_SOURCE_DIR}/*.c")
+  list(REMOVE_ITEM LUA_SOURCES
+       "${LUA_SOURCE_DIR}/lua.c" "${LUA_SOURCE_DIR}/luac.c")
+
+  add_library(lua STATIC ${LUA_SOURCES})
+  target_include_directories(lua PUBLIC "${LUA_SOURCE_DIR}")
+
+  set_property(TARGET lua PROPERTY C_CLANG_TIDY "")
+  if(UNIX)
+    target_compile_definitions(lua PRIVATE LUA_USE_POSIX LUA_USE_DLOPEN)
+    target_link_libraries(lua PUBLIC ${CMAKE_DL_LIBS} m)
+  endif()
+endif()
+
+target_include_directories(nano PRIVATE
+    ${CMAKE_BINARY_DIR}
+    ${CMAKE_SOURCE_DIR}/cmake_deps
+    ${CMAKE_SOURCE_DIR}/src
+    )
 
 target_compile_definitions(
   nano
@@ -92,9 +93,11 @@ target_compile_definitions(
     HAVE_CONFIG_H LOCALEDIR="${CMAKE_INSTALL_FULL_LOCALEDIR}"
     SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}")
 
-target_link_libraries(
-  nano
-  PRIVATE ZLIB::ZLIB ${LUA_LIBRARIES} ${MAGIC_LIB})
+target_link_libraries(nano PRIVATE
+    ZLIB::ZLIB
+    lua
+)
+
 
 if(NOT MSVC AND CMAKE_BUILD_TYPE STREQUAL "Release")
   add_custom_command(
@@ -106,6 +109,7 @@ endif()
 
 # Im keeping shit as close as possible, so GNUInstallDirs it is
 install(TARGETS nano DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 if(EXISTS "${CMAKE_SOURCE_DIR}/syntax")
   install(
     DIRECTORY syntax/
