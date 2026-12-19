@@ -37,7 +37,6 @@ option(ENABLE_TABCOMP "Enable the tab-completion functions" ON)
 option(ENABLE_UTF8 "Enable UTF-8 support" ON)
 option(ENABLE_WORDCOMPLETION "Enable the word-completion function" ON)
 option(ENABLE_WRAPPING "Enable all hard-wrapping of text" OFF)
-option(NANO_TINY "Enable features for the sake of size" OFF)
 option(ENABLE_DEBUG "Enable Debug" OFF)
 option(ENABLE_LUA "Aktivera Lua-skriptstöd (nanorc.lua)" ON)
 

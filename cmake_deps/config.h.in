@@ -40,7 +40,6 @@
 #cmakedefine ENABLE_WRAPPING 1
 #cmakedefine HAVE_LIBMAGIC 1
 #cmakedefine HAVE_MAGIC_H 1
-#cmakedefine NANO_TINY 1
 #cmakedefine RCFILE_NAME "@RCFILE_NAME@"
 /* Linux / glibc */
 #define _GNU_SOURCE 1
