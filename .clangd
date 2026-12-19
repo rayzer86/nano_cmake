@@ -9,7 +9,7 @@ Completion:
   MacroFilter: ExactPrefix
 
 InlayHints:
-  BlockEnd: false
+  BlockEnd: true
   Designators: true
   Enabled: true
   ParameterNames: true
