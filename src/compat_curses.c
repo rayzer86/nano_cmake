@@ -135,10 +135,12 @@ WINDOW* initscr(void)
     if (tb_init() != TB_OK) {
         return NULL;
     }
-    struct sigaction sa_tb;
+#ifdef _POSIX_C_SOURCE
+    struct sigaction sa_tb = { 0 };
     if (sigaction(SIGWINCH, NULL, &sa_tb) == 0 && sa_tb.sa_handler != SIG_DFL && sa_tb.sa_handler != SIG_IGN) {
         tb_orig_sigwinch = sa_tb.sa_handler;
     }
+#endif
     tb_set_output_mode(TB_OUTPUT_TRUECOLOR);
     tb_set_input_mode(TB_INPUT_ESC | TB_INPUT_MOUSE);
     LINES = tb_height();

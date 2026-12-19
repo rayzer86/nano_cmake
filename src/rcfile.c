@@ -2624,9 +2624,11 @@ void do_reload_nanorc(void)
         find_and_prime_applicable_syntax();
     }
 #endif
-
+//titlebar(NULL);
     refresh_needed = TRUE;
     statusline(REMARK, _("Reloaded nanorc"));
+    draw_all_subwindows();
+	full_refresh();
 }
 
 #ifdef ENABLE_MULTIBUFFER
@@ -2639,6 +2641,7 @@ void do_show_nanorc(void)
     openfile->edittop = openfile->filetop;
     openfile->current_x = 0;
     refresh_needed = TRUE;
+    
 }
 #endif
 
