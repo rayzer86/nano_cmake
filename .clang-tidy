@@ -1,5 +1,5 @@
 ---
-Checks:          'llvm-*,clang-diagnostic-*,clang-analyzer-*,modernize-*,-*.osx.*,-clang-analyzer-osx*,-*-ios*,-*cplusplus.*,-*webkit*,-*c23*,-*.insecureAPI.*'
+Checks:          'llvm-*,clang-diagnostic-*,clang-analyzer-*,modernize-*,-*.osx.*,-clang-analyzer-osx*,-*-ios*,-*cplusplus.*,-*webkit*,-*c23*,-*.insecureAPI.*,-llvm-header-guard'
 WarningsAsErrors: false
 HeaderFileExtensions: ['h']
 ExcludeHeaderFilterRegex: 'lua-5.[0-9]*'

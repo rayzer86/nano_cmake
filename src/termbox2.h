@@ -2809,13 +2809,15 @@ int tb_sendf(const char *fmt, ...)
 	va_start(vl, fmt);
 #ifdef _MSC_VER
 	rv = vsnprintf_s(buf, sizeof(buf), _TRUNCATE, fmt, vl);
-#elifdef __STDC_LIB_EXT1__
+#else
+#ifdef __STDC_LIB_EXT1__
 	rv = vsnprintf_s(buf, sizeof(buf), sizeof(buf) - 1, fmt, vl);
 #else
 	/* C99's vsnprintf is the portable bounded fallback when Annex K is unavailable. */
 	/* This call is bounded by sizeof(buf); silence Clang's generic unsafe-API
 	 * warning, which does not account for the supplied destination size. */
 	rv = vsnprintf(buf, sizeof(buf), fmt, vl);
+#endif
 #endif
 	va_end(vl);
 	if (rv < 0 || rv >= (int)sizeof(buf)) {

@@ -1221,60 +1221,60 @@ int parse_kbinput(WINDOW *frame)
 	} } if (keycode == shiftup) {
 		shift_held = TRUE;
 		return KEY_UP;
-	} else if (keycode == shiftdown) {
+	} if (keycode == shiftdown) {
 		shift_held = TRUE;
 		return KEY_DOWN;
-	} else if (keycode == shiftcontrolleft) {
+	} if (keycode == shiftcontrolleft) {
 		shift_held = TRUE;
 		return CONTROL_LEFT;
-	} else if (keycode == shiftcontrolright) {
+	} if (keycode == shiftcontrolright) {
 		shift_held = TRUE;
 		return CONTROL_RIGHT;
-	} else if (keycode == shiftcontrolup) {
+	} if (keycode == shiftcontrolup) {
 		shift_held = TRUE;
 		return CONTROL_UP;
-	} else if (keycode == shiftcontroldown) {
+	} if (keycode == shiftcontroldown) {
 		shift_held = TRUE;
 		return CONTROL_DOWN;
-	} else if (keycode == shiftcontrolhome) {
+	} if (keycode == shiftcontrolhome) {
 		shift_held = TRUE;
 		return CONTROL_HOME;
-	} else if (keycode == shiftcontrolend) {
+	} if (keycode == shiftcontrolend) {
 		shift_held = TRUE;
 		return CONTROL_END;
-	} else if (keycode == altleft) { {
+	} if (keycode == altleft) { {
 		return ALT_LEFT;
-	} } else if (keycode == altright) { {
+	} } if (keycode == altright) { {
 		return ALT_RIGHT;
-	} } else if (keycode == altup) { {
+	} } if (keycode == altup) { {
 		return ALT_UP;
-	} } else if (keycode == altdown) { {
+	} } if (keycode == altdown) { {
 		return ALT_DOWN;
-	} } else if (keycode == althome) { {
+	} } if (keycode == althome) { {
 		return ALT_HOME;
-	} } else if (keycode == altend) { {
+	} } if (keycode == altend) { {
 		return ALT_END;
-	} } else if (keycode == altpageup) { {
+	} } if (keycode == altpageup) { {
 		return ALT_PAGEUP;
-	} } else if (keycode == altpagedown) { {
+	} } if (keycode == altpagedown) { {
 		return ALT_PAGEDOWN;
-	} } else if (keycode == altinsert) { {
+	} } if (keycode == altinsert) { {
 		return ALT_INSERT;
-	} } else if (keycode == altdelete) { {
+	} } if (keycode == altdelete) { {
 		return ALT_DELETE;
-	} } else if (keycode == shiftaltleft) {
+	} } if (keycode == shiftaltleft) {
 		shift_held = TRUE;
 		return KEY_HOME;
-	} else if (keycode == shiftaltright) {
+	} if (keycode == shiftaltright) {
 		shift_held = TRUE;
 		return KEY_END;
-	} else if (keycode == shiftaltup) {
+	} if (keycode == shiftaltup) {
 		shift_held = TRUE;
 		return KEY_PPAGE;
-	} else if (keycode == shiftaltdown) {
+	} if (keycode == shiftaltdown) {
 		shift_held = TRUE;
 		return KEY_NPAGE;
-	} else if ((KEY_F0 + 24) < keycode && keycode < (KEY_F0 + 64)) { {
+	} if ((KEY_F0 + 24) < keycode && keycode < (KEY_F0 + 64)) { {
 		return FOREIGN_SEQUENCE;
 }
 }
