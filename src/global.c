@@ -1192,6 +1192,12 @@ void shortcut_init(void)
 #ifdef ENABLE_HELP
 	add_to_funcs(full_refresh, MMAIN, N_("Refresh"), WHENHELP(refresh_gist), BLANKAFTER);
 #endif
+#ifdef ENABLE_NANORC
+	add_to_funcs(do_reload_nanorc, MMAIN, N_("Reload nanorc"), N_("Reload the nanorc configuration"), BLANKAFTER);
+#ifdef ENABLE_MULTIBUFFER
+	add_to_funcs(do_show_nanorc, MMAIN, N_("Show nanorc"), N_("Show expanded nanorc directives"), BLANKAFTER);
+#endif
+#endif
 #ifndef NANO_TINY
 	add_to_funcs(do_center, MMAIN, N_("Center"), WHENHELP(center_gist), TOGETHER);
 	add_to_funcs(do_cycle, MMAIN, N_("Cycle"), WHENHELP(cycle_gist), BLANKAFTER);

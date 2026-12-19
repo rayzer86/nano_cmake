@@ -327,6 +327,18 @@ static bool parse_lua_color(const char *str, uint32_t *out_rgb, bool *out_defaul
         }
         return false;
     }
+    if (str[0] == '#' && strlen(str) == 4) {
+        char *end = NULL;
+        unsigned long val = strtoul(str + 1, &end, 16);
+        if (end && *end == '\0') {
+            uint32_t r = (val >> 8) & 0xFU;
+            uint32_t g = (val >> 4) & 0xFU;
+            uint32_t b = val & 0xFU;
+            *out_rgb = (r * 17U << 16) | (g * 17U << 8) | (b * 17U);
+            return true;
+        }
+        return false;
+    }
     bool vivid = false;
     short idx = color_to_short(str, &vivid, out_bold);
     if (idx == BAD_COLOR) {
@@ -394,13 +406,8 @@ static int l_set_color(lua_State *L) {
         init_pair först */
         init_pair(pair_id, (fg_str[0] == '#') ? -1 : (short)fg_rgb,
                   (bg_str[0] == '#') ? -1 : (short)bg_rgb);
-        if (fg_str[0] == '#' && bg_str[0] == '#') {
-            compat_set_rgb_pair(pair_id, fg_rgb, fg_def, bg_rgb, bg_def);
-        } else if (fg_str[0] == '#') {
-            compat_set_rgb_pair(pair_id, fg_rgb, fg_def, bg_rgb, bg_def);
-        } else {
-            compat_set_rgb_pair(pair_id, fg_rgb, fg_def, bg_rgb, bg_def);
-        }
+        compat_set_rgb_pair(pair_id, fg_rgb, fg_def, fg_str[0] == '#',
+                            bg_rgb, bg_def, bg_str[0] == '#');
     } else {
         init_pair(pair_id, fg_def ? -1 : (short)fg_rgb, bg_def ? -1 : (short)bg_rgb);
     }

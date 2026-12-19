@@ -29,6 +29,7 @@
 #include <errno.h>
 #include <glob.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #ifndef RCFILE_NAME
@@ -37,6 +38,9 @@
 #else
 #define HOME_RC_NAME RCFILE_NAME
 #endif
+
+static char* run_rcfile_command(const char* command);
+static char* expand_rcfile_commands(const char* line);
 
 /* Array of option names, ordered alphabetically for binary search. */
 static const rcoption rcopts[] = {
@@ -214,6 +218,17 @@ typedef struct rcdebugstruct {
 
 static rcdebugstruct* rcdebug_head = NULL;
 static rcdebugstruct* rcdebug_tail = NULL;
+
+static void update_rcfile_directive(const char* directive)
+{
+    for (rcdebugstruct* item = rcdebug_head; item != NULL; item = item->next) {
+        if (item->line == lineno && nanorc != NULL && strcmp(item->source, nanorc) == 0) {
+            free(item->directive);
+            item->directive = copy_of(directive);
+            return;
+        }
+    }
+}
 
 static void remember_rcfile_directive(const char* directive)
 {
@@ -672,6 +687,16 @@ keystruct* strtosc(const char* input)
         {
             s->func = full_refresh;
         }
+    } else if (!strcmp(input, "reloadnanorc")) {
+        {
+            s->func = do_reload_nanorc;
+        }
+#ifdef ENABLE_MULTIBUFFER
+    } else if (!strcmp(input, "shownanorc")) {
+        {
+            s->func = do_show_nanorc;
+        }
+#endif
     } else if (!strcmp(input, "casesens")) {
         {
             s->func = case_sens_void;
@@ -1581,12 +1606,47 @@ short color_to_short(const char* colorname, bool* vivid, bool* thick)
 
 /* Parse the color name (or pair of color names) in the given string.
  * Return FALSE when any color name is invalid; otherwise return TRUE. */
-bool parse_combination(char* combotext, short* fg, short* bg, int* attributes)
+static bool parse_exact_hex_color(const char* text, uint32_t* rgb)
+{
+    if (!text || text[0] != '#') {
+        return false;
+    }
+
+    size_t length = strlen(text);
+    char* end = NULL;
+    if (length == 4) {
+        unsigned long value = strtoul(text + 1, &end, 16);
+        if (!end || *end != '\0') {
+            return false;
+        }
+        uint32_t r = (value >> 8) & 0xFU;
+        uint32_t g = (value >> 4) & 0xFU;
+        uint32_t b = value & 0xFU;
+        *rgb = (r * 17U << 16) | (g * 17U << 8) | (b * 17U);
+        return true;
+    }
+    if (length == 7) {
+        unsigned long value = strtoul(text + 1, &end, 16);
+        if (!end || *end != '\0') {
+            return false;
+        }
+        *rgb = (uint32_t)value & 0x00FFFFFFU;
+        return true;
+    }
+    return false;
+}
+
+bool parse_combination(char* combotext, short* fg, short* bg, int* attributes,
+    uint32_t* fg_rgb, bool* fg_is_rgb, uint32_t* bg_rgb, bool* bg_is_rgb)
 {
     bool vivid, thick;
     char* comma;
 
     *attributes = A_NORMAL;
+    *fg_rgb = 0;
+    *bg_rgb = 0;
+    *fg_is_rgb = false;
+    *bg_is_rgb = false;
 
     if (strncmp(combotext, "bold", 4) == 0) {
         *attributes |= A_BOLD;
@@ -1615,14 +1675,19 @@ bool parse_combination(char* combotext, short* fg, short* bg, int* attributes)
     }
 
     if (!comma || comma > combotext) {
-        *fg = color_to_short(combotext, &vivid, &thick);
-        if (*fg == BAD_COLOR) {
-            return FALSE;
-        }
-        if (vivid && !thick && COLORS > 8) {
-            *fg += 8;
-        } else if (vivid) {
-            *attributes |= A_BOLD;
+        if (parse_exact_hex_color(combotext, fg_rgb)) {
+            *fg = THE_DEFAULT;
+            *fg_is_rgb = true;
+        } else {
+            *fg = color_to_short(combotext, &vivid, &thick);
+            if (*fg == BAD_COLOR) {
+                return FALSE;
+            }
+            if (vivid && !thick && COLORS > 8) {
+                *fg += 8;
+            } else if (vivid) {
+                *attributes |= A_BOLD;
+            }
         }
     } else {
         {
@@ -1631,12 +1696,17 @@ bool parse_combination(char* combotext, short* fg, short* bg, int* attributes)
     }
 
     if (comma) {
-        *bg = color_to_short(comma + 1, &vivid, &thick);
-        if (*bg == BAD_COLOR) {
-            return FALSE;
-        }
-        if (vivid && COLORS > 8) {
-            *bg += 8;
+        if (parse_exact_hex_color(comma + 1, bg_rgb)) {
+            *bg = THE_DEFAULT;
+            *bg_is_rgb = true;
+        } else {
+            *bg = color_to_short(comma + 1, &vivid, &thick);
+            if (*bg == BAD_COLOR) {
+                return FALSE;
+            }
+            if (vivid && COLORS > 8) {
+                *bg += 8;
+            }
         }
     } else {
         {
@@ -1650,13 +1720,17 @@ bool parse_combination(char* combotext, short* fg, short* bg, int* attributes)
 /* Parse the color specification that starts at ptr, and then the one or more
  * regexes that follow it.  For each valid regex (or start=/end= regex pair),
  * add a rule to the current syntax. */
-void parse_rule(char* ptr, int rex_flags)
+void parse_rule(char* ptr, int rex_flags, const char* keyword)
 {
     char* names;
     char* regexstring;
     short fg;
     short bg;
     int attributes;
+    uint32_t fg_rgb;
+    uint32_t bg_rgb;
+    bool fg_is_rgb;
+    bool bg_is_rgb;
 
     if (*ptr == '\0') {
         jot_error(N_("Missing color name"));
@@ -1666,9 +1740,25 @@ void parse_rule(char* ptr, int rex_flags)
     names = ptr;
     ptr = parse_next_word(ptr);
 
-    if (!parse_combination(names, &fg, &bg, &attributes)) {
+    char* expanded_names = expand_rcfile_commands(names);
+    if (expanded_names == NULL) {
         return;
     }
+#ifdef ENABLE_MULTIBUFFER
+    {
+        size_t directive_length = strlen(keyword) + strlen(expanded_names) + strlen(ptr) + 3;
+        char* expanded_directive = nmalloc(directive_length);
+        snprintf(expanded_directive, directive_length, "%s %s %s", keyword, expanded_names, ptr);
+        update_rcfile_directive(expanded_directive);
+        free(expanded_directive);
+    }
+#endif
+    if (!parse_combination(expanded_names, &fg, &bg, &attributes,
+                           &fg_rgb, &fg_is_rgb, &bg_rgb, &bg_is_rgb)) {
+        free(expanded_names);
+        return;
+    }
+    free(expanded_names);
 
     if (*ptr == '\0') {
         jot_error(N_("Missing regex string after '%s' command"), "color");
@@ -1724,6 +1814,10 @@ void parse_rule(char* ptr, int rex_flags)
 
         newcolor->fg = fg;
         newcolor->bg = bg;
+        newcolor->fg_rgb = fg_rgb;
+        newcolor->bg_rgb = bg_rgb;
+        newcolor->fg_is_rgb = fg_is_rgb;
+        newcolor->bg_is_rgb = bg_is_rgb;
         newcolor->attributes = attributes;
 
         if (lastcolor == NULL) {
@@ -1748,7 +1842,9 @@ void set_interface_color(int element, char* combotext)
 {
     colortype* trio = nmalloc(sizeof(colortype));
 
-    if (parse_combination(combotext, &trio->fg, &trio->bg, &trio->attributes)) {
+    if (parse_combination(combotext, &trio->fg, &trio->bg, &trio->attributes,
+                           &trio->fg_rgb, &trio->fg_is_rgb,
+                           &trio->bg_rgb, &trio->bg_is_rgb)) {
         free(color_combo[element]);
         color_combo[element] = trio;
     } else {
@@ -1852,11 +1948,11 @@ bool parse_syntax_commands(char* keyword, char* ptr)
 {
     if (strcmp(keyword, "color") == 0) {
         {
-            parse_rule(ptr, NANO_REG_EXTENDED);
+            parse_rule(ptr, NANO_REG_EXTENDED, keyword);
         }
     } else if (strcmp(keyword, "icolor") == 0) {
         {
-            parse_rule(ptr, NANO_REG_EXTENDED | REG_ICASE);
+            parse_rule(ptr, NANO_REG_EXTENDED | REG_ICASE, keyword);
         }
     } else if (strcmp(keyword, "comment") == 0) {
 #ifdef ENABLE_COMMENT
@@ -1933,6 +2029,147 @@ int find_index_of(char* name)
 /* Parse the rcfile, once it has been opened successfully at rcstream,
  * and close it afterwards.  If just_syntax is TRUE, allow the file to
  * contain only color syntax commands. */
+static char* run_rcfile_command(const char* command)
+{
+#if defined(HAVE_FORK) && defined(HAVE_PIPE) && defined(HAVE_WAITPID)
+    int output_pipe[2];
+    pid_t child;
+
+    if (pipe(output_pipe) != 0) {
+        jot_error(N_("Could not create pipe for rcfile command"));
+        return NULL;
+    }
+
+    child = fork();
+    if (child < 0) {
+        close(output_pipe[0]);
+        close(output_pipe[1]);
+        jot_error(N_("Could not run rcfile command"));
+        return NULL;
+    }
+
+    if (child == 0) {
+        close(output_pipe[0]);
+        if (dup2(output_pipe[1], STDOUT_FILENO) < 0) {
+            _exit(127);
+        }
+        close(output_pipe[1]);
+        execl("/bin/bash", "bash", "-c", command, NULL);
+        _exit(127);
+    }
+
+    close(output_pipe[1]);
+
+    size_t capacity = 128;
+    size_t length = 0;
+    char* output = nmalloc(capacity);
+    char chunk[4096];
+    ssize_t count;
+
+    while ((count = read(output_pipe[0], chunk, sizeof(chunk))) > 0) {
+        if (length + (size_t)count + 1 > capacity) {
+            capacity = (length + (size_t)count + 1) * 2;
+            output = nrealloc(output, capacity);
+        }
+        memcpy(output + length, chunk, (size_t)count);
+        length += (size_t)count;
+    }
+    close(output_pipe[0]);
+
+    int status = 0;
+    pid_t waited;
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+
+    if (waited < 0) {
+        free(output);
+        jot_error(N_("Could not wait for rcfile command"));
+        return NULL;
+    }
+
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        free(output);
+        jot_error(N_("Rcfile command failed: %s"), command);
+        return NULL;
+    }
+
+    while (length > 0 && (output[length - 1] == '\n' || output[length - 1] == '\r')) {
+        length--;
+    }
+    for (size_t i = 0; i < length; i++) {
+        if (output[i] == '\n' || output[i] == '\r') {
+            output[i] = ' ';
+        }
+    }
+    output[length] = '\0';
+    return output;
+#else
+    (void)command;
+    jot_error(N_("Rcfile commands are not supported on this platform"));
+    return NULL;
+#endif
+}
+
+static char* expand_rcfile_commands(const char* line)
+{
+    size_t input_length = strlen(line);
+    size_t capacity = input_length + 1;
+    char* expanded = nmalloc(capacity);
+    size_t output_length = 0;
+    bool changed = false;
+
+    for (size_t i = 0; i < input_length;) {
+        if (line[i] == '$' && i + 1 < input_length && line[i + 1] == '(') {
+            size_t command_start = i + 2;
+            size_t depth = 1;
+            size_t j = command_start;
+
+            for (; j < input_length && depth > 0; j++) {
+                if (line[j] == '(') {
+                    depth++;
+                } else if (line[j] == ')' && --depth == 0) {
+                    break;
+                }
+            }
+
+            if (j < input_length && depth == 0) {
+                char* command = measured_copy(line + command_start, j - command_start);
+                char* result = run_rcfile_command(command);
+                free(command);
+                if (result == NULL) {
+                    free(expanded);
+                    return NULL;
+                }
+
+                size_t result_length = strlen(result);
+                if (output_length + result_length + 1 > capacity) {
+                    capacity = (output_length + result_length + 1) * 2;
+                    expanded = nrealloc(expanded, capacity);
+                }
+                memcpy(expanded + output_length, result, result_length);
+                output_length += result_length;
+                free(result);
+                i = j + 1;
+                changed = true;
+                continue;
+            }
+        }
+
+        if (output_length + 2 > capacity) {
+            capacity *= 2;
+            expanded = nrealloc(expanded, capacity);
+        }
+        expanded[output_length++] = line[i++];
+    }
+
+    expanded[output_length] = '\0';
+    if (!changed) {
+        return expanded;
+    }
+    return expanded;
+}
+
 void parse_rcfile(FILE* rcstream, bool just_syntax, bool intros_only)
 {
     char* buffer = NULL;
@@ -2128,6 +2365,8 @@ void parse_rcfile(FILE* rcstream, bool just_syntax, bool intros_only)
 
         option = ptr;
         ptr = parse_next_word(ptr);
+        size_t keyword_offset = (size_t)(keyword - buffer);
+        size_t option_offset = (size_t)(option - buffer);
 
         index = find_index_of(option);
 
@@ -2172,6 +2411,34 @@ void parse_rcfile(FILE* rcstream, bool just_syntax, bool intros_only)
             jot_error(N_("Option '%s' requires an argument"), option);
             continue;
         }
+
+        char* expanded_argument = expand_rcfile_commands(ptr);
+        if (expanded_argument == NULL) {
+            continue;
+        }
+        size_t argument_offset = (size_t)(ptr - buffer);
+        size_t expanded_length = strlen(expanded_argument);
+        size_t required = argument_offset + expanded_length + 1;
+        if (required > size) {
+            buffer = nrealloc(buffer, required);
+            size = required;
+            ptr = buffer + argument_offset;
+        }
+        memcpy(buffer + argument_offset, expanded_argument, expanded_length + 1);
+        free(expanded_argument);
+        keyword = buffer + keyword_offset;
+        option = buffer + option_offset;
+#ifdef ENABLE_MULTIBUFFER
+        {
+            size_t directive_length = strlen(keyword) + strlen(option) +
+                                      strlen(buffer + argument_offset) + 3;
+            char* expanded_directive = nmalloc(directive_length);
+            snprintf(expanded_directive, directive_length, "%s %s %s",
+                     keyword, option, buffer + argument_offset);
+            update_rcfile_directive(expanded_directive);
+            free(expanded_directive);
+        }
+#endif
 
         argument = ptr;
         if (*argument == '"') {
@@ -2344,5 +2611,35 @@ void do_rcfiles(void)
     free(nanorc);
     nanorc = NULL;
 }
+
+/* Re-read the active nanorc files while nano is running. */
+void do_reload_nanorc(void)
+{
+    do_rcfiles();
+
+#ifdef ENABLE_COLOR
+    set_interface_colorpairs();
+    have_palette = FALSE;
+    if (openfile) {
+        find_and_prime_applicable_syntax();
+    }
+#endif
+
+    refresh_needed = TRUE;
+    statusline(REMARK, _("Reloaded nanorc"));
+}
+
+#ifdef ENABLE_MULTIBUFFER
+void do_show_nanorc(void)
+{
+    make_new_buffer();
+    append_global_line("Expanded .nanorc directives:");
+    append_rcfile_directives_to_buffer();
+    openfile->current = openfile->filetop;
+    openfile->edittop = openfile->filetop;
+    openfile->current_x = 0;
+    refresh_needed = TRUE;
+}
+#endif
 
 #endif /* ENABLE_NANORC */

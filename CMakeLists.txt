@@ -9,7 +9,7 @@ set(PROGRAM_PREFIX "" CACHE STRING "Prefix för installerade binärer")
 set(PROGRAM_SUFFIX "" CACHE STRING "Suffix för installerade binärer")
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_C_CLANG_TIDY clang-tidy-23)
+set(CMAKE_C_CLANG_TIDY clang-tidy)
 set(CMAKE_C_CLANG_TIDY_EXPORT_FIXES_DIR FIXES)
 
 # --- string-settings -

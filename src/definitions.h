@@ -401,6 +401,14 @@ typedef struct colortype {
 	/* This combo's foreground color. */
 	short bg;
 	/* This combo's background color. */
+	uint32_t fg_rgb;
+	/* Exact foreground RGB color, when fg_is_rgb is true. */
+	uint32_t bg_rgb;
+	/* Exact background RGB color, when bg_is_rgb is true. */
+	bool fg_is_rgb;
+	/* Whether fg_rgb should be used instead of fg. */
+	bool bg_is_rgb;
+	/* Whether bg_rgb should be used instead of bg. */
 	short pairnum;
 	/* The pair number for this foreground/background color combination. */
 	int attributes;

@@ -170,8 +170,8 @@ int use_default_colors(void);
 int init_pair(short pair, short f, short b);
 int wattron(WINDOW* win, attr_t attrs);
 int wattroff(WINDOW* win, attr_t attrs);
-void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, uint32_t bg_rgb,
-    bool bg_default);
+void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, bool fg_is_rgb,
+    uint32_t bg_rgb, bool bg_default, bool bg_is_rgb);
 
 /* Terminal & Input */
 int raw(void);

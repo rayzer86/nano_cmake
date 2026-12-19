@@ -52,6 +52,10 @@ void set_interface_colorpairs(void)
 }
 			}
 			init_pair(index + 1, combo->fg, combo->bg);
+			compat_set_rgb_pair(index + 1, combo->fg_rgb,
+				combo->fg == THE_DEFAULT && !combo->fg_is_rgb, combo->fg_is_rgb,
+				combo->bg_rgb,
+				combo->bg == THE_DEFAULT && !combo->bg_is_rgb, combo->bg_is_rgb);
 			interface_color_pair[index] = COLOR_PAIR(index + 1) | combo->attributes;
 			rescind_colors = FALSE;
 		} else {
@@ -74,6 +78,7 @@ void set_interface_colorpairs(void)
 		}
 
 		free(color_combo[index]);
+		color_combo[index] = NULL;
 	}
 
 	if (rescind_colors) {
@@ -101,7 +106,11 @@ void set_syntax_colorpairs(syntaxtype *sntx)
 
 		older = sntx->color;
 
-		while (older != ink && (older->fg != ink->fg || older->bg != ink->bg)) {
+		while (older != ink &&
+			   (older->fg != ink->fg || older->bg != ink->bg ||
+			    older->fg_is_rgb != ink->fg_is_rgb || older->bg_is_rgb != ink->bg_is_rgb ||
+			    (older->fg_is_rgb && older->fg_rgb != ink->fg_rgb) ||
+			    (older->bg_is_rgb && older->bg_rgb != ink->bg_rgb))) {
 			older = older->next;
 }
 
@@ -120,6 +129,10 @@ void prepare_palette(void)
 	for (colortype *ink = openfile->syntax->color; ink != NULL; ink = ink->next) {
 		if (ink->pairnum > number) {
 			init_pair(ink->pairnum, ink->fg, ink->bg);
+			compat_set_rgb_pair(ink->pairnum, ink->fg_rgb,
+				ink->fg == THE_DEFAULT && !ink->fg_is_rgb, ink->fg_is_rgb,
+				ink->bg_rgb,
+				ink->bg == THE_DEFAULT && !ink->bg_is_rgb, ink->bg_is_rgb);
 			number = ink->pairnum;
 		}
 }

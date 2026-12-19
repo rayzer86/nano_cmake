@@ -23,9 +23,15 @@ int COLS = 80;
 int COLORS = 256;
 int COLOR_PAIRS = 512;
 
-#define RGB_FLAG 0x01000000U
+typedef enum {
+    COMPAT_COLOR_DEFAULT,
+    COMPAT_COLOR_INDEXED,
+    COMPAT_COLOR_RGB,
+} compat_color_kind;
 
 typedef struct {
+    compat_color_kind fg_kind;
+    compat_color_kind bg_kind;
     uint32_t fg;
     uint32_t bg;
 } compat_pair_t;
@@ -76,13 +82,15 @@ static uint32_t xterm256_to_rgb(int idx)
 static int unget_buf[UNGET_MAX];
 static int unget_count = 0;
 
-static uintattr_t map_color(uint32_t c)
+static uintattr_t map_indexed_color(compat_color_kind kind, uint32_t c)
 {
-    if (c == 0xFFFFFFFFU) {
+    if (kind == COMPAT_COLOR_DEFAULT) {
         return TB_DEFAULT;
     }
-    if (c & RGB_FLAG) {
-        return (uintattr_t)(c & 0x00FFFFFFU);
+    if (kind == COMPAT_COLOR_RGB) {
+        /* Termbox2 reserves RGB value 0 for TB_DEFAULT, so use the nearest
+           representable true-color black instead. */
+        return (uintattr_t)(c == 0 ? 1 : c);
     }
     return (uintattr_t)xterm256_to_rgb((int)c);
 }
@@ -90,16 +98,18 @@ static uintattr_t map_color(uint32_t c)
 static void apply_win_attrs(WINDOW* win, uintattr_t* out_fg, uintattr_t* out_bg)
 {
     int pair = PAIR_NUMBER(win->attrs);
-    uint32_t raw_fg = (pair > 0 && pair < 512) ? color_pairs[pair].fg : 0xFFFFFFFFU;
-    uint32_t raw_bg = (pair > 0 && pair < 512) ? color_pairs[pair].bg : 0xFFFFFFFFU;
+    compat_color_kind fg_kind = (pair > 0 && pair < 512) ? color_pairs[pair].fg_kind : COMPAT_COLOR_DEFAULT;
+    compat_color_kind bg_kind = (pair > 0 && pair < 512) ? color_pairs[pair].bg_kind : COMPAT_COLOR_DEFAULT;
+    uint32_t raw_fg = (pair > 0 && pair < 512) ? color_pairs[pair].fg : 0;
+    uint32_t raw_bg = (pair > 0 && pair < 512) ? color_pairs[pair].bg : 0;
 
     /* Klassiskt curses-beteende: A_BOLD gör basfärgerna 0..7 ljusare (8..15) */
-    if ((win->attrs & A_BOLD) && raw_fg < 8) {
+    if ((win->attrs & A_BOLD) && fg_kind == COMPAT_COLOR_INDEXED && raw_fg < 8) {
         raw_fg += 8;
     }
 
-    uintattr_t fg = map_color(raw_fg);
-    uintattr_t bg = map_color(raw_bg);
+    uintattr_t fg = map_indexed_color(fg_kind, raw_fg);
+    uintattr_t bg = map_indexed_color(bg_kind, raw_bg);
 
     if (win->attrs & A_REVERSE) {
         uintattr_t tmp = fg;
@@ -135,8 +145,10 @@ WINDOW* initscr(void)
     COLS = tb_width();
 
     for (int i = 0; i < 512; i++) {
-        color_pairs[i].fg = -1;
-        color_pairs[i].bg = -1;
+        color_pairs[i].fg_kind = COMPAT_COLOR_DEFAULT;
+        color_pairs[i].bg_kind = COMPAT_COLOR_DEFAULT;
+        color_pairs[i].fg = 0;
+        color_pairs[i].bg = 0;
     }
 
     stdscr = newwin(LINES, COLS, 0, 0);
@@ -444,18 +456,33 @@ int init_pair(short pair, short f, short b)
     if (pair < 0 || pair >= 512) {
         return ERR;
     }
-    color_pairs[pair].fg = (f < 0) ? 0xFFFFFFFFU : (uint32_t)f;
-    color_pairs[pair].bg = (b < 0) ? 0xFFFFFFFFU : (uint32_t)b;
+    color_pairs[pair].fg_kind = (f < 0) ? COMPAT_COLOR_DEFAULT : COMPAT_COLOR_INDEXED;
+    color_pairs[pair].bg_kind = (b < 0) ? COMPAT_COLOR_DEFAULT : COMPAT_COLOR_INDEXED;
+    color_pairs[pair].fg = (f < 0) ? 0 : (uint32_t)f;
+    color_pairs[pair].bg = (b < 0) ? 0 : (uint32_t)b;
     return OK;
 }
 
-void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, uint32_t bg_rgb, bool bg_default)
+void compat_set_rgb_pair(short pair, uint32_t fg_rgb, bool fg_default, bool fg_is_rgb,
+    uint32_t bg_rgb, bool bg_default, bool bg_is_rgb)
 {
     if (pair < 0 || pair >= 512) {
         return;
     }
-    color_pairs[pair].fg = fg_default ? 0xFFFFFFFFU : (RGB_FLAG | (fg_rgb & 0x00FFFFFFU));
-    color_pairs[pair].bg = bg_default ? 0xFFFFFFFFU : (RGB_FLAG | (bg_rgb & 0x00FFFFFFU));
+    if (fg_default) {
+        color_pairs[pair].fg_kind = COMPAT_COLOR_DEFAULT;
+        color_pairs[pair].fg = 0;
+    } else if (fg_is_rgb) {
+        color_pairs[pair].fg_kind = COMPAT_COLOR_RGB;
+        color_pairs[pair].fg = fg_rgb & 0x00FFFFFFU;
+    }
+    if (bg_default) {
+        color_pairs[pair].bg_kind = COMPAT_COLOR_DEFAULT;
+        color_pairs[pair].bg = 0;
+    } else if (bg_is_rgb) {
+        color_pairs[pair].bg_kind = COMPAT_COLOR_RGB;
+        color_pairs[pair].bg = bg_rgb & 0x00FFFFFFU;
+    }
 }
 
 int wattron(WINDOW* win, attr_t attrs)

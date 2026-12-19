@@ -492,6 +492,10 @@ bool parse_syntax_commands(char *keyword, char *ptr);
 #endif
 void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only);
 void do_rcfiles(void);
+void do_reload_nanorc(void);
+#ifdef ENABLE_MULTIBUFFER
+void do_show_nanorc(void);
+#endif
 #endif /* ENABLE_NANORC */
 
 /* Most functions in search.c. */
